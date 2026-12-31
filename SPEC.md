@@ -1,15 +1,23 @@
-# CDRF 2.0 — Co-Design Robot Format
+# CDRF 5.0 — Co-Design Robot Format
 
 <!-- Generated from wiki/content/Reference by wiki/build_spec.py: edit those pages, not this file. -->
 
-CDRF describes co-designed robots: a **space** of parts and the ways they may join, and **graphs**, robots drawn
-from a space. It is simulator-neutral; converters turn a graph into a simulator's own robot file.
+CDRF describes co-designed robots: a **space** of parts and the ways they may join, and **robots** drawn from a space. It is
+simulator-neutral; converters turn a robot into a simulator's own file.
 
-The structure of a file is defined by `src/cdrf/schema/cdrf.schema.json` (JSON Schema 2020-12). This specification
-defines what the structure means and the rules the schema cannot express. Where they disagree, this specification is
-wrong and should be fixed. The key words **must**, **must not** and **may** are normative.
+The format is a small core and a set of **schemas** (§14). The core says how a file is laid out, how values are written and
+how a space is identified. Everything that can be said of a part or a join comes from a schema. The key words **must**,
+**must not** and **may** are normative.
 
-Examples: `examples/walker.cdrf` (a planar walker), `examples/gripper.cdrf` (rails, tendons, couplings, a soft pad).
+**Format 5.0 is being built.** What is not built yet is still described as it was in format 4.0, and is not read by this
+version of `cdrf`:
+
+| Sections | Describe |
+|---|---|
+| §1–5, §9.2, §10, §12, §14, §16, §17 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them |
+
+Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 
 ---
 
@@ -17,19 +25,25 @@ Examples: `examples/walker.cdrf` (a planar walker), `examples/gripper.cdrf` (rai
 
 | Term | Meaning |
 |---|---|
-| **Space** | node, edge and hyperedge types, their features, materials, settings, collision rules, constraints, assets |
-| **Graph** | one robot from a space: nodes, edges, hyperedges, and values for free features; it may name a root |
-| **Node type** / **node** | a kind of rigid or deformable part / one part in a graph |
-| **Edge type** / **edge** | a permitted join between two node types / one join in a graph, from a parent port to a child port |
-| **Hyperedge type** / **hyperedge** | an element spanning several nodes or edges: coupling, tendon or linkage |
-| **Feature** | a named, typed variable; fixed in the space or free (set by the graph) |
-| **Tag** | an author-defined classification on a type, inherited unchanged by graph elements (§3.5) |
-| **Port** | a named frame on a node type where an edge attaches |
-| **Site** | a named frame on a node type for sensors, tendon routes, wraps and thrust |
-| **Drive** | an actuator belonging to a node type |
-| **Driver** | the drive that turns a joint: the parent's, the child's, or none (passive) |
-| **Anchor** | how a node is held to the world; a feature of type `anchor` |
-| **Converter** | a program that writes a graph as a simulator file |
+| **Space** | the catalogue robots are drawn from: types, parameters, constraints, and the files they use |
+| **Robot** | one robot from a space, held by name in a file's `graphs` |
+| **Schema** | a definition of one sort of data: which fields it puts on which elements, and the rules they keep (§14) |
+| **Field** | one named value a schema defines |
+| **Set** | the schemas one reading of a file uses (§14.6) |
+| **Builds on** | a schema builds on another when it uses that one's values, elements or functions |
+| **Element** | what data attaches to: a type, an instance, a robot, or the space |
+| **Section** | a map of elements of one kind, such as `node_types` or `nodes`; schemas declare them |
+| **Type** / **instance** | a kind of element, in the space / one element of a type, in a robot |
+| **Node type** / **node** | a kind of part / one part (§10) |
+| **Edge type** / **edge** | a permitted join between two ports / one join (§10) |
+| **Hyperedge type** / **hyperedge** | a kind of relation over several nodes or edges / one relation (§10) |
+| **Port** | a named place on a node type where an edge attaches (§10) |
+| **End** | one of the two sides of an edge; the two have names and no order (§10) |
+| **Role** / **member** | a named place in a hyperedge type / the node or edge that fills it in a hyperedge (§10) |
+| **Feature** | a named knob on a type, which each instance may set (§3.3) |
+| **Parameter** | a named knob of the whole space, which each robot may set (§5) |
+| **Component** | a named group of parts on a robot (§17) |
+| **Converter** | a program that writes a robot as a simulator file |
 
 ---
 
@@ -39,19 +53,48 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `cdrf` **req** | `"4.0"` | — | format version |
+| `cdrf` **req** | `"5.0"` | — | format version |
 | `meta` | `description`, `authors`, `license`, `url` | — | about the file; not part of the space hash |
-| `space` | a space (§4–§9) | — | the parts and how they join |
-| `graphs` | name → graph (§10) | `{}` | robots, each by a name unique in the file |
+| `schemas` | name → schema entry (§14.6) | `{}` | the schemas only the robots use |
+| `space` | a space (§4) | — | the types robots are made of |
+| `graphs` | name → robot (§2.1) | `{}` | robots, each by a name unique in the file |
 
-1. At least one of `space` and `graphs` **must** be present.
-2. Every graph in a file names the same space, and a graph name is an identifier (below).
-3. Unknown keys are refused everywhere except inside `config` (§4); user data goes in features (§3.3).
-4. **Assets** (meshes, textures) are files referenced by path relative to the `.cdrf` that lists them, using `/`,
-   never absolute and never containing a `..` segment. A space and its assets are shared as one directory.
-5. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
+1. At least one of `space` and `graphs` **must** be present, and `graphs` alone **must not** be empty.
+2. Every robot in a file is from the same space. In a file without a `space`, every robot **must** give the same
+   `space.path`.
+3. An unknown key is refused everywhere.
+4. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
+5. A reader **must** report every problem it can find, each with its place in the file as a JSON Pointer (RFC 6901). It
+   **may** stop where the rest can't be judged: a space that is wrong stops it before the robots.
 
-**Frames** are objects:
+### 2.1 Robots
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `space.name` **req** | string | — | the space's name |
+| `space.hash` **req** | `sha256:…` (§12) | — | the space's hash |
+| `space.path` | relative path | — | where the space is, when it is not in this file |
+| `description` | text | — | documentation |
+| `parameters` | name → value | each `default` | the robot's parameters (§5) |
+| *section* | id → instance | `{}` | the instances of a kind, such as `nodes` (§10) |
+| *schema* | the schema's fields | — | a schema's data about the whole robot |
+
+An **instance** has:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `type` **req** | a type's name | — | what it is one of |
+| `features` | name → value | each `default` | its features (§3.3) |
+| `description` | text | — | documentation |
+| *schema* | the schema's fields | — | a schema's data about this instance, and the fields its type leaves to it (§3.5) |
+
+1. The space's name and hash **must** match the space.
+2. A robot's data holds plain values, never expressions (§3.1).
+3. Nothing in a robot changes the space hash.
+
+### 2.2 Frames
+
+A frame is an object. No schema uses one yet; the `frames` schema will.
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
@@ -61,42 +104,15 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 
 A frame given *in* frame F maps coordinates in the new frame to coordinates in F.
 
-**Identifiers:**
+### 2.3 Identifiers
 
 | What | Form |
 |---|---|
-| node, edge, hyperedge ids; port and site ids | `[A-Za-z0-9_-]+` per segment, unique by full path within their kind |
-| type and material names | `[A-Za-z0-9_\-/]+` per segment, unique by full path within their kind; referenced from imports as `alias.Name` |
-| features, parameters, drives, roles, groups, import aliases | `[A-Za-z_][A-Za-z0-9_]*`; full paths join segments with dots |
-| type tags | `[A-Za-z_][A-Za-z0-9_]*`, case-sensitive; selectors qualify imports as `#alias.tag` |
+| robots, instances, and what a schema names in a map (ports, ends, roles, components) | `[A-Za-z0-9_-]+` |
+| types | `[A-Za-z0-9_/-]+` |
+| features, parameters, schemas | `[A-Za-z_][A-Za-z0-9_]*` |
 
-### 2.1 Namespaces
-
-Every named declaration collection supports namespaces: parameters, types, materials, imports, graphs,
-features, ports, sites, drives, roles, collision groups, and graph nodes, edges and hyperedges.
-A namespace is an array containing exactly one map of named entries:
-
-```json
-"parameters": {
-  "dimensions": [{
-    "length": {"type": "real", "value": 0.2},
-    "width": {"type": "real", "value": 0.1}
-  }]
-}
-```
-
-1. The array must contain exactly one nonempty map. Entries may themselves be namespaces; each namespace
-   must ultimately contain a declaration. Empty collections (`{}`) remain valid where their field permits them,
-   as do empty declaration objects permitted by their declaration schema.
-2. Every reference uses the full dot path, such as `dimensions.length`. There is no implicit relative lookup.
-   Duplicate short names in different namespaces are allowed.
-3. Dots are path separators, never literal characters in a segment. A dotted map key is a full-path shorthand;
-   writers may normalize it to nested namespace arrays. There is no escaping for literal dots.
-4. A namespace and a declaration cannot occupy the same path. Duplicate full paths are invalid. An import
-   namespace cannot collide with a local declaration or local namespace.
-5. Namespaces organize named collections only. Fixed fields such as `xyz`, `body` and `joints` retain their
-   structure, and ordinary arrays retain their existing meaning. Asset paths retain their file-path syntax.
-6. Type-selection `group` parameters (§5) select types by patterns; they are distinct from namespaces.
+Each is unique in its own map. An end's name **must** also have a feature's form, since expressions read through it (§3.2).
 
 ---
 
@@ -104,311 +120,197 @@ A namespace is an array containing exactly one map of named entries:
 
 ### 3.1 Expressions
 
-A field marked **E** holds either a literal or an expression string. A string containing `${…}` is an
-expression:
+A field on one of the space's **types** holds a literal or an expression. A string containing `${…}` is an expression:
 
-- exactly one `${…}` and nothing else yields the expression's value (number, bool or string);
+- exactly one `${…}` and nothing else yields the expression's value;
 - `${…}` inside a longer string is replaced by the value's text, yielding a string (e.g. a mesh path). A number
   is written as ECMAScript writes it (`3`, not `3.0`); a bool as `true` or `false`.
 
-CDRF 4.0 uses Starlark for every expression, including bare `where` and constraint expressions.
-The executable profile is `cdrf-starlark-1/starlark-pyo3-2026.1.3`: standard Starlark with
-floating-point numbers and the `struct` extension, plus the CDRF library below. There is no legacy evaluator.
-A 3.0 document must be migrated manually and is rejected by a 4.0 reader.
+1. Data on the space itself, on a robot and on an instance is literal, and so is every default.
+2. An expression takes the place of one number, string or bool, never of a whole list, map or class.
+3. A pattern, a pointer and a map's key are never expressions.
 
-Use `True`/`False`, `and`/`or`/`not`, and `a if condition else b`. Exponentiation is `pow(a, b)`;
-`**`, `&&`, `||`, `!` and `?:` are not supported. Strings, lists, dictionaries, indexing,
-comprehensions, and ordinary Starlark truthiness follow the runtime profile. Undefined names fail
-compilation even in an untaken branch; runtime operations in untaken branches are skipped.
-Integers remain integers and `/` performs floating-point division. Physical numeric fields reject
-bools. Division by zero, math domain errors, nonfinite numeric results, and type errors are failures.
+Expressions, constraints (§9.2) and schemas' rules (§14.5) are Starlark, run by `starlark-pyo3` 2026.1.3: standard Starlark
+with floating-point numbers and the `struct` extension, plus the library below.
 
-Inline fields contain one expression. Reusable functions and statement bodies live in separate
-hash-pinned `.star` modules (§4.4). Modules may define functions, construct local lists/dictionaries,
-and load declared modules. Implementations must never execute source as Python or other host code.
+Use `True`/`False`, `and`/`or`/`not`, and `a if condition else b`. Exponentiation is `pow(a, b)`; `**`, `&&`, `||`, `!` and
+`?:` are not supported. Integers remain integers and `/` performs floating-point division. A numeric field refuses a
+bool. Division by zero, math domain errors, results that are not finite, and type errors are failures.
 
-The expression scope includes `pi`, standard Starlark built-ins (`len`, `all`, `any`, `min`, `max`,
-`sorted`, and others), and numerical helpers `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`,
-`sqrt`, `floor`, `ceil`, `exp`, `log`, `pow`, `clamp`, `sum`. `distinct`, `average`, `result` and
-`violation` are provided by the CDRF library. Modules may use `load("cdrf", "sum", "violation", ...)`.
-`clamp(x, lo, hi)` requires `lo <= hi`. `sum([])` is zero; `all([])` is true and `any([])` false.
-`min` and `max` require nonempty inputs; supply a fallback with an explicit condition. `average`
-accepts `default=...` for an empty input. Missing feature/field reads require an explicit fallback.
+The library is `pi`, the standard Starlark built-ins (`len`, `all`, `any`, `min`, `max`, `sorted` and others), and `sin`, `cos`,
+`tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `floor`, `ceil`, `exp`, `log`, `pow`, `clamp`, `sum`, `distinct` and `average`.
+`clamp(x, lo, hi)` requires `lo <= hi`. `sum([])` is zero; `all([])` is true and `any([])` false. `min` and `max` require
+nonempty inputs. `average` accepts `default=…` for an empty one.
 
-Only explicit host capabilities are available: no Python/native imports, arbitrary filesystem/network
-access, clocks, or randomness. Authors are trusted. Application-controlled cancellation, wall-time,
-checkpoint, stack, source-size and module-count limits guard accidental runaways. Cooperative
-cancellation cannot guarantee a hard memory bound or interrupt every native allocation.
-Function recursion is allowed within those limits. Module-import cycles and lazy graph-data
-dependency cycles are rejected independently.
+Starlark reaches nothing outside the file: no imports from the host, files, network, clocks or randomness. A reader
+**may** limit time, stack and source size to stop runaways. Those limits are not a security boundary.
 
 ### 3.2 Scope
 
-A bare `name` resolves, in order, to the element's own feature, then a space parameter (§5). A feature with the same
-name as a parameter is refused, so the order never matters. Dotted names read another element's features:
+What a name reads in an expression on a type, or in a constraint:
 
-| Where | Reads |
-|---|---|
-| node type (ports, sites, body, drives) | own features; parameters |
-| edge type (`mate`, joints, `compliance`, `where`) | own features; `parent.<f>`, `child.<f>`; parameters |
-| hyperedge type | own features; `<role>.<f>` for each member role; parameters |
-| material | parameters |
-| constraint | parameters; with `node_type`, as inside that node type |
-| imported parameters | `alias.name` |
+| Written | Reads | In |
+|---|---|---|
+| `name` | the type's own feature, else a parameter (§5) | both |
+| `schema.field` | another field of the same element, or of the robot for a constraint without `on` | both |
+| `schema.function(…)` | one of the schema's functions (§14.5), asked about the same element | both |
+| `end.name` | a feature of the node at that end | edge types |
+| `end.schema.field` | a field of the node at that end | edge types |
+| `role.name`, `role.schema.field` | the same, of the member with that role | hyperedge types |
 
-1. An expression in an edge type whose `parent` or `child` is a pattern **must** read only features that **every**
-   matched type defines; otherwise the space is invalid (checked when the space is loaded, not when a graph is
-   built). The same holds for hyperedge roles.
-2. Every graph-evaluated expression may read `graph`, local module aliases and `measurements` (§9.2).
-   Geometry may depend on graph selection without resolving unrelated geometry. Explicit scalar declaration
-   reads are lazy and cached per graph; dependency cycles fail with their chain. Graph-dependent formulas
-   are deferred from default-value Space checks to candidate evaluation.
-3. `graph`, `measurements`, module aliases, `__cdrf_context__`, and implementation names beginning `_cdrf_` are reserved.
-   Imported declarations keep the graph query and module scope of their declaring Space.
+1. On an instance every name reads the instance's own values: `length` is this knee's length.
+2. `schema` is one the space names (§4). A schema named only beside the space is out of reach.
+3. A class or map reads as a dictionary: `spots.tip['x']`.
+4. A feature **must not** have the name of a parameter, of a schema the space names, or `pi`; nor may a parameter have one of
+   the last two. An end or role **must not** have any of these names, or that of a feature of its own type.
+5. Every value an expression names is worked out, even one only an untaken branch uses. An unknown name is refused.
+6. What an end or a role reads is known only in a robot. Such an expression is checked in each robot (§14.7).
+7. A value that depends on itself is refused.
 
 ### 3.3 Features
 
-A feature is declared in an element's `features` object (in `parameters` for the space):
+A feature is declared in a type's `features`; a parameter, in the space's `parameters` in the same form. An instance sets
+features in its own `features`.
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `type` **req** | `real`, `integer`, `bool`, `enum`, `string`, `anchor` (and `group`, `node_type`, `graph`, parameters only, §5) | — | the feature's type |
-| `value` | in the domain | — | **fixed**: the value everywhere; a graph **must not** set it |
-| `default` | in the domain | — | **free**: the value when the graph sets none |
+| `type` **req** | `real`, `integer`, `bool`, `enum`, `string` | — | the feature's type |
+| `default` **req** | in the domain | — | the value when the instance sets none |
 | `min`, `max` | numbers; `real` and `integer` only | unbounded | inclusive bounds |
-| `values` | `real`/`integer`: allowed numbers; `enum`: allowed strings; `anchor`: name → anchor (§6.5) | — | explicit domain; required for `enum` and `anchor`, optional for numeric types, forbidden otherwise |
-| `shared` | bool; free only | `false` | one value per type for the whole graph (in `graph.shared`) instead of one per node |
-| `unit`, `description` | text | — | documentation |
+| `values` | `real`/`integer`: allowed numbers; `enum`: allowed strings | — | the domain as a list; required for `enum`, optional for numbers, forbidden otherwise |
+| `unit`, `description` | text | — | documentation; only `unit` counts in the space hash |
 
-1. Exactly one of `value` and `default` **must** be present, and it **must** lie in the domain.
+1. Every value **must** lie in the domain.
 2. Feature values are literals, never expressions.
-3. A feature that no expression and no spec field reads is a **user feature**: CDRF gives it no meaning, validates
-   its domain, and converters pass it through (§11.4).
-4. A feature named `sim.name` (simulator namespace, e.g. `mujoco.solref`, `vsim.rest_offset`) is meant for that
-   simulator's converter; other converters ignore it.
-5. **Spec features.** One feature name has meaning to CDRF itself: `anchor` (§6.5), which **must** have type `anchor`.
-6. A `real` or `integer` feature may declare `values` instead of bounds. `values` **must not** coexist with either
-   `min` or `max`. The list **must** be nonempty, contain unique numbers of the declared type, and include the
-   fixed `value` or free `default`. A single choice is allowed. Membership and uniqueness use exact numeric
-   equality: `1` and `1.0` are equal; no rounding tolerance applies. A graph value outside the list is invalid.
+3. `values` **must not** be given with `min` or `max`, and lists each value once. `1` and `1.0` are the same number; no
+   rounding tolerance applies.
+4. CDRF gives a feature no meaning of its own. It matters when an expression, a rule or a program reads it.
 
 ```json
 "length": {"type": "real", "values": [0.02, 0.05, 0.08], "default": 0.05, "unit": "m"},
-"count": {"type": "integer", "values": [2, 4, 8], "default": 4}
+"count": {"type": "integer", "min": 1, "max": 8, "default": 4}
 ```
-
-Namespaced expression names use full dot paths, including `parent.dimensions.length` for a parent feature.
-A Space is invalid if a parameter, local feature or role-qualified feature would give the same expression name
-two meanings. Namespace names are otherwise unrestricted.
 
 ### 3.4 Patterns
 
-Wherever a field selects types (edge type ends, hyperedge members, groups, collision exclusions):
+A field that selects types or items holds a list of patterns, and selects whatever any of them matches:
 
 | Form | Matches |
 |---|---|
-| `"Name"`, `"alias.Name"` | that type |
-| `"@group"`, `"@alias.group"` | every pattern in that group, recursively; a group cycle is refused |
-| `"#tag"`, `"#alias.tag"` | types carrying a tag in this Space, or the named imported Space (§3.5) |
-| `"re:<regex>"` | every type whose whole name matches `<regex>` |
-| `[p, …]` | the union |
+| `"Name"` | the type (or port, or other item) of that name |
+| `"re:<regex>"` | every one whose whole name matches `<regex>` |
 
 1. `<regex>` uses only syntax shared by Python `re` and ECMAScript: literals, `.`, classes `[…]`, `\d \w \s`,
    anchors, `* + ? {m,n}`, alternation and non-capturing groups.
-2. Regexes match names in the current space; an imported type is matched as `alias.Name`.
-3. A pattern that matches nothing is refused.
-4. Port fields take a port id or `re:<regex>` over port ids.
+2. A pattern that matches nothing is refused.
+3. A field that selects items of several types, such as ports, **must** match at least one on each of them.
 
-### 3.5 Type tags
+### 3.5 Fixed, free and settable
 
-Node, edge and hyperedge types may declare `tags`, a list of author-defined, case-sensitive names matching
-`[A-Za-z_][A-Za-z0-9_]*`. Names have no reserved meaning and need no central declaration. A type may carry
-several tags; duplicates are invalid. Tags belong to types only: graph elements inherit them and cannot add,
-remove or override them.
+A field on a type is one of three:
+
+| Sort | On the type | On an instance |
+|---|---|---|
+| **fixed** | a value or an expression | nothing: the instance has the type's value |
+| **free** | `{"$free": {…}}` | the value, or nothing for the default |
+| **settable** | a value, an expression, or nothing | the value, or nothing for the type's; only a field its schema declares settable (§14.2) |
 
 ```json
-"node_types": {"Motor": {"tags": ["motor", "sensor"]}, "Tip": {"tags": ["fingertip"]}},
-"parameters": {"actuators": {"type": "group", "value": ["#motor", "#vendor.motor"]}}
+"node_types": {"Knee": {"mass": {"total": {"$free": {"min": 0.01, "max": 0.2, "default": 0.05}}}}},
+"nodes": {"l0": {"type": "Knee", "mass": {"total": 0.04}}}
 ```
 
-1. `#motor` matches local types with that tag, including types in local namespaces, but not imported types.
-   `#vendor.motor` matches types declared by the `vendor` import; nested imports use their full alias path.
-   A group in an imported Space resolves its tag selectors in that Space's scope.
-2. Matching is restricted to the type kind expected at the use site. `#motor` as a node selector never selects
-   an edge or hyperedge. It does not select ports, materials, parameters, drives or graph-element ids.
-3. `@motor` remains a group reference, independent of `#motor`. Groups can combine tags from several Spaces.
-   Selector lists retain union semantics: matching several selectors does not count an element several times.
-   A selector matching no declared type is invalid, even if a node-count bound is zero. A valid selector may
-   match no instances in a particular graph. No intersection, negation or tag-regex syntax is introduced.
-4. Tags are unordered membership. Omitting `tags` and writing `[]` are equivalent. Membership changes the
-   Space hash; ordering does not (§12). Tags neither create physical capabilities nor imply a counting weight.
-5. Derived Space edits follow §4.3: `set.tags` replaces the complete list, `tags: null` removes it, and later
-   overrides select the current effective tags. Imported declarations retain their existing ownership rules.
-6. Resolved graph elements expose immutable tag sets qualified from the consuming root Space, for example
-   `motor` or `vendor.motor`, without `#`. Converter sidecars preserve these tags by original element kind/id
-   (§11.4), including nodes merged into a simulator link. Tags do not alter simulator physics.
+(`mass` is an example, not a schema that exists yet.)
+
+1. `$free` holds `default` **req**, `min`, `max`, `values`, `unit` and `description`, with the rules of §3.3. The field's own bounds
+   hold as well.
+2. Only a single number, bool, string or enum can be left free, not an entry inside a list, map or class. To vary one of those,
+   write it as an expression of a feature.
+3. A feature and a free field differ in who gives them meaning: a schema defines the field; the author defines the feature.
 
 ---
 
 ## 4. Space
 
 ```json
-"space": {"name": "…", "config": {…}, "imports": {…}, "parameters": {…}, "materials": {…},
-          "settings": {…}, "node_types": {…}, "edge_types": {…}, "hyperedge_types": {…}, "collision": {…},
-          "constraints": […], "assets": {…}}
+"space": {"name": "…", "schemas": {…}, "files": {…}, "parameters": {…}, "constraints": […],
+          "node_types": {…}, "edge_types": {…}, "hyperedge_types": {…}}
 ```
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `name` **req** | string without spaces | — | label for this space (below) |
-| `default_root` | node type reference | none | default eligible root type; selects a unique existing node when `graph.root` is omitted (§10) |
-| `config` | any JSON object | — | setup metadata; does not replace the stored space |
-| `extends` | Space reference (§4.3) | none | pinned source Space to derive from |
-| `overrides` | ordered override list (§4.3) | `[]` | edits to inherited declarations; requires `extends` |
-| `imports` | alias → import (§4.1) | `{}` | other spaces used here |
-| `parameters` | name → feature (§5) | `{}` | space-wide features |
-| `materials` | name → material (§7.1) | `{}` | what shapes are made of |
-| `settings` | settings (§7.3) | none | space-wide simulator settings |
-| `node_types` | name → node type (§6) | `{}` | the kinds of part |
-| `edge_types` | name → edge type (§7.2) | `{}` | the permitted joins |
-| `hyperedge_types` | name → hyperedge type (§8) | `{}` | couplings, tendons, linkages |
-| `collision` | groups and exclusions (§9.1) | — | which parts collide |
-| `constraints` | list (§9.2) | `[]` | rules every graph keeps |
-| `assets` | path → hash (§4.2) | `{}` | mesh and other non-module assets |
-| `modules` | alias → `{path, hash}` (§4.4) | `{}` | pinned Starlark modules |
-| `measurements` | name → `module.function` (§4.4) | `{}` | reusable graph functions |
+| `description` | text | — | documentation |
+| `schemas` | name → schema entry (§14.6) | `{}` | the schemas the space's data uses |
+| `files` | path → hash (§4.2) | `{}` | the files the space uses |
+| `parameters` | name → parameter (§5) | `{}` | knobs of the whole space |
+| `constraints` | list (§9.2) | `[]` | rules every robot keeps |
+| *section* | name → type (§4.1) | `{}` | the types of a kind, such as `node_types` (§10) |
+| *schema* | the schema's fields | — | a schema's data about the whole space |
 
-1. Every space is identified by its name together with its hash (§12). Names have no reserved application meaning.
-2. `config` records setup metadata and does not replace the stored space.
+A space is identified by its name together with its hash (§12).
 
-### 4.1 Imports
+### 4.1 Types
 
-```json
-"imports": {"acme": {"name": "acme/fingers", "hash": "sha256:…", "path": "../fingers.cdrf"}}
-```
+A type, in any section, has:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `name` **req** | string | — | the imported space's name |
-| `hash` **req** | `sha256:…` | — | the imported space's hash (§12) |
-| `path` | relative path | — | where to find it, relative to this file |
+| `features` | name → feature (§3.3) | `{}` | the knobs each instance may set |
+| `description` | text | — | documentation |
+| *schema* | the schema's fields | — | a schema's data about this type |
 
-1. Each import makes another space's node types, edge types, hyperedge types, materials, groups and parameters
-   available as `acme.Name`, `@acme.group`, `acme.param`.
-2. The imported space **must** hash to `hash`. A reader **may** also find it by name and hash.
-3. Imported types keep their own scope: their expressions read their own space's parameters.
-4. Imported constraints apply. A graph sets an imported parameter as `"acme.param"`.
-5. Import cycles are refused.
-
-### 4.2 Assets
+Everything else that can be said of a type comes from a schema, under that schema's name:
 
 ```json
-"assets": {"meshes/knee.obj": "sha256:3b7e…"}
+"Knee": {"features": {"length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}},
+         "graph": {"ports": {"in": {}, "out": {}}}}
 ```
 
-Every file the space references **must** be listed, with the lower-case hex SHA-256 of its bytes. A missing file or a
-wrong hash is refused.
-
-### 4.3 Derived Spaces
-
-A Space may inherit another Space by name and hash, with an optional source path:
+### 4.2 Files table
 
 ```json
-"space": {
-  "name": "example/restricted",
-  "extends": {"name": "example/catalogue", "hash": "sha256:…", "path": "catalogue.cdrf"},
-  "overrides": [
-    {"target": "node_types", "select": "@parts", "set": {"features": {"radius": {"max": 0.1}}}},
-    {"target": "node_types", "select": "Arm", "set": {"features": {"radius": {"max": 0.2}}}},
-    {"target": "edge_types", "select": "wheel_mount", "remove": true},
-    {"target": "node_types", "select": "Wheel", "remove": true}
-  ]
-}
+"files": {"meshes/knee.obj": "sha256:3b7e…", "schemas/wiring.json": "sha256:90ac…"}
 ```
 
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `target` **req** | `space`, `parameters`, `node_types`, `edge_types`, `hyperedge_types`, `materials`, `imports` | — | collection edited, or Space-wide fields |
-| `select` | pattern (§3.4) | — | required except for `space`; names existing declarations |
-| `set` | field → replacement or nested field edits | — | field edits; mutually exclusive with `remove` |
-| `remove` | `true` | — | remove selected declarations; forbidden for `space` |
+1. Every file the space uses **must** be listed, with the lower-case hex SHA-256 of its bytes: meshes, and the JSON
+   and Starlark of the space's own schemas. `cdrf files` writes the hashes.
+2. A path is relative to the `.cdrf` that lists it, uses `/`, and never holds a `..` segment. A space and its files are
+   shared as one folder.
+3. A missing file or a wrong hash is refused.
 
-1. The source must match both name and hash. Source and derivation cycles are invalid.
-2. Inherit the source Space only. Named graphs are not inherited; graph-reference parameters must target graphs
-   explicitly supplied in the new document.
-3. Local Space declarations follow their ordinary schemas and merge into inherited fields; use `set` for partial field edits.
-   Overrides then apply in list order. Later edits win.
-   Unspecified object fields remain inherited. Every list-valued edit replaces the complete list.
-4. In a `set` object, `null` removes the named field. All final required fields and domains must still be valid.
-   Declarations may be added or removed, and domains narrowed or widened; derivation need not produce a subset.
-5. Type selections use CDRF patterns and type-selection groups. Other collections accept exact names, regexes or
-   lists of those selectors. Empty selections are errors.
-6. Overrides edit declarations owned by the Space. To change an imported declaration, derive its owning Space
-   and replace the import reference. Aliases do not grant modification rights over imported declarations.
-7. A removed declaration does not exist. Dangling explicit references and patterns matching nothing remain errors;
-   readers must not prune dependents. Update or remove dependent declarations explicitly.
-8. Overrides apply to existing declarations during derivation, not to components an application might generate later.
-9. Readers materialize the effective Space before hashing, validation and graph resolution. Writers emit the
-   materialized Space; its identity is the same as a directly declared Space with the same effective content.
-   Source import paths and assets retain their source-relative meaning; saving copies inherited assets beside the output.
+### 4.3 What format 4.0 had and this leaves out
+
+| In 4.0 | Now |
+|---|---|
+| `modules`, `measurements` (Starlark files a space brings) | the space's own schema, whose functions constraints call (§14.5) |
+| `assets` | `files` (§4.2) |
+| `imports` (types of another space) | none yet |
+| `extends`, `overrides` (a space derived from another) | none yet |
+| namespaces (`"group": [{…}]`) | none yet; a type's name may hold `/` |
+| `@groups` and `#tags` in patterns | a list of patterns, or `re:` over names |
+| `shared` features (one value per type in a robot) | a parameter |
+| fixed features (`value`) | a literal where it is used |
+| `config` | none |
+
+Each marked "none yet" can be added without breaking a file.
 
 ---
 
-### 4.4 Starlark modules and measurements
-
-```json
-"modules": {"rules": {"path": "formulas/rules.star", "hash": "sha256:…"}},
-"measurements": {"total_cost": "rules.total_cost"}
-```
-
-Both `path` and `hash` are required. Paths are relative asset paths with no parent traversal;
-source files use `.star`. Hashes are SHA-256 of the exact UTF-8 bytes, including whitespace and
-line endings. A missing module, invalid UTF-8, hash mismatch, syntax error, undeclared load or
-import cycle fails loading. Source changes require a new pin. Module aliases and measurement
-names are simple Starlark identifiers; `cdrf` is reserved for the bundled standard library.
-
-`load("rules", "function")` uses a logical declared alias, never a filesystem or Python import.
-Every transitive dependency must be declared in the same owning Space's `modules` map. Modules
-initialize independently of graphs. Their public top-level function and assignment declarations
-are available through `rules.function` in expressions. Loaded imports can be re-exported by an
-explicit assignment. Module names belong to their declaring Space, including imported Spaces.
-
-Measurements name exported functions, with `graph` as the explicit first argument and any
-additional arguments afterward. Functions compose by ordinary Starlark calls and declared loads.
-For example, `measurements.total_cost(graph) <= budget` calls the same function exposed through
-the Python measurement query API. Measurement output must cross the JSON-compatible value boundary.
-The Python query caches identical named queries within an evaluation; graph declaration reads are
-cached independently. Module assets are copied on save and retain source ownership through derivation,
-like mesh assets. They need no duplicate entry in `assets`.
-
 ## 5. Parameters
 
-Space-wide features (§3.3). A free parameter takes one value per graph, set in `graph.parameters`. A parameter of type
-`group` is always fixed and its `value` is a list of patterns, referenced as `@name`:
+A parameter is a knob of the whole space, declared as a feature is (§3.3). A robot sets it in its own `parameters`.
 
 ```json
-"parameters": {"scale": {"type": "real", "min": 0.5, "max": 2, "default": 1},
-               "limb": {"type": "group", "value": ["Knee", "re:^Cap/.*"]}}
+"parameters": {"scale": {"type": "real", "min": 0.5, "max": 2, "default": 1}}
 ```
-
-A `node_type` parameter is a fixed node-type reference. Its `value` is the full name of an existing node type,
-including any import or namespace path. A `graph` parameter is a fixed reference to an existing named graph in
-the same containing CDRF document. References neither instantiate graphs nor change node types.
-
-```json
-"selected_part": {"type": "node_type", "value": "Part"},
-"selected_assembly": {"type": "graph", "value": "assemblies.example"}
-```
-
-Groups and references are not expression values, and a graph cannot override them. A reference requires `value`;
-`default` and free reference domains are invalid. The removed `tree` datatype is invalid.
-Graph references contribute the target name to the Space hash, not the graph contents. Graphs may therefore
-refer to their containing Space's hash without recursive hashing. Imported graph-reference parameters keep
-referencing graphs in their source document.
 
 ---
 
 ## 6. Node types
+
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
 
 ```json
 "node_types": {"Effector/Knee": {"features": {…}, "ports": {…}, "sites": {…}, "body": {…}, "drives": {…}}}
@@ -592,6 +494,9 @@ node floats) or an anchor:
 
 ## 7. Materials and edge types
 
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
+
 ### 7.1 Materials **E**
 
 ```json
@@ -744,6 +649,9 @@ the existing mate, including its translation; they do not replace it.
 
 ## 8. Hyperedge types
 
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
+
 A hyperedge spans several nodes or edges, each bound to a **role**:
 
 ```json
@@ -789,6 +697,9 @@ A hyperedge spans several nodes or edges, each bound to a **role**:
 
 ### 9.1 Collision
 
+> **Format 4.0.** This section describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
+
 ```json
 "collision": {"groups": {"palm": {"collides_with": ["world"]}, "finger": {"collides_with": ["world", "finger"]}},
               "exclude": [["Palm", "@phalanx"]]}
@@ -808,178 +719,128 @@ A hyperedge spans several nodes or edges, each bound to a **role**:
 ### 9.2 Constraints
 
 ```json
-"constraints": [{"expr": "scale > 0.6", "description": "…"}, {"node_type": "Knee", "expr": "length >= 2 * radius"}]
+"constraints": [
+  {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"},
+  {"on": {"node": ["Knee"]}, "expr": "length >= 2 * knee_radius"}
+]
 ```
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `expr` **req** | Starlark expression returning bool or structured result | — | must hold |
-| `node_type` | node type name | — | checked on every node of that type; absent, once per graph |
-| `description` | text | — | documentation |
+| `expr` **req** | an expression, written without `${…}` | — | must be `True` |
+| `on` | one kind → patterns (§3.4) over its types | the robot | checked for each instance of those types; else once for each robot |
+| `description` | text | — | what the reader says when it fails |
 
-A graph that breaks a constraint is invalid. Results must be actual bools or the structured
-result below; numbers and strings are not accepted through truthiness. `description` supplies
-the diagnostic for a false boolean result. Every imported Space's constraints also apply.
-
-```json
-"constraints": [
-  {"expr": "len(graph.nodes('#motor')) <= 4", "description": "Motor count budget"},
-  {"expr": "sum([n.feature('cost') for n in graph.nodes()]) <= budget"},
-  {"expr": "graph.is_tree() and graph.depth() <= 4"}
-]
-```
-
-Starlark string literals may use single quotes inside JSON expressions. There are no special
-`node_count` or `tree_depth` declaration forms in CDRF 4.0. Costs, weights, mechanical analysis and
-other domain-specific calculations are author-defined features/functions, without built-in policy.
-
-#### Graph queries
-
-| API | Meaning |
-| --- | --- |
-| `graph.nodes(pattern=None)`, `edges`, `hyperedges` | element selections, using §3.4 selectors |
-| `graph.drives(pattern=None)`, `joints` | declared drives and instantiated joints; pattern selects owning nodes; an edge joint matches either endpoint |
-| `neighbors(node)`, `degree(node)` | unique adjacent nodes; incident edge-end count, with a self-edge contributing two |
-| `components()`, `is_connected()`, `is_acyclic()`, `is_tree()`, `cycle_count()` | attachment topology; cycle count is `edges - nodes + components` |
-| `root()`, `parent(node)`, `children(node)`, `ancestors(node)`, `descendants(node, pattern=None)` | rooted relationships |
-| `subtree(node, pattern=None)`, `leaves(pattern=None)`, `depth(node=None)` | subtree including its start, rooted terminals, node depth or greatest graph depth |
-| `path_nodes(a, b)`, `path_edges(a, b)`, `distance(a, b)` | unique tree path, its edges and its edge count |
-
-Methods in the last four rows are on `graph`. Node arguments accept an element or node ID.
-Collections are unique and deterministic in declaration/traversal order. A selector that matches
-no declared type is an error; a valid type may have no graph instances. Element selections reuse
-type/group/tag ownership and import rules. An omitted selector selects all elements of that kind.
-
-Elements expose `id`, `kind`, qualified `type`, qualified `tags`, `feature(name, default=...)`,
-`has_feature(name)`, and `field(path, default=...)`. The latter lazily evaluates a declared scalar
-field, such as a drive's `effort`; it does not infer a mass or a world-space pose. Paths traverse
-object fields and numeric list indices separated by dots. Missing reads fail unless an explicit
-default is supplied. Features remain literal declarations (§3.3).
-
-Edges expose stored `parent` and `child` elements. Joints and drives expose their owning element;
-joints expose a `driver` drive or `None`. Joint queries include selected anchor joints and passive
-joints. Drives are declarations on installed nodes, independent of how many joints use them.
-Hyperedges expose `members()` as a role-to-element dictionary. Element references in diagnostics
-contain both kind and ID, avoiding node/edge ID collisions.
-
-General topology tests work on empty, disconnected and cyclic attachment multigraphs. The empty
-graph is acyclic and disconnected, and is not a tree. Rooted relationships, depth, leaves and
-unique paths require a nonempty connected acyclic attachment graph. They orient away from the
-selected root regardless of stored edge direction, with the normal selected/default/anchored/first-node
-root fallback. Ancestors and descendants exclude the starting node; node paths include both endpoints.
-Hyperedges do not add branches, attachment connections, distance, or cycles. Spatial path lengths
-and built-in force analysis are outside this API; sum declared features along paths instead.
-
-#### Structured results
-
-In a declared `.star` module:
-
-```python
-load("cdrf", "result", "violation")
-
-def finger_budget(graph, maximum):
-    failures = []
-    for finger in graph.nodes("#finger"):
-        actual = len(graph.subtree(finger, "#motor"))
-        if actual > maximum:
-            failures.append(violation(
-                message="Finger motor budget exceeded",
-                elements=[finger],
-                values={"actual": actual, "maximum": maximum},
-            ))
-    return result(violations=failures)
-```
-
-A result contains `cdrf_result: true` and a `violations` list. Each violation contains a string
-`message`, a list of `{kind, id}` element references, and a JSON object `values`. Unknown element
-references and malformed result objects fail validation. An empty violation list succeeds.
-Syntax/asset/resource/dependency errors are failures of evaluation, distinct from false constraints.
-Python `Problem.details` retains constraint, graph, offending references and measured values;
-error details instead identify the failure kind. Error text retains Starlark source locations.
+1. The result **must** be a bool; a number or string does not count as true or false.
+2. The expression reads what §3.2 says: on an instance, what an expression on its type reads; for the robot,
+   parameters, fields and functions.
+3. A robot that breaks a constraint is invalid. The space's types are checked at their defaults for whether the expression can
+   be worked out, not for whether it holds.
+4. What an expression can't say, a rule of the space's own schema can (§14.5).
 
 ---
 
 ## 10. Graph
 
+`graph` is a standard schema (§14), version 1.0. It says which parts there are and what is joined to what. It gives
+nothing a place, a mass or a way to move: other schemas do that, and a file that needs no graph leaves it out.
+
+It declares three kinds of element:
+
+| Kind | Types, in the space | Instances, in a robot |
+|---|---|---|
+| `node` | `node_types` | `nodes` |
+| `edge` | `edge_types` | `edges` |
+| `hyperedge` | `hyperedge_types` | `hyperedges` |
+
+### 10.1 Ports
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `graph.ports` | name → port | `{}` | the places an edge can attach |
+| `graph.ports.*.type` | string | none | what sort of port it is, in the author's words |
+
 ```json
-"graphs": {"<name>": {"space": {"name": "…", "hash": "sha256:…", "path": "…"}, "parameters": {…}, "shared": {…},
-                      "nodes": {…}, "edges": {…}, "hyperedges": {…}}}
+"Knee": {"graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}}
 ```
 
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `space.name` **req** | string | — | identifies the space, with `hash` |
-| `space.hash` **req** | `sha256:…` (§12) | — | the space's hash |
-| `space.path` | relative path | — | optionally locates it |
-| `root` | node id | unique node of `space.default_root`, if declared | the node the robot is built out from; its type **must** have `root: true` |
-| `parameters` | name → value | each `default` | free parameter values |
-| `shared` | `{type: {feature: value}}` | each `default` | values of `shared` features of node, edge or hyperedge types |
-| `nodes` | id → node | `{}` | below |
-| `edges` | id → edge | `{}` | below |
-| `hyperedges` | id → hyperedge | `{}` | below |
+1. A port has a name and nothing about where it is.
+2. A port's `type` has no rule attached: ports of different types join wherever an edge type says so.
 
-If the file also has a `space`, that is the one, and every graph's name and hash **must** match it.
+### 10.2 Ends
 
-An explicit `root` takes precedence. Otherwise, when the space declares `default_root`, exactly one existing
-node must have that type; zero or multiple matches require an explicit `root`. No node is created. The default
-type must exist and have `root: true`. Without a default, layout uses the first anchored node, else the first node.
-
-**Node:**
+An edge type names its two **ends** and what each takes:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `type` **req** | node type name | — | the kind of part |
-| `features` | name → value | each `default` | free feature values |
-| `merge_rigid` | boolean | `settings.merge_rigid_default`, else `true` | allow this node to merge into its layout parent's output body across a rigid edge (§11.2) |
+| `graph.ends` **req** | name → end | — | exactly two |
+| `graph.ends.*.node` **req** | patterns over node types | — | the node types allowed at this end |
+| `graph.ends.*.port` **req** | patterns over their ports | — | the ports it may take |
 
-**Edge:**
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `type` **req** | edge type name | — | the permission it uses |
-| `parent`, `child` **req** | node ids | — | the two nodes joined |
-| `parent_port`, `child_port` **req** | port ids | — | where on them |
-| `features` | name → value | each `default` | free feature values |
-| `initial` | one entry per joint; `null` keeps the type's | the type's | start positions |
-
-**Hyperedge:**
+An edge says what is at each:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `type` **req** | hyperedge type name | — | what it is one of |
-| `members` **req** | role → node or edge id | — | who plays each role; every role of the type |
-| `features` | name → value | each `default` | free feature values |
+| `graph.ends` **req** | the type's end names → attachment | — | both ends |
+| `graph.ends.*.node` **req** | node id | — | the node at this end |
+| `graph.ends.*.port` **req** | port name | — | the port of it that is used |
 
-A feature value is resolved, in order, from the element in the graph (or `graph.shared` for a shared feature), then
-the declaration's `default`; a fixed feature always has its `value`.
+```json
+"torso_knee": {"graph": {"ends": {"torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
+                                  "leg":   {"node": ["Knee"],  "port": ["in"]}}}},
+"e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"},
+                                                "leg":   {"node": "l0",    "port": "in"}}}}
+```
 
-### 10.1 Validity
+1. The two ends have names and no order. Neither is a parent.
+2. Each end's node **must** be of a type its end allows, and its port one the end allows.
+3. No port of a node carries two edges in a robot.
+4. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
+   as `graph.is_tree()`.
 
-A graph is valid when all of these hold; a reader **must** report every failure, not only the first. It
-**may** stop early at a file that breaks the schema or a space that is invalid, since the rest can't be judged:
+### 10.3 Roles and members
 
-1. its space is found and its hash matches;
-2. every type it names exists;
-3. every value is in its domain, no fixed feature is set, `nodes.*.features` sets no shared feature, and every
-   constraint holds;
-4. every edge: its nodes exist, its ports exist on them, and its type's `parent`, `child`, both port patterns and
-   `where` match, and `initial`, if given, has one entry per joint;
-5. no port carries more than one edge;
-6. every hyperedge: its members exist and match their roles, and every site, joint index and drive it names exists, and
-   couplings, tendons and slider-cranks follow §8's rules;
-7. every expression evaluates to the kind of value its field needs;
-8. every drive a joint names exists on its driver;
-9. its `root`, if given, names a node whose type has `root: true`.
+A hyperedge type names its **roles**; a hyperedge gives each its **member**:
 
-A space is valid when graph-independent expressions type-check at defaults (§3.2), every declaration
-pattern matches something, referenced materials/assets/groups/drives exist, module pins and source validate,
-and imports resolve. Graph-dependent expressions and selectors are checked against complete candidates.
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| type: `graph.roles` **req** | name → role | — | the places in the relation |
+| type: `graph.roles.*.node` | patterns over node types | — | the node types that can play it |
+| type: `graph.roles.*.edge` | patterns over edge types | — | the edge types that can play it |
+| instance: `graph.members` **req** | the type's role names → member | — | who plays each |
+| instance: `graph.members.*.node` | node id | — | the node |
+| instance: `graph.members.*.edge` | edge id | — | the edge |
 
-Branches, cycles and disconnected graphs are valid. A converter **may** refuse what its simulator cannot build (§11).
+```json
+"curl": {"graph": {"roles": {"leader": {"edge": ["knuckle"]}, "follower": {"edge": ["knuckle"]}}}},
+"c0": {"type": "curl", "graph": {"members": {"leader": {"edge": "e0"}, "follower": {"edge": "e1"}}}}
+```
+
+1. A role says either `node` or `edge`, and its member gives the same one.
+2. Every role has one member, of a type the role allows.
+3. A hyperedge says only that these belong together. What the relation does is another schema's to say.
+
+### 10.4 Functions
+
+Expressions and constraints call these as `graph.<name>(…)`. A schema that builds on `graph` loads them (§16).
+
+| Function | Gives |
+|---|---|
+| `nodes(types=None)`, `edges(types=None)`, `hyperedges(types=None)` | the robot's elements, or those whose type matches a list of patterns, each as §16 describes |
+| `neighbors(id)` | the nodes joined to a node, each once |
+| `is_connected()` | whether edges join every node into one piece; `False` for a robot with no nodes |
+| `is_tree()` | whether it is connected and has no loop |
+
+All of them need a robot. Hyperedges join nothing.
 
 ---
 
 ## 11. Converters
+
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
 
 A converter writes one graph as one simulator file (`vsim`, `mjcf`, `urdf`, …) plus, when needed, a sidecar.
 
@@ -1175,30 +1036,31 @@ an ASCII STL written as binary (the only STL MuJoCo reads).
 
 ## 12. Space hash
 
-`sha256:` + the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
-Canonicalization Scheme). Derived Spaces are materialized first. Namespace declarations use full dot paths in the canonical form, so
-nested namespace arrays and full-path keys have the same identity. Graph references hash their target names,
-not graph contents. The canonical form is the effective `space` object with:
+`sha256:` and the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
+Canonicalization Scheme). There is one hash, of the space. The canonical form is the `space` object with:
 
-- every `description` removed, every import's and module's `path` (it locates a space; the hash identifies it), and every
-  `root: false`, literal `zero_offset: 0` on drives and on passive joints;
-- every other default in §13 written out explicitly (`dynamics` only on drives and on joints with driver `none`: a driven
-  joint's missing fields come from its drive, so filling them would change what it means);
-- every frame's rotation written as `rpy` if it was given as `rpy`, else `quat` (no conversion).
-- each type's `tags` sorted by name; an empty list removed, so omitted and empty tags have the same identity.
+- every schema's entry reduced to its name and major version;
+- every field that equals its schema's default left out, at any depth;
+- every `description` in the core's own data left out: of the space, a type, a feature, a parameter, a free field or a constraint;
+- every empty `files`, `parameters`, `constraints`, `features` and section left out.
 
-Only §13's defaults are written out. A default given elsewhere says what leaving the field out means, but writing it
-out gives another hash: `shared: false`, `scale: [1, 1, 1]` or an empty `features` each change it.
-
-The canonical form includes `expression_profile: "cdrf-starlark-1/starlark-pyo3-2026.1.3"`.
-Assets enter through their hashes in `assets`, imports through theirs, and modules through every
-declared content pin (including transitive dependencies). Module paths locate source without changing identity.
-The profile identifies both the runtime and bundled CDRF standard library. CDRF 4.0 hashes differ from 3.0. `meta` is outside the space and never
-hashed. Two spaces with the same canonical form are the same space.
+1. Two spaces with the same canonical form are the same space, so writing a default out changes nothing.
+2. A schema's default therefore **must not** change within a major version.
+3. A schema's own rules are not in the hash. A standard schema is fixed by its name and version; a schema the space
+   brings is in `files`, so its content counts.
+4. A file enters through its hash in `files`.
+5. Numbers are compared as RFC 8785 writes them: `1` and `1.0` are the same. The order of a map's entries does not count; that
+   of a list's does.
+6. Nothing in a robot, in `meta`, or in the schemas named beside the space is in it.
+7. Defaults can only be left out by who knows them. A reader with no definition of a schema the space names, which it may
+   lack when the schema is optional, **must** say that the hash can't be worked out, and not give another.
 
 ---
 
 ## 13. Defaults
+
+> **Format 4.0.** This table is of the format before it was split into schemas. A schema's own defaults are
+> now in its definition (§14.2).
 
 | Field | Default |
 |---|---|
@@ -1222,7 +1084,199 @@ hashed. Two spaces with the same canonical form are the same space.
 
 ---
 
+## 14. Schemas
+
+A **schema** defines one sort of data: which fields it puts on which elements, their types, and the rules they keep. The
+format has a small core (values, expressions, features, parameters, files, the hash, and this mechanism) and schemas
+for everything else. The core gives no schema special treatment, `graph` included.
+
+A schema has up to three pieces:
+
+| Piece | Holds | May say a file is wrong |
+|---|---|---|
+| a JSON file **req** | fields, their types and defaults, and everything a tool needs to know without running code | yes, by its types and bounds |
+| a Starlark file | rules, and functions that expressions call | yes |
+| installed Python | derived values, and changes to other schemas' values | no: it only computes |
+
+Schemas that come with `cdrf`: `graph` (§10) and `components` (§17).
+
+### 14.1 The definition
+
+```json
+{
+  "schema": "wiring",
+  "version": "1.0",
+  "description": "Cables through the joins of a robot.",
+  "builds_on": {"graph": "1.0"},
+  "starlark": "wiring.star",
+  "on": {
+    "graph.node_types": {"sockets": {"type": "integer", "min": 0, "default": 2}},
+    "graph.edge_types": {"cables": {"type": "integer", "min": 0, "default": 1}}
+  },
+  "rules": [{"on": "graph.nodes", "check": "enough_sockets"}],
+  "functions": ["cables"]
+}
+```
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `schema` **req** | identifier (§2.3) | — | its name, and the key its data sits under |
+| `version` **req** | `"major.minor"` | — | below |
+| `description` | text | — | documentation |
+| `builds_on` | schema → lowest version | `{}` | the schemas it uses |
+| `kinds` | kind → `{types, instances, description}` | `{}` | the kinds of element it declares: the section of types and, optionally, that of instances |
+| `value_types` | name → value type (§14.3) | `{}` | types of its own, for its fields and for schemas that build on it |
+| `on` | target → field name → field (§14.2) | `{}` | the fields it puts on elements |
+| `starlark` | file name | none | its Starlark file, beside this one |
+| `rules` | list of `{on, check}` | `[]` | a target, and the function that checks it (§14.5) |
+| `functions` | list of names | `[]` | the functions expressions may call (§14.5) |
+| `changes` | value type → Python function | `{}` | the values of other schemas it changes (§14.4) |
+
+1. A **target** is a section (`graph.node_types`), `robot` or `space`.
+2. Another schema's section or value type is written `schema.name`, and that schema **must** be in `builds_on`.
+3. A schema **must not** have a name the core uses, and a section **must not** have a schema's name or another section's.
+4. **Versions.** A new minor version only adds. Anything that would change the meaning of a file that was valid, a
+   default included, is a new major version.
+
+### 14.2 Fields
+
+A field is a type (§14.3) written as a string, or an object:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `type` **req** | a type (§14.3) | — | what it holds |
+| `default` | a value of the type | — | the value when it is left out |
+| `optional` | bool | `false` | may be left out, and then has no value |
+| `min`, `max` | numbers | unbounded | bounds of every number in it |
+| `unique` | bool | `false` | no entry twice in any list in it |
+| `unit`, `description` | text | — | documentation |
+| `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
+| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at |
+| `reads` | bool | `false` | on an instance: a map from an item of the type to a class with a pointer in it; expressions on the type read other elements by its keys (§3.2) |
+| `derive` | Python function | — | worked out, never written in a file (§14.4) |
+
+1. A field without `default` or `optional` is required wherever the schema's data is written.
+2. An element has a schema's data when the schema's name is in it, `{}` being enough to take every default. Without it the
+   element has none, and its defaults don't apply. The schema that declares a kind always applies to its elements.
+3. A field has one type. A choice between forms, or a short form beside a long one, is not possible.
+
+### 14.3 Types
+
+| Written | Holds |
+|---|---|
+| `real`, `integer`, `bool`, `string` | one value |
+| `enum<a\|b>` | one of these strings |
+| `list<T>`, `T[3]` | a list of any length, or of exactly 3 |
+| `map<T>` | name → `T`; names as in §2.3 |
+| `map<K,T>` | the same, with keys of type `K`, such as `item<end>` |
+| `ref<nodes>` | a pointer: the id of one element of a section |
+| `select<node_types>` | patterns (§3.4) over the types of a section |
+| `item<port>`, `item<port@node>` | the name of one item, of this element or of the one that the entry `node` beside it points at |
+| `select<port@node>` | patterns over the items of all the types that the entry `node` beside it selects |
+| `Port`, `graph.Port` | a value type |
+
+A **value type** is an entry in `value_types`:
+
+- `{"class": {"x": "real", "y": {"type": "real", "default": 0}}}`: an object with these entries, each declared as a field
+  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
+- `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
+
+1. Give a value type a name when other schemas should be able to use it or change it.
+2. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
+   Entries can then be added beside it later.
+
+### 14.4 Python: derived values and changes
+
+A schema's Python is installed as a package. Its entry point in the group `cdrf.schemas`, under the schema's name, is a
+module with the functions the definition names. A file never says which code to run.
+
+| Named by | Called as | Gives |
+|---|---|---|
+| `derive` | `f(x)` | the field's value, or `None` for none |
+| `changes` | `f(value, x, at)` | the value to use instead, or `None` to leave it; `at` is its place in the file |
+
+`x` has the members of §16, with `x.type`, `x.robot` and `x.space` as attributes, and the same limit: a schema reads
+only what it builds on.
+
+1. **Changes are named by value type.** `"changes": {"frames.Pose": "scale"}` runs `scale` on every value of that type,
+   wherever a schema uses it, before anybody reads it. Expressions, rules and programs all see the changed value.
+2. A schema changes only types of schemas it builds on, never its own.
+3. Two schemas that change the same value on the same element is an error. No order between them is implied.
+4. The result **must** be a value of the type. It is not changed again.
+5. A schema that changes values is always required (§14.6): without it, the others' values would be wrong.
+6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file.
+
+### 14.5 Starlark: rules and functions
+
+The Starlark file for the definition above:
+
+```python
+def enough_sockets(x):
+    """Every cable of the joins at a part has a socket there."""
+    used = 0
+    for edge in x.robot().elements("edges"):
+        if x.id in [end["node"] for end in edge.field("graph.ends").values()]:
+            used += edge.field("wiring.cables", default=0)
+    sockets = x.field("wiring.sockets")
+    return [] if used <= sockets else ["%d cables, but %d sockets" % (used, sockets)]
+
+def cables(x):
+    """The cables in the whole robot."""
+    return sum([edge.field("wiring.cables", default=0) for edge in x.robot().elements("edges")])
+```
+
+1. **A rule** gets one element (§16) and returns a list of messages: empty when all is well. It runs on every element of
+   its target that has the schema's data, itself or through its type. A rule on `robot` or `space` always runs.
+2. Rules run once every value has been checked against its type, so they can rely on that.
+3. A rule on a type runs on it in the space, and in each robot on the type as each instance has it.
+4. **A function** in `functions` is called in expressions as `wiring.cables()`. The core passes the element the expression is
+   about as the first argument, and the caller's after it.
+5. `load("graph", "neighbors")` loads a function of a schema it builds on, and `load("cdrf", …)` the library of §3.1.
+
+### 14.6 Which schemas a file is read with
+
+A space names its schemas in `space.schemas`. The file names those only its robots use in its own `schemas`:
+
+```json
+{"cdrf": "5.0",
+ "schemas": {"components": {"version": "1.0", "optional": true}},
+ "space": {"schemas": {"graph": {"version": "1.0"}, "wiring": {"version": "1.0", "file": "schemas/wiring.json"}}, …}}
+```
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `version` **req** | `"major.minor"` | — | the version the data is written for |
+| `optional` | bool | `false` | a reader without this schema may read the rest |
+| `file` | path in the files table (§4.2) | none | the definition, when the space brings its own; its Starlark file is listed too |
+
+1. Data under a name that is not listed is refused, and so is a list that lacks what a listed schema builds on.
+2. A definition reads a file written for the same major version and the same or a lower minor version. One file **must not** need
+   two major versions of a schema.
+3. A schema in the space **must not** build on one named only beside it. A schema beside the space **must not** put data on
+   types or the space, nor declare kinds: that data would change the space without changing its hash.
+4. A space **must not** define again a schema that comes with `cdrf`.
+5. A schema that declares kinds or changes values **must not** be optional.
+6. **The set.** A program reads a file against a set of schemas, by default all it has a definition of. Every required schema
+   **must** be in the set, or the file is refused.
+7. **What is missing is tracked per value.** An optional schema outside the set, and any that builds on it, is left unread. A
+   value that depends on it is unavailable, and asking for one is an error that names the schema. All other values are
+   what they would be with it. A rule or constraint that depends on it is not checked, and the reader **must** say so.
+8. A schema's definition in the space's files decides what a space means, so it counts in the hash (§12).
+
+### 14.7 Before there is a robot
+
+A space is checked before any robot exists: every value on its types at the features' defaults, and the rules on them.
+What depends on a robot (an end's or role's features, `x.robot()`) can't be known then. It waits, and is checked in each robot.
+
+A program that builds robots and needs some fields beforehand **may** ask which of them wait. A strict one refuses to
+start unless there are none; a lenient one builds, and drops a robot that then fails.
+
+---
+
 ## 15. Importers
+
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
 
 An importer reads a simulator's robot file once and writes a document whose graph is that robot and whose space
 holds only what the file shows. A person then edits the space; nothing reads a simulator file at runtime.
@@ -1268,3 +1322,74 @@ holds only what the file shows. A person then edits the space; nothing reads a s
 4. A `<mimic>` is a coupling: the mimicked joint leads, `multiplier` is `ratio`, `offset` is `offset`.
 5. Gazebo's per-link `mu1` becomes the link's friction, and `kp` and `kd` its contact.
 6. A `world` root link's joint is the anchor. A floating or planar joint is refused.
+
+---
+
+## 16. What Starlark reads
+
+A schema's rules and functions (§14.5) are Starlark functions. Each gets one argument from the core, called `x` here:
+the element, robot or space it is about. `x` has the same members whatever it stands for.
+
+| Member | Gives |
+|---|---|
+| `x.id` | the element's id; the type's name; the robot's name; the space's name |
+| `x.section` | the section it is in, such as `"nodes"` or `"node_types"`; `"robot"` or `"space"` for those two |
+| `x.type()` | the type of an instance, **as this instance has it**: its fields are worked out with the instance's own features and values. `None` for anything but an instance |
+| `x.robot()` | the robot `x` is in; a robot gives itself |
+| `x.space()` | the space |
+| `x.feature(name)` | the value of a feature (§3.3) |
+| `x.parameter(name)` | the value of a parameter (§5) in this robot, or its default outside one |
+| `x.field("schema.field")` | the value of a schema's field (below) |
+| `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`, in file order. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
+| `x.element(section, id)` | one of them |
+
+1. **Values read as written, worked out.** A number, string or bool is itself; an expression is its result; a list is a
+   list; a class or a map is a dictionary, with `None` for an optional entry of a class that was left out.
+2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it.
+3. `x.field` on an instance reads the instance's own field, else the field of its type, as `x.type().field` would. Where
+   a schema gives both a field of that name, `x.type()` reaches the type's.
+4. **A missing value fails**, unless a fallback is given: `x.field("mass.com", default=[0, 0, 0])`. A value is missing when
+   the element has no data for that schema, or leaves out an optional field. `x.feature` takes `default` in the same way.
+5. **What needs a robot waits for one.** Outside a robot, `x.robot()`, and any value that depends on it, is not known
+   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot.
+6. **A schema reads what it builds on.** In a schema's Starlark file, the first argument of `field`, `elements` and `element`
+   **must** be written out as a string, and **must** name that schema or one in its `builds_on`. The same holds for
+   `load("schema", "function")`, which loads another schema's function; `load("cdrf", …)` is always allowed.
+7. Everything is read-only, and values are worked out when they are asked for. A value that depends on itself is refused.
+
+```python
+def port_once(x):
+    """No port takes two edges."""
+    problems, used = [], {}
+    for edge in x.elements("edges"):
+        for end in edge.field("graph.ends").values():
+            port = end["node"] + "." + end["port"]
+            if port in used:
+                problems.append("port " + port + " is used by two edges: " + used[port] + " and " + edge.id)
+            used[port] = edge.id
+    return problems
+```
+
+**Stability.** This page is what every schema's code relies on. A later version **may** add a member or an optional
+argument. It **must not** remove one or change what one gives without a new major version of the format.
+
+---
+
+## 17. Components
+
+`components` is a standard schema (§14), version 1.0. It builds on `graph` only. On a robot:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `components.parts` | name → list of parts | `{}` | the parts of each component |
+| `components.parts.*.*.node` **req** | node id | — | one part |
+
+```json
+"components": {"parts": {"left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
+                         "right_leg": [{"node": "r0"}, {"node": "f1"}]}}
+```
+
+1. A part is listed once in a component. It may be in several components, or in none.
+2. The parts of a component need not be joined to each other, and a component may be empty.
+3. Its data is on robots only, so it is not in the space hash. A file normally names it beside the space, as optional:
+   nothing else in a robot depends on it.
