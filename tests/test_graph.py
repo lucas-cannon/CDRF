@@ -16,7 +16,7 @@ def test_the_walkers_graph_loads():
     assert {n.id: n.type.id for n in r.elements("nodes")} == {
         "torso": "Torso", "l0": "Knee", "l1": "Knee", "f0": "Foot/Flat", "r0": "Knee", "f1": "Foot/Ball"}
     assert r.element("edges", "e2").field("graph.ends") == {"knee": {"node": "l1", "port": "out"}, "foot": {"node": "f0", "port": "in"}}
-    assert r.element("edges", "e2").type.field("graph.ends")["foot"] == {"node": ["Foot/Flat", "Foot/Ball"], "port": ["in"]}
+    assert r.element("edges", "e2").type.field("graph.ends")["foot"] == {"node": ["Foot/Ball", "Foot/Flat"], "port": ["in"]}
     assert r.element("nodes", "torso").field("graph.ports") == {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}
 
 
@@ -27,7 +27,7 @@ def test_the_ends_of_a_join_have_no_order():
 
 @pytest.mark.parametrize("data, message", [
     (edit(WALKER, f"{E}|e3|graph|ends|torso|port", "slot0"), "/graphs/walker: port torso.slot0 is used twice: by e0 and e3"),
-    (edit(WALKER, f"{E}|e2|graph|ends|foot|node", "r0"), "end 'foot' takes Foot/Flat, Foot/Ball, and 'r0' is a Knee"),
+    (edit(WALKER, f"{E}|e2|graph|ends|foot|node", "r0"), "end 'foot' takes Foot/Ball, Foot/Flat, and 'r0' is a Knee"),
     (edit(WALKER, f"{E}|e2|graph|ends|knee|port", "side"), "there is no port 'side' on 'l1' (there is in, out)"),
     (edit(WALKER, f"{E}|e2|graph|ends|knee|port", "in"), "end 'knee' takes port out, not 'in'"),
     (edit(WALKER, f"{E}|e1|graph|ends|lower"), "end 'lower' is not attached"),

@@ -1,6 +1,9 @@
 """What can go wrong while a file is read, and where in the file it is."""
 from __future__ import annotations
 
+import json
+import math
+
 
 class Problem(str):
     """One failure: a message, with `pointer` the JSON Pointer (RFC 6901) of the offending value."""
@@ -46,3 +49,62 @@ class Unavailable(ValueError):
 def pointer(*parts) -> str:
     """A JSON Pointer from path parts, escaping `~` and `/`."""
     return "".join("/" + str(p).replace("~", "~0").replace("/", "~1") for p in parts)
+
+
+DEPTH = 100          # how deep a file's data may nest
+WHOLE = 2**53 - 1    # the largest whole number every JSON reader, and the space hash, keeps exact
+
+
+def _once(pairs):
+    out = dict(pairs)
+    if len(out) != len(pairs):
+        seen = set()
+        twice = next(k for k, _ in pairs if k in seen or seen.add(k))
+        raise ValueError(f"the name {twice!r} is given twice in one object")
+    return out
+
+
+def loads(data: bytes | str):
+    """Parsed JSON; raises `ValueError` also for a name given twice in one object."""
+    try:
+        return json.loads(data.decode("utf-8") if isinstance(data, bytes) else data, object_pairs_hook=_once)
+    except RecursionError:
+        raise ValueError("nested too deeply") from None
+    except UnicodeDecodeError as e:
+        raise ValueError(f"not UTF-8: {e}") from None
+
+
+def unusable(v, at: str = "", depth: int = 0) -> list[Problem]:
+    """What JSON data holds that no part of a file may: a number that is not finite or not exact, text that is not
+    Unicode or holds a NUL, or data nested too deeply."""
+    if isinstance(v, str):
+        if "\0" in v or not v.isascii() and any("\ud800" <= c <= "\udfff" for c in v):
+            return [Problem(at, "text holds a NUL or half of a character")]
+    elif isinstance(v, bool) or v is None:
+        pass
+    elif isinstance(v, int):
+        if abs(v) > WHOLE:
+            return [Problem(at, "a whole number is at most 2^53 - 1")]
+    elif isinstance(v, float):
+        if not math.isfinite(v):
+            return [Problem(at, "a number must be finite")]
+    elif depth > DEPTH:
+        return [Problem(at, "nested too deeply")]
+    elif isinstance(v, dict):
+        out = []
+        for k, x in v.items():
+            if not isinstance(k, str):
+                out.append(Problem(at, f"a name is text, not {k!r}"))
+            else:
+                out += unusable(k, at) + unusable(x, at + pointer(k), depth + 1)
+        return out
+    elif isinstance(v, (list, tuple)):
+        return [p for i, x in enumerate(v) for p in unusable(x, f"{at}/{i}", depth + 1)]
+    else:
+        return [Problem(at, f"not JSON data: {type(v).__name__}")]
+    return []
+
+
+def table(v) -> dict:
+    """`v` when it is an object, else an empty one: its wrong shape is reported where it is checked."""
+    return v if isinstance(v, dict) else {}

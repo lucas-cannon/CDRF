@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable, Optional
 
-from .problems import Problem, ValidationError
+from .problems import Problem, ValidationError, loads, unusable
 from .starlark_runtime import ModuleSource
 
 STANDARD = Path(__file__).parent / "standard"
@@ -94,6 +94,12 @@ class Schema:
             raise SchemaError("a schema needs a name: 'schema', letters, digits and '_'")
         self.name, self.raw, self.source, self._code = raw["schema"], raw, source, code
         self._keys(raw, _KEYS, "")
+        if bad := unusable(raw):
+            raise self.error(bad[0])
+        for k, shape in (("builds_on", dict), ("kinds", dict), ("value_types", dict), ("on", dict), ("rules", list),
+                         ("functions", list), ("changes", dict), ("starlark", str), ("description", str)):
+            if k in raw and not isinstance(raw[k], shape):
+                raise self.error(f"'{k}' must be {_SHAPES[shape]}")
         if self.name in RESERVED:
             raise SchemaError(f"schema '{self.name}': the name is the core's own")
         self.version = version(raw.get("version"))
@@ -101,21 +107,32 @@ class Schema:
         self.kinds: dict[str, dict] = raw.get("kinds", {})
         for kind, sections in self.kinds.items():
             self._keys(sections, {"types", "instances", "description"}, f"kinds.{kind}")
-            if "types" not in sections:
-                raise self.error(f"kind '{kind}' needs a section of types")
+            if "types" not in sections or not all(isinstance(v, str) for v in sections.values()):
+                raise self.error(f"kind '{kind}' needs a section of types, and its entries are text")
         self.value_types: dict[str, dict] = {}
         self.on: dict[str, dict[str, FieldSpec]] = {}
         for name, d in raw.get("value_types", {}).items():
             self._keys(d, {"class", "is", "min", "max", "description", "unit"}, f"value_types.{name}")
             if ("class" in d) == ("is" in d):
                 raise self.error(f"value type '{name}' needs either 'class' or 'is'")
+            if not isinstance(d.get("class", {}), dict):
+                raise self.error(f"value_types.{name}.class must be an object")
             self.value_types[name] = ({"class": {f: self._spec(x, f"{name}.{f}") for f, x in d["class"].items()}}
                                       if "class" in d else {"is": self._spec({"type": d["is"], **_bounds(d)}, name)})
+        self._no_endless_types()
         self.owner_of: dict[str, str] = {}
         for target, fields in raw.get("on", {}).items():
             owner, section = ("", target) if target in WHOLE else self.split(target)
+            if not isinstance(fields, dict):
+                raise self.error(f"on.{target} must be an object")
             self.owner_of[section] = owner
             self.on[section] = {f: self._spec(x, f"on.{target}.{f}") for f, x in fields.items()}
+        for r in raw.get("rules", []):
+            self._keys(r, {"on", "check"}, "rules")
+            if not isinstance(r.get("on"), str) or not isinstance(r.get("check"), str):
+                raise self.error("a rule needs 'on' and 'check', both text")
+        if not all(isinstance(f, str) for f in (*raw.get("functions", []), *raw.get("changes", {}).values())):
+            raise self.error("a function is given by its name")
         self.rules = [(r["on"] if r["on"] in WHOLE else self.split(r["on"])[1], r["check"]) for r in raw.get("rules", [])]
         self.functions: list[str] = raw.get("functions", [])
         self.changes = {self.split(t): f for t, f in raw.get("changes", {}).items()}
@@ -129,7 +146,7 @@ class Schema:
 
     def _keys(self, raw, allowed, where):
         if not isinstance(raw, dict):
-            raise SchemaError(f"schema '{raw if not where else where}': expected an object")
+            raise self.error(f"{where} must be an object")
         for k in raw:
             if k not in allowed:
                 raise self.error(f"unknown entry '{k}'" + (f" in {where}" if where else ""))
@@ -146,6 +163,13 @@ class Schema:
         self._keys(raw, _FIELD_KEYS, where)
         if "type" not in raw:
             raise self.error(f"{where} needs a type")
+        for k, shape in (("type", str), ("optional", bool), ("unique", bool), ("settable", bool), ("reads", bool),
+                         ("names", str), ("derive", str), ("unit", str), ("description", str)):
+            if k in raw and not isinstance(raw[k], shape):
+                raise self.error(f"{where}: '{k}' must be {_SHAPES[shape]}")
+        for k in ("min", "max"):
+            if k in raw and (isinstance(raw[k], bool) or not isinstance(raw[k], (int, float))):
+                raise self.error(f"{where}: '{k}' must be a number")
         if "default" in raw and raw.get("optional"):
             raise self.error(f"{where} has a default, so it is not also optional")
         return FieldSpec(self._type(raw["type"], where), raw, raw.get("default"), raw.get("optional", False),
@@ -178,10 +202,30 @@ class Schema:
         owner, name = self.split(text)
         return Type("value", owner=owner, name=name)
 
+    def _no_endless_types(self) -> None:
+        """No value type holds itself by a required entry or a default: its values would never end."""
+        def inside(t: Type, deep: bool):
+            if t.kind == "value" and t.owner == self.name:
+                yield t.name
+            elif t.of is not None and (deep or t.kind == "array"):
+                yield from inside(t.of, deep)
+
+        def visit(name, path):
+            if name in path:
+                raise self.error("value types hold each other without end: " + " -> ".join((*path, name)))
+            d = self.value_types.get(name, {})
+            for spec in d.get("class", {"": d.get("is")}).values():
+                if spec is not None and not spec.optional:
+                    for n in inside(spec.type, spec.has_default):
+                        visit(n, (*path, name))
+        for name in self.value_types:
+            visit(name, ())
+
     # --- Starlark and Python -------------------------------------------------------------------------------------
     def _check_starlark(self) -> None:
         """The functions the definition names exist, and the source reads only what the schema builds on (§16)."""
         wanted = [c for _, c in self.rules] + self.functions
+        self.sections_read: dict[str, str] = {}  # section → the first line of its Starlark that reads it
         if self.source is None:
             if wanted:
                 raise self.error(f"names the function '{wanted[0]}' but has no 'starlark' file")
@@ -195,18 +239,24 @@ class Schema:
             if w not in defined:
                 raise self.error(f"{self.source.filename} has no function '{w}'")
         allowed = {self.name, *self.builds_on}
+        reads = ("field", "elements", "element")
+        called = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
         for n in ast.walk(tree):
+            if isinstance(n, ast.Name) and n.id == "getattr" or isinstance(n, ast.Attribute) and n.attr in reads and id(n) not in called:
+                raise self.error(f"{self.source.filename}:{n.lineno}: write out what is read, as in x.field(\"schema.field\")")
             if not isinstance(n, ast.Call):
                 continue
             first = n.args[0].value if n.args and isinstance(n.args[0], ast.Constant) else None
             at = f"{self.source.filename}:{n.lineno}"
             if isinstance(n.func, ast.Name) and n.func.id == "load" and first not in allowed | {"cdrf"}:
                 raise self.error(f"{at} loads '{first}', which it does not build on")
-            if isinstance(n.func, ast.Attribute) and n.func.attr in ("field", "elements", "element"):
+            if isinstance(n.func, ast.Attribute) and n.func.attr in reads:
                 if not isinstance(first, str):
                     raise self.error(f"{at}: the first argument of '{n.func.attr}' must be written out as a string")
                 if n.func.attr == "field" and first.partition(".")[0] not in allowed:
                     raise self.error(f"{at} reads '{first}', which it does not build on")
+                if n.func.attr != "field":
+                    self.sections_read.setdefault(first, at)
 
     @property
     def sections(self) -> list[str]:
@@ -232,6 +282,9 @@ class Schema:
         return f"Schema({self.name} {'.'.join(map(str, self.version))})"
 
 
+_SHAPES = {dict: "an object", list: "a list", str: "text", bool: "true or false"}
+
+
 def _bounds(d: dict) -> dict:
     return {k: d[k] for k in ("min", "max") if k in d}
 
@@ -243,7 +296,7 @@ def _module(path: Path, data: bytes) -> ModuleSource:
 def schema_from_file(path, code: Any = None) -> Schema:
     """A schema from its JSON file and the Starlark file it names beside it."""
     path = Path(path)
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw = loads(path.read_bytes())
     star = raw.get("starlark") if isinstance(raw, dict) else None
     return Schema(raw, _module(path.parent / star, (path.parent / star).read_bytes()) if star else None, code)
 
@@ -292,6 +345,9 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
             if not isinstance(e, dict) or set(e) - {"version", "optional", "file"}:
                 problems.append(Problem(at, "expected {version, optional, file}"))
                 continue
+            if not isinstance(e.get("optional", False), bool) or not isinstance(e.get("file", ""), str):
+                problems.append(Problem(at, "'optional' is true or false, and 'file' a path"))
+                continue
             try:
                 v = version(e.get("version"))
             except SchemaError as err:
@@ -301,7 +357,7 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
                 two = f"two major versions of schema '{n}' in one file" if v[0] != named[n][0][0] else f"schema '{n}' is named twice"
                 problems.append(Problem(at, f"{two}: in the space and beside it"))
                 continue
-            named[n] = (v, bool(e.get("optional", False)), at, where == "/space/schemas")
+            named[n] = (v, e.get("optional", False), at, where == "/space/schemas")
             if "file" in e:
                 try:
                     s = load_file(e["file"])
@@ -386,9 +442,12 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
 def _fit(r: Reading, at: dict, beside: set) -> list[Problem]:
     """What only shows once schemas are side by side: sections, and the names they use from each other."""
     out: list[Problem] = []
-    owner, kind_of = {}, {}
+    owner, kind_of, kinds = {}, {}, set()
     for s in r.known.values():
         for k, sections in s.kinds.items():
+            if k in kinds:
+                out.append(Problem(at[s.name], f"kind '{k}' is already declared by another schema"))
+            kinds.add(k)
             for sec in s.kinds[k].get("types"), s.kinds[k].get("instances"):
                 if sec is None:
                     continue
@@ -414,9 +473,23 @@ def _fit(r: Reading, at: dict, beside: set) -> list[Problem]:
                              or entries[t.beside].type.kind != {"item": "ref", "pick": "select"}[t.kind]):
                 out.append(Problem(at[s.name], f"{where}: '@{t.beside}' is not a pointer beside it"))
     for s in r.known.values():
+        reach = {s.name, *s.builds_on}
+        for sec, _ in s.rules:
+            if sec not in WHOLE and owner.get(sec) not in reach:
+                out.append(Problem(at[s.name], f"has a rule on '{sec}', which neither it nor what it builds on declares"))
+        for sec, line in s.sections_read.items():
+            if owner.get(sec) not in reach:
+                out.append(Problem(at[s.name], f"{line} reads '{sec}', which neither it nor what it builds on declares"))
+        named = set()
+        for sec, fields in s.on.items():
+            for f, spec in fields.items():
+                holder = kind_of[sec][0] if sec in kind_of else sec
+                if spec.names and (holder, spec.names) in named:
+                    out.append(Problem(at[s.name], f"on.{sec}.{f}: another field already names the {spec.names}s there"))
+                named.add((holder, spec.names))
         for name, d in s.value_types.items():
             entries = d.get("class")
-            for f, spec in (entries or {name: d.get("is")}).items():
+            for f, spec in (entries if entries is not None else {name: d.get("is")}).items():
                 check(s, spec.type, f"value_types.{name}", entries)
         for sec, fields in s.on.items():
             if sec not in WHOLE and owner.get(sec) != s.owner_of[sec]:
@@ -443,9 +516,9 @@ def file_schema(path: str, data: dict[str, bytes]) -> Schema:
     """A schema from the space's files table: `path` its JSON, `data` the table's file contents by path."""
     if path not in data:
         raise ValueError(f"{path} is not in the space's files table")
-    raw = json.loads(data[path].decode("utf-8"))
+    raw = loads(data[path])
     star = raw.get("starlark") if isinstance(raw, dict) else None
-    if star is None:
+    if not isinstance(star, str):
         return Schema(raw)
     at = str(PurePosixPath(path).parent / star)
     if at not in data:

@@ -9,7 +9,7 @@ from typing import Iterable, Optional, Union
 
 from . import hashing
 from .core import HASH, Model
-from .problems import Problem, ValidationError, pointer
+from .problems import Problem, ValidationError, loads, pointer, table, unusable
 from .schemas import Reading, Schema, choose, file_schema
 
 VERSION = "5.0"
@@ -21,10 +21,10 @@ def _json(source: Union[str, Path, dict], base: Optional[Path]) -> tuple[dict, O
         return source, base
     if isinstance(source, Path) or not source.lstrip().startswith("{"):
         path = Path(source)
-        source, base = path.read_text(encoding="utf-8"), path.resolve().parent
+        source, base = path.read_bytes(), path.resolve().parent
     try:
-        return json.loads(source), base
-    except json.JSONDecodeError as e:
+        return loads(source), base
+    except ValueError as e:
         raise ValidationError([Problem("", f"not JSON: {e}")]) from e
 
 
@@ -32,6 +32,8 @@ def _outer(data) -> None:
     """The file's own entries. What is inside the space and the robots is the core's to check."""
     if not isinstance(data, dict):
         raise ValidationError([Problem("", "expected an object")])
+    if bad := unusable(data):
+        raise ValidationError(bad)
     if data.get("cdrf") != VERSION:
         raise ValidationError([Problem("/cdrf", f"expected CDRF {VERSION}, got {data.get('cdrf')!r}")])
     problems = [Problem("", f"unknown entry '{k}'") for k in data if k not in ("cdrf", "meta", "schemas", "space", "graphs")]
@@ -52,8 +54,8 @@ def _outer(data) -> None:
 
 def _table(space: dict, base: Optional[Path]) -> tuple[dict[str, bytes], list[str]]:
     """The contents of a space's files, by path, each with the hash the table gives; and what could not be checked."""
-    table, out, problems = space.get("files", {}), {}, []
-    for path, given in table.items():
+    listed, out, problems = space.get("files", {}), {}, []
+    for path, given in listed.items():
         at = "/space" + pointer("files", path)
         parts = PurePosixPath(path)
         if parts.is_absolute() or ".." in parts.parts or "\\" in path:
@@ -70,7 +72,7 @@ def _table(space: dict, base: Optional[Path]) -> tuple[dict[str, bytes], list[st
                 problems.append(Problem(at, f"hashes to {got}, not {given} (`cdrf files` updates the table)"))
     if problems:
         raise ValidationError(problems)
-    return out, ["the space's files were not checked: the JSON was given without a folder"] if table and base is None else []
+    return out, ["the space's files were not checked: the JSON was given without a folder"] if listed and base is None else []
 
 
 def _sha(data: bytes) -> str:
@@ -107,9 +109,9 @@ def read(source: Union[str, Path, dict], schemas: Optional[Iterable[str]] = None
 
 def _space_elsewhere(graphs: dict, base: Optional[Path]) -> tuple[dict, Path]:
     """The space that the robots of a file without one name by path, and its folder."""
-    paths = {(g.get("space") or {}).get("path") if isinstance(g, dict) else None for g in graphs.values()}
-    path = next(iter(paths))
-    if len(paths) != 1 or not isinstance(path, str):
+    paths = [table(table(g).get("space")).get("path") for g in graphs.values()]
+    path = paths[0]
+    if not isinstance(path, str) or any(p != path for p in paths):
         raise ValidationError([Problem("/graphs", "the file has no space, so every robot must name the same one by 'path'")])
     try:
         data, found = _json((base or Path.cwd()) / path, None)
@@ -132,6 +134,7 @@ def check(source, **options) -> list[Problem]:
 
 def space_hash(space: dict, extra: Iterable[Schema] = (), base: Optional[Path] = None) -> str:
     """The hash of a space given as JSON (§12), before any robot names it."""
+    _outer({"cdrf": VERSION, "space": space})
     return hashing.space_hash(space, _reading(space, {}, base, None, tuple(extra)))
 
 
@@ -140,9 +143,9 @@ def update_files(path: Union[str, Path]) -> list[str]:
     The rest of the text is left as it is."""
     path = Path(path)
     text = path.read_text(encoding="utf-8")
-    table = json.loads(text).get("space", {}).get("files", {})
+    listed = table(table(table(loads(text)).get("space")).get("files"))
     changed = []
-    for name, given in table.items():
+    for name, given in listed.items():
         now = _sha((path.parent / name).read_bytes())
         if now != given:
             entry = re.compile(re.escape(json.dumps(name, ensure_ascii=False)) + r"(\s*:\s*)" + re.escape(json.dumps(given)))

@@ -6,7 +6,7 @@ import hashlib
 
 import rfc8785
 
-from .problems import Unavailable
+from .problems import Unavailable, table
 from .schemas import FieldSpec, Reading, Schema, Type
 
 
@@ -59,15 +59,15 @@ def canonical(space: dict, schemas: Reading) -> dict:
         v = space.get(key)
         if v:
             out[key] = ([_described(c) for c in v] if isinstance(v, list) else
-                        {k: _described(d) for k, d in v.items()})
+                        {k: _described(d) for k, d in v.items()} if isinstance(v, dict) else v)
     for s in known.values():
         if s.name in space:
             out[s.name] = _fields(known, s.on.get("space", {}), space[s.name])
         for kind in s.kinds.values():
             types = {}
-            for name, raw in (space.get(kind["types"]) or {}).items():
-                t = types[name] = {}
-                if raw.get("features"):
+            for name, raw in table(space.get(kind["types"])).items():
+                t, raw = types.setdefault(name, {}), table(raw)
+                if table(raw.get("features")):
                     t["features"] = {f: _described(d) for f, d in raw["features"].items()}
                 for other in known.values():
                     if other.name in raw:

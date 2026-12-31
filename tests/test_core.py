@@ -62,7 +62,7 @@ def test_a_value_not_stated_is_missing_unless_a_fallback_is_given():
     ("space|parameters", {"volts": {"type": "real", "default": 1}}, "already a parameter"),
     (f"{M1}|type", "Gpu", "there is no type 'Gpu' in board_types"),
     (f"{M1}|features|volts", 13, "13 is outside 3..12"),
-    (f"{M1}|features|volts", "${3 + 2}", "expected real"),
+    (f"{M1}|features|volts", "${3 + 2}", "expected a plain value"),
     (f"{M1}|features|amps", 1, "unknown entry 'amps'"),
     (f"{M1}|electronics|fed_by", "m7", "there is no 'm7' in boards"),
     (f"{M1}|electronics|power", 1, "power: is fixed by the type 'Mcu'"),
