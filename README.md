@@ -5,8 +5,8 @@ robot may be built from and how they may join. A **robot** is drawn from a space
 join comes from **schemas**: short definitions, each holding one thing, that a file names and combines.
 
 > **This branch is being rebuilt.** CDRF 5.0 is a thin core with schemas. So far it has the core, and the `graph`,
-> `frames` and `components` schemas: enough to say which parts there are, how they join and where they sit. Bodies, joints
-> and the MJCF converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
+> `frames` and `components` schemas: enough to say which parts there are, how they join and where they sit. Bodies have
+> `shapes`, `visual`, `collision`, `mass`, `materials`, `contact` and `rigid_body`. Joints and the MJCF converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
 
 **[Read the wiki](https://willsumerfield.github.io/CDRF/)**, or go straight to a
 [complete example](https://willsumerfield.github.io/CDRF/complete-example).
@@ -30,6 +30,8 @@ walker = file.robots["walker"]
 walker.element("nodes", "l0").feature("length")    # 0.05
 walker.element("edges", "e2").field("graph.ends")  # {"knee": {"node": "l1", "port": "out"}, "foot": …}
 cdrf.layout(walker).pose["f0"].p                   # where the left foot is, at rest: (0.03, 0, -0.09)
+walker.element("nodes", "l0").field("rigid_body.inertial")["mass"]  # 0.00656, from its shape and density
+cdrf.collision_pairs(walker)                       # the parts to check against each other: [("torso", "l1"), …]
 file.robot({...}, "candidate")                     # one more robot in the same space, checked
 ```
 
@@ -43,7 +45,7 @@ cdrf inspect examples/walker5.cdrf
 ```
 
 Depends on `rfc8785` (the hash) and `starlark-pyo3==2026.1.3` (expressions and rules). `trimesh`, `scipy` and `numpy`
-work out mesh mass properties, and are used again once bodies are back.
+work out the mass of a mesh.
 
 ```
 uv run --group dev pytest
