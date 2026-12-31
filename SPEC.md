@@ -1546,7 +1546,7 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 | `joints.order` | list of joint names | `[]` | the joints in series, the first being nearest the end that is held, or the world. With two or more it **must** list each once |
 | `joints.moves` **req** | end name; edge types only | — | the end that a positive value moves, with the other held still |
 | `joints.zero_offset` | joint name → rad or m; edge types only | `{}`: 0 for each | how far a joint has moved, from the pose the ends are written in, when it reads 0 |
-| `joints.initial` | joint name → rad or m | `{}`: 0 for each | where a simulation starts, as the joint reads. Settable (§3.5) |
+| `joints.initial` | joint name → rad or m | `{}`: 0 for each, or as near as its limits allow (§27) | where a simulation starts, as the joint reads. Settable (§3.5) |
 
 ```json
 "knee_knee": {
@@ -1582,7 +1582,7 @@ For a node held to the world, its frame in the world is `A · J₁(q₁) · … 
 
 ### 26.3 Functions
 
-Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`. It needs a robot, and gives a list of dictionaries with
+Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`; a type there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `joint` and `type`: the edges' joints in the order of `edges`, then those of anchored nodes. One of `edge` and `node` is `None`.
 
 ```json
@@ -1615,9 +1615,11 @@ On an edge type or a node type:
 2. `limits` holds each joint with either: the values that both allow. A joint that isn't in it has no limit, and a revolute one then turns
    without end. This is the field to read for a joint's limits.
 3. Stops and range that share no value are refused, and so is a pair whose first number is the higher.
-4. **A robot's own range** is written on its edge or node. It takes the place of the type's whole `range` map (§3.5), so for joints
+4. An `initial` (§26.1) outside the joint's limits is refused, whether the robot or the type states it. A joint with none starts at 0, or where 0 is not
+   allowed, at the nearest value that is.
+5. **A robot's own range** is written on its edge or node. It takes the place of the type's whole `range` map (§3.5), so for joints
    in series it states each. The type's stops still hold. Nothing checks that it is tighter than the type's range.
-5. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
+6. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
 
 ```json
 "e1": {"type": "knee_knee", "graph": {"ends": {…}}, "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}}
@@ -1687,7 +1689,7 @@ to the world:
 5. `gains` need `position` or `velocity` control. A target is in the joint's own reading.
 6. `end` changes nothing in how the joint moves. It is for what depends on where the motor is.
 
-Expressions and constraints call `drives.all()`, or `drives.all(control="torque")`. It needs a robot, and gives a list of dictionaries with
+Expressions and constraints call `drives.all()`, or `drives.all(control="torque")`; a control there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `drive`, `joint` and `control`, in the order of `joints.all()` (§26.3).
 
 ```json
