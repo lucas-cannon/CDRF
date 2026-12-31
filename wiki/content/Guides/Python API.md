@@ -68,7 +68,7 @@ methods, or use a Derived Space override. Simulator sidecars retain tags; physic
 ## Rules
 From the folder holding the package's `pyproject.toml`:
 - Install: `uv pip install .` (brings `jsonschema`, `rfc8785`, `trimesh` and `numpy`).
-- Tests: `pytest tests`, with the `dev` dependency group installed (`pytest`, `mujoco`).
+- Tests: `pytest tests`, with the `dev` dependency group installed (`pytest`, and `mujoco` below 4.1).
 
 ## Relates To
 - [[Guides/index|Guides]]: parent
