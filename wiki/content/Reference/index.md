@@ -27,7 +27,7 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16–18 | format 5.0 |
+| §1–5, §9.2, §10, §12, §14, §16–18, §33 | format 5.0 |
 | §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4) |
 
 Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
@@ -49,6 +49,7 @@ Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cd
 - [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
 - [[Reference/14 Components|§17 Components]]: named groups of parts
 - [[Reference/15 Frames|§18 Frames]]: the `frames` schema: poses, anchors, roots and the layout at rest
+- [[Reference/30 Symmetries|§33 Symmetries]]: the `symmetries` schema: the turns that leave a part the same
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
