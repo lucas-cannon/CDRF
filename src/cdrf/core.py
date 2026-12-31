@@ -555,6 +555,8 @@ class Whole(Element):
         return [e for e in all_ if (e.type or e).id in chosen]
 
     def element(self, section: str, id: str) -> Element:
+        if self.robot is not None and section in self.model.alone:
+            return self.alone(section, id)
         if section not in self._sections:
             raise ValueError(f"{'a robot' if self.robot else 'the space'} has no section '{section}'")
         if id not in self._sections[section]:
@@ -730,8 +732,6 @@ class Model:
             return whole
         if ref["of"] is not None:
             return whole.element(self.instances[ref["section"]], ref["of"]).type
-        if whole.robot is not None and ref["section"] in self.alone:
-            return whole.alone(ref["section"], ref["id"])
         return whole.element(ref["section"], ref["id"])
 
     @staticmethod
@@ -946,7 +946,7 @@ class Model:
             chosen = self._try(problems, self.space._pick, patterns, {"": list(self.types[section])}, section, at + pointer("on", kind))
             targets = [e.type or e for e in elements if (e.type or e).section == section and (e.type or e).id in (chosen or ())]
         for e in targets:
-            here = (e.instance or e).where
+            here, name = (e.instance or e).where, ""
             try:
                 held = e._evaluate(c["expr"], at + "/expr", bare=True)
             except (Bad, NeedsRobot) as err:
@@ -959,7 +959,9 @@ class Model:
             if not isinstance(held, bool):
                 problems.append(Problem(at + "/expr", f"must be true or false, not {held!r}"))
             elif not held and in_robot:  # a type at its defaults need not hold: only robots do
-                problems.append(Problem(here, "breaks the constraint " + c.get("description", c["expr"])
+                if e.instance is None and e.section in self.alone:  # say in which robot
+                    here, name = e.robot.where, f"{e.id} "
+                problems.append(Problem(here, name + "breaks the constraint " + c.get("description", c["expr"])
                                         + (f" ({c['expr']})" if "description" in c else "")))
 
     def robot(self, raw: dict, name: str = "robot") -> Whole:
@@ -1050,4 +1052,6 @@ def needs_robot(model: Model, fields: Iterable[str]) -> list[str]:
                     e.field(f, default=None)
                 except NeedsRobot:
                     out.append(f"{e.section} {e.id}: {f}")
+                except NoFolder:  # needs a file, not a robot
+                    pass
     return out

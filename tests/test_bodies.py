@@ -10,7 +10,7 @@ import trimesh
 from cdrf import inertia as M
 from cdrf.frames import Tf
 
-from newform import EXAMPLE, ROOT, edit, pinned, problems, read
+from newform import EXAMPLE, ROOT, edit, pinned, problems, read, schema, using
 from test_frames import from4
 
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -174,6 +174,14 @@ ROUND = {"ixx": 1, "iyy": 1, "izz": 1}
     ({**ROUND, "ixy": 0.4}, True),                      # principal moments 0.6, 1, 1.4
     ({**ROUND, "ixy": 0.51}, False),                    # 0.49, 1, 1.51
     ({"ixx": 1.5, "iyy": 1.5, "izz": 1, "ixy": 0.6}, False),
+    ({"ixx": 0, "iyy": 1, "izz": 1, "iyz": 0.003}, False),  # a slender rod, off its own axes
+    ({"ixx": 1, "iyy": 1, "izz": 2.00008}, False),
+    ({"ixx": 0, "iyy": 0, "izz": 0, "ixz": 1}, False),
+    ({"ixx": 0, "iyy": 0, "izz": 0, "iyz": 1}, False),
+    ({**ROUND, "ixz": 0.51}, False),
+    ({**ROUND, "iyz": 0.51}, False),
+    ({**ROUND, "ixy": 0.3, "ixz": 0.3, "iyz": 0.3}, False),  # only the three together are too much: 0.7, 0.7, 1.6
+    ({**ROUND, "ixy": -0.6, "ixz": -0.6, "iyz": -0.6}, False),  # too much two ways at once, which a determinant alone misses
 ])
 def test_an_inertia_some_real_body_has(inertia, fine):
     for size in (1, 1e-7):  # a small part is held to the same rule
@@ -275,7 +283,7 @@ def test_a_material_has_the_robots_parameters():
     wrong = edit(edit(EXAMPLE, f"{PLASTIC}|materials|density", "${1500 - 1000 * scale}"), f"{G}|parameters|scale", 2.0)
     assert "/space/material_types/plastic/materials/density: -500 is outside 0" in problems(wrong)
     held = edit(data, "space|constraints", [{"on": {"material": ["plastic"]}, "expr": "materials.density < 800"}])
-    assert "breaks the constraint" in problems(held) and problems(edit(held, f"{G}|parameters|scale", 0.5)) == ""
+    assert "/graphs/walker: plastic breaks the constraint" in problems(held) and problems(edit(held, f"{G}|parameters|scale", 0.5)) == ""
 
 
 # --- meshes ------------------------------------------------------------------------------------------------------------
@@ -323,11 +331,54 @@ def test_what_is_filled_in_a_mesh(tmp_path, more, volume):
 def test_a_mesh_with_no_inside(tmp_path):
     flat = trimesh.Trimesh([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)], [(0, 1, 2), (0, 1, 3)], process=False)
     opened = mesh_part(tmp_path, flat, convex="exact")
-    assert "is not closed, so it has no volume" in problems(opened, base=tmp_path)
+    assert "can't be filled ('link')" in problems(opened, base=tmp_path)
     assert problems(mesh_part(tmp_path, flat), base=tmp_path) == "", "its hull is closed"
     (tmp_path / "part.stl").write_bytes(b"solid x\nendsolid x\n")
     broken = edit(opened, "space|files|part.stl", "sha256:" + hashlib.sha256(b"solid x\nendsolid x\n").hexdigest())
-    assert "is not closed, so it has no volume" in problems(broken, base=tmp_path)
+    assert "can't be filled ('link')" in problems(broken, base=tmp_path)
+
+
+def turned(mesh, faces):
+    f = mesh.faces.copy()
+    f[faces] = f[faces][:, ::-1]
+    return trimesh.Trimesh(mesh.vertices, f, process=False)
+
+
+def test_a_mesh_that_only_seems_to_have_an_inside(tmp_path):
+    box = trimesh.creation.box(extents=[0.1, 0.2, 0.3])
+    wrong = [turned(box, [i]) for i in range(12)] + [turned(box, slice(None)), trimesh.Trimesh(box.vertices, box.faces[1:], process=False)]
+    for mesh in wrong:
+        assert "can't be filled ('link')" in problems(mesh_part(tmp_path, mesh, density=1000, convex="exact"), base=tmp_path)
+        assert close(read(mesh_part(tmp_path, mesh, density=1000), base=tmp_path).robots["walker"].element("nodes", "l0")
+                     .field("rigid_body.inertial")["mass"], 6, 1e-6), "its hull is right either way"
+
+
+@pytest.mark.parametrize("convex", ["hull", "exact"])
+@pytest.mark.parametrize("corner", ["{v}//{n}", "{v}/{n}", "{v}/{n}/{n}"])
+def test_an_obj_with_a_corner_for_each_side(tmp_path, corner, convex):
+    """A mesh worked out by hand, not by the library that reads it: a stretched, mirrored and turned box."""
+    v = [(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    text = ["mtllib part.mtl", "usemtl paint", *("v %d %d %d" % p for p in v)]
+    text += [f"vn {n[0]} {n[1]} {n[2]}" for n in ((-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1))]
+    text += [f"vt 0.{n} 0.5" for n in range(1, 7)]
+    text += ["f " + " ".join(corner.format(v=i + 1, n=n + 1) for i in q) for n, q in enumerate(quads)]
+    pose, scale = {"xyz": [0.1, 0.2, 0.3], "rpy": [0.4, 0.5, 0.6]}, [-0.1, 0.2, 0.3]
+    data = mesh_part(tmp_path, trimesh.creation.box(), "part.obj", density=1000, convex=convex, pose=pose, scale=scale)
+    (tmp_path / "part.obj").write_text("\n".join(text) + "\n")
+    data = edit(data, "space|files|part.obj", "sha256:" + hashlib.sha256((tmp_path / "part.obj").read_bytes()).hexdigest())
+    got = read(data, base=tmp_path).robots["walker"].element("nodes", "l0").field("rigid_body.inertial")
+    box = M.primitive("box", {"size": [0.1, 0.2, 0.3]}, 1000)
+    want = M.transformed(M.MassProps(box.mass, (-0.05, 0.1, 0.15), box.inertia), cdrf.pose_tf(pose))
+    assert close(got["mass"], 6, 1e-9) and close(got["com"], want.com, 1e-9) and close(got["inertia"], want.inertia, 1e-9)
+
+
+def test_a_mesh_is_not_squashed_flat(tmp_path):
+    assert "a mesh's scale is not 0" in problems(mesh_part(tmp_path, bent(), scale=[1, 0, 1], density=1000), base=tmp_path)
+
+
+def test_a_size_beyond_all_numbers_is_reported():
+    assert "got inf" in problems(shape({"sphere": {"radius": 1e103}})) or "got nan" in problems(shape({"sphere": {"radius": 1e103}}))
 
 
 def test_a_mesh_read_without_its_folder(tmp_path):
@@ -336,6 +387,7 @@ def test_a_mesh_read_without_its_folder(tmp_path):
     assert any("without a folder" in n for n in model.notes)
     with pytest.raises(cdrf.Unavailable, match="needs the file part.stl"):
         model.robots["walker"].element("nodes", "l0").field("rigid_body.inertial")
+    assert cdrf.needs_robot(model, ["rigid_body.inertial"]) == []
 
 
 # --- contact -----------------------------------------------------------------------------------------------------------
@@ -347,6 +399,8 @@ def test_a_shapes_own_surface_comes_before_its_materials():
     assert sole == {"friction": {"static": None, "dynamic": 0.5, "torsional": None, "rolling": None}, "restitution": None,
                     "stiffness": 1000, "damping": None, "margin": 0.001}, "friction is taken whole, the rest one by one"
     assert link["friction"]["rolling"] == 0.1 and link["margin"] is None
+    bare = edit(edit(EXAMPLE, f"{FLAT}|materials"), f"{FLAT}|rigid_body|density", 1000)
+    assert read(bare).robots["walker"].element("nodes", "f0").field("contact.surfaces")["sole"]["friction"]["static"] == 1.5
     assert "outside 0" in problems(edit(EXAMPLE, f"{PLASTIC}|contact|surface|restitution", "${1 + 1}"))
 
 
@@ -401,7 +455,19 @@ def test_groups():
         assert knee_foot in pairs(grouped("knee", "foot", **one_way))
     assert "group 'legs', which is not one of the space's" in problems(grouped("legs", "foot", foot=[]))
     assert "collides with 'legs', which is not a group" in problems(grouped("foot", "foot", foot=["legs"]))
-    assert "cannot be called 'world'" in problems(grouped("foot", "foot", foot=[], world=[]))
+    for name in ("world", "default"):
+        assert f"cannot be called '{name}'" in problems(grouped("foot", "foot", foot=[], **{name: []}))
+
+
+def test_a_robots_own_pointer_to_a_material():
+    floor = schema("floor", star="""
+def soft(x):
+    return ["floor %s" % x.element("material_types", x.field("floor.of")["material"]).field("materials.density")]
+""", builds_on={"graph": "1.0", "materials": "1.0"}, value_types={"Of": {"class": {"material": "ref<materials.material_types>"}}},
+                   on={"robot": {"of": {"type": "Of", "optional": True}}}, rules=[{"on": "robot", "check": "soft"}])
+    data = edit(edit(EXAMPLE, f"{PLASTIC}|materials|density", "${1000 * scale}"), f"{G}|parameters|scale", 0.5)
+    data = using(edit(data, f"{G}|floor", {"of": {"material": "plastic"}}), floor, beside=True)
+    assert "floor 500" in problems(data, (floor,))
 
 
 # --- files -------------------------------------------------------------------------------------------------------------

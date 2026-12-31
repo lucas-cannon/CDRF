@@ -14,4 +14,6 @@ def has_a_mass(x):
                 if s not in made or x.element("material_types", made[s]["material"]).field("materials.density", default=None) == None]
         if bare:
             return ["a rigid body needs a mass: it states none, and has no density for shape %s" % ", ".join(["'%s'" % s for s in bare])]
-    return ["a rigid body needs a mass: it states none, and a mesh of its shapes is not closed, so it has no volume"]
+    meshes = [s for s in shapes if x.field("shapes.geometry")[s]["mesh"] != None]
+    return ["a rigid body needs a mass: it states none, and a mesh can't be filled (%s): it must be readable, closed, and have its triangles facing outward"
+            % ", ".join(["'%s'" % s for s in meshes])]

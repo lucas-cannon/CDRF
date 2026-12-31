@@ -42,7 +42,7 @@ def primitive(kind: str, dims: dict, density: float) -> MassProps:
         return MassProps(m, z, tensor(m * (y * y + h * h) / 12, m * (x * x + h * h) / 12, m * (x * x + y * y) / 12))
     if kind == "sphere":
         r = dims["radius"]
-        m = density * 4 / 3 * math.pi * r ** 3
+        m = density * 4 / 3 * math.pi * r * r * r
         return MassProps(m, z, tensor(*(0.4 * m * r * r,) * 3))
     if kind == "ellipsoid":
         a, b, c = dims["radii"]
@@ -55,7 +55,7 @@ def primitive(kind: str, dims: dict, density: float) -> MassProps:
         return MassProps(mc, z, tensor(side, side, mc * r * r / 2))
     if kind != "capsule":
         raise ValueError(f"no solid formula for {kind!r}")
-    ms = density * 4 / 3 * math.pi * r ** 3  # the two caps make one sphere
+    ms = density * 4 / 3 * math.pi * r * r * r  # the two caps make one sphere
     # each hemisphere's COM is 3r/8 from its flat face; the flat face sits h/2 from the centre
     cap_side = ms * (0.4 * r * r) / 2 * 2 - ms * (3 * r / 8) ** 2 + ms * (h / 2 + 3 * r / 8) ** 2
     side = mc * (3 * r * r + h * h) / 12 + cap_side
@@ -67,14 +67,21 @@ def mesh(data: bytes, kind: str, hull: bool) -> Optional[MassProps]:
     """A mesh filled at density 1, in its own frame; `None` when it has no inside or can't be read.
 
     - `data`, `kind`: the file's contents and its extension, such as `stl`.
-    - `hull`: fill its convex hull. Otherwise the mesh itself, which must be closed.
+    - `hull`: fill its convex hull. Otherwise the mesh itself, which must be closed, with its triangles facing outward.
     """
+    import numpy as np
     import trimesh
     try:
-        m = trimesh.load_mesh(io.BytesIO(data), file_type=kind, force="mesh")
+        scene = trimesh.load_scene(io.BytesIO(data), file_type=kind)
+        corners = []  # of every triangle: only where they are, since a look may need libraries that are not installed
+        for node in scene.graph.nodes_geometry:
+            place, name = scene.graph[node]
+            corners.append(trimesh.transform_points(scene.geometry[name].triangles.reshape(-1, 3), place))
+        corners = np.concatenate(corners)
+        m = trimesh.Trimesh(corners, np.arange(len(corners)).reshape(-1, 3))  # which merges corners in one place
         if hull:
             m = m.convex_hull
-        if not m.is_watertight or not m.volume > 0:
+        if not m.is_volume:  # closed, wound one way, and not inside out
             return None
     except Exception:  # the library raises whatever its parsers do
         return None
