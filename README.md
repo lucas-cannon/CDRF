@@ -21,12 +21,12 @@ pip install git+https://github.com/WillSumerfield/CDRF.git
   [wiki/README.md](wiki/README.md))
 - [SPEC.md](SPEC.md): the Reference pages as one file, generated from them
 - [src/cdrf/standard/](src/cdrf/standard/): the standard schemas
-- [examples/walker5.cdrf](examples/walker5.cdrf): a planar walker in the new form. The other examples are still 4.0
+- [examples/walker.cdrf](examples/walker.cdrf): a planar walker in the new form. The other examples are still 4.0
 
 ```python
 import cdrf
 
-file = cdrf.read("examples/walker5.cdrf")          # checked; raises ValidationError with every problem
+file = cdrf.read("examples/walker.cdrf")          # checked; raises ValidationError with every problem
 file.space_hash                                    # "sha256:…" (SPEC §12)
 walker = file.robots["walker"]
 walker.element("nodes", "l0").feature("length")    # 0.05
@@ -41,10 +41,10 @@ file.robot({...}, "candidate")                     # one more robot in the same 
 The `cdrf` command does the same without Python:
 
 ```
-cdrf check examples/walker5.cdrf
-cdrf hash examples/walker5.cdrf
-cdrf files examples/walker5.cdrf
-cdrf inspect examples/walker5.cdrf
+cdrf check examples/walker.cdrf
+cdrf hash examples/walker.cdrf
+cdrf files examples/walker.cdrf
+cdrf inspect examples/walker.cdrf
 ```
 
 Depends on `rfc8785` (the hash) and `starlark-pyo3==2026.1.3` (expressions and rules). `trimesh`, `scipy` and `numpy`

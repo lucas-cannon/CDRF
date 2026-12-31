@@ -1,6 +1,9 @@
-# Format 4.0 code, kept to read
+# Format 4.0, kept to read
 
-These files ran in `src/cdrf` until the core was rebuilt around schemas. They are not installed, not imported and not
+`walker.cdrf` is the walker in format 4.0, which the wiki's pages on that format show and its tests read. The walker in the new
+form is `examples/walker.cdrf`.
+
+The files in `cdrf4/` ran in `src/cdrf` until the core was rebuilt around schemas. They are not installed, not imported and not
 tested. They stay only until the build Action that rebuilds their subject has read them; it then deletes them. To run them,
 check out commit `e4b2991`, the last one where they worked:
 

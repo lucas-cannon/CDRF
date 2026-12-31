@@ -11,7 +11,7 @@ Feature = format4("cdrf.model").Feature
 
 @pytest.fixture
 def doc():
-    return cdrf.read(ROOT / "examples" / "walker.cdrf")
+    return cdrf.read(ROOT / "old" / "walker.cdrf")
 
 
 def test_an_edit_makes_a_new_space_and_repoints_every_graph(doc):

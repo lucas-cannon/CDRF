@@ -1,7 +1,7 @@
 {
   "cdrf": "5.0",
   "meta": {
-    "description": "The walker with its graph only, for the tests of the core, the graph and the schema mechanism. examples/walker5.cdrf has the rest.",
+    "description": "The walker with its graph only, for the tests of the core, the graph and the schema mechanism. examples/walker.cdrf has the rest.",
     "license": "Apache-2.0"
   },
   "schemas": {

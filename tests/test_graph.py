@@ -12,7 +12,7 @@ RELATION = edit(edit(WALKER, "space|hyperedge_types", {"pair": {"graph": {"roles
 
 
 def test_the_walkers_graph_loads():
-    r = cdrf.read(ROOT / "examples" / "walker5.cdrf").robots["walker"]
+    r = cdrf.read(ROOT / "examples" / "walker.cdrf").robots["walker"]
     assert {n.id: n.type.id for n in r.elements("nodes")} == {
         "torso": "Torso", "l0": "Knee", "l1": "Knee", "f0": "Foot/Flat", "r0": "Knee", "f1": "Foot/Ball"}
     assert r.element("edges", "e2").field("graph.ends") == {"knee": {"node": "l1", "port": "out"}, "foot": {"node": "f0", "port": "in"}}

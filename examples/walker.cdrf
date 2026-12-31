@@ -1,92 +1,160 @@
 {
-  "cdrf": "4.0",
-  "meta": {"description": "A planar walker space: a torso with two leg slots, knees, and flat or ball feet.",
-           "license": "Apache-2.0"},
+  "cdrf": "5.0",
+  "meta": {
+    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph, where everything sits, its bodies, joints, drives and sensors, until the other schemas are written.",
+    "license": "Apache-2.0"
+  },
+  "schemas": {
+    "components": {"version": "1.0", "optional": true}
+  },
   "space": {
     "name": "examples/walker",
+    "schemas": {
+      "graph": {"version": "1.0"},
+      "frames": {"version": "1.0"},
+      "shapes": {"version": "1.0"},
+      "visual": {"version": "1.0"},
+      "collision": {"version": "1.0"},
+      "mass": {"version": "1.0"},
+      "materials": {"version": "1.0"},
+      "contact": {"version": "1.0"},
+      "rigid_body": {"version": "1.0"},
+      "joints": {"version": "1.0"},
+      "joint_limits": {"version": "1.0"},
+      "joint_dynamics": {"version": "1.0"},
+      "drives": {"version": "1.0"},
+      "sensors": {"version": "1.0"}
+    },
     "parameters": {
       "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
-      "feet":  {"type": "group", "value": ["re:^Foot/.*"]}
+      "knee_radius": {"type": "real", "min": 0.004, "max": 0.01, "default": 0.006, "unit": "m"}
     },
-    "materials": {
-      "plastic": {"density": 1000, "friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}
+    "material_types": {
+      "plastic": {
+        "materials": {"density": 1000},
+        "contact": {"surface": {"friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}}
+      }
     },
     "node_types": {
       "Torso": {
-        "features": {
-          "anchor": {"type": "anchor", "default": "planar", "values": {
-            "free": null,
-            "planar": {"joints": [
-              {"type": "prismatic", "axis": [1, 0, 0], "driver": "none", "limit": [-100, 100]},
-              {"type": "prismatic", "axis": [0, 0, 1], "driver": "none", "limit": [-100, 100]},
-              {"type": "continuous", "axis": [0, 1, 0], "driver": "none"}]}
-          }}
+        "graph": {"ports": {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}},
+        "frames": {"ports": {
+          "slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+          "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}
+        }},
+        "shapes": {"geometry": {"ball": {"sphere": {"radius": "${0.03 * scale}"}}}},
+        "visual": {"shapes": {"ball": {"color": [0.6, 0.6, 0.65, 1]}}},
+        "collision": {"shapes": {"ball": {}}},
+        "materials": {"shapes": {"ball": {"material": "plastic"}}},
+        "rigid_body": {},
+        "joints": {
+          "joints": {
+            "x": {"type": "prismatic", "axis": [1, 0, 0]},
+            "z": {"type": "prismatic", "axis": [0, 0, 1]},
+            "pitch": {"type": "revolute", "axis": [0, 1, 0]}
+          },
+          "order": ["x", "z", "pitch"]
         },
-        "ports": {"slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-                  "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}},
-        "body": {"collision": [{"sphere": {"radius": "${0.03 * scale}"}, "material": "plastic"}],
-                 "visual": [{"sphere": {"radius": "${0.03 * scale}"}, "color": [0.6, 0.6, 0.65, 1]}]}
+        "joint_limits": {"range": {"x": [-100, 100], "z": [-100, 100]}}
       },
       "Knee": {
         "features": {
-          "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"},
-          "radius": {"type": "real", "min": 0.004, "max": 0.01, "default": 0.006, "unit": "m", "shared": true}
+          "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
         },
-        "ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}},
-        "sites": {"tip": {"xyz": ["${length}", 0, 0], "sensor": {"kind": "force"}}},
-        "body": {
-          "collision": [{"frame": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-                         "capsule": {"radius": "${radius}", "length": "${length}"}, "material": "plastic"}],
-          "visual": [{"frame": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-                      "capsule": {"radius": "${radius}", "length": "${length}"}, "color": [0.8, 0.3, 0.2, 1]}]
-        },
-        "drives": {"main": {"control": "torque", "gear": 0.93, "effort": 3.4, "velocity": 6.81,
-                            "action_range": [-1, 1], "axis": [0, 1, 0], "limit": [-1.5, 1.5],
-                            "dynamics": {"damping": 0.137, "armature": 0.0001}}}
+        "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}},
+        "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}},
+        "shapes": {"geometry": {"link": {
+          "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+          "capsule": {"radius": "${knee_radius}", "length": "${length}"}
+        }}},
+        "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}},
+        "collision": {"shapes": {"link": {}}},
+        "materials": {"shapes": {"link": {"material": "plastic"}}},
+        "rigid_body": {},
+        "sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
       },
       "Foot/Flat": {
-        "ports": {"in": {}},
-        "body": {"collision": [{"frame": {"xyz": [0.01, 0, 0]}, "box": {"size": [0.02, 0.012, 0.004]},
-                                "material": "plastic", "friction": {"static": 1.5, "dynamic": 1.2}}]}
+        "graph": {"ports": {"in": {"type": "leg"}}},
+        "frames": {"ports": {"in": {}}},
+        "shapes": {"geometry": {"sole": {"pose": {"xyz": [0.01, 0, 0]}, "box": {"size": [0.02, 0.012, 0.004]}}}},
+        "collision": {"shapes": {"sole": {}}},
+        "materials": {"shapes": {"sole": {"material": "plastic"}}},
+        "contact": {"shapes": {"sole": {"friction": {"static": 1.5, "dynamic": 1.2}}}},
+        "rigid_body": {}
       },
       "Foot/Ball": {
-        "features": {"pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}},
-        "ports": {"in": {}},
-        "body": {"collision": [{"frame": {"xyz": [0.006, 0, 0]}, "sphere": {"radius": 0.006}, "material": "plastic"}]}
+        "features": {
+          "pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}
+        },
+        "graph": {"ports": {"in": {"type": "leg"}}},
+        "frames": {"ports": {"in": {}}},
+        "shapes": {"geometry": {"ball": {"pose": {"xyz": [0.006, 0, 0]}, "sphere": {"radius": 0.006}}}},
+        "collision": {"shapes": {"ball": {}}},
+        "materials": {"shapes": {"ball": {"material": "plastic"}}},
+        "rigid_body": {}
       }
     },
     "edge_types": {
-      "torso_knee": {"child_port": "in", "parent": "Torso", "parent_port": "re:slot[0-9]+", "child": "Knee",
-                     "joints": [{"type": "revolute", "driver": "child", "initial": 0.5}]},
-      "knee_foot":  {"parent_port": "out", "child_port": "in", "parent": "Knee", "child": "@feet",
-                     "joints": [{"type": "revolute", "driver": "parent"}]},
-      "knee_knee":  {"parent_port": "out", "child_port": "in", "parent": "Knee", "child": "Knee",
-                     "joints": [{"type": "revolute", "driver": "child"}]}
+      "torso_knee": {
+        "graph": {"ends": {
+          "torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
+          "leg": {"node": ["Knee"], "port": ["in"]}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "leg", "initial": {"hinge": 0.5}},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+        "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "leg", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
+      },
+      "knee_knee": {
+        "graph": {"ends": {
+          "upper": {"node": ["Knee"], "port": ["out"]},
+          "lower": {"node": ["Knee"], "port": ["in"]}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+        "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "lower", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
+      },
+      "knee_foot": {
+        "graph": {"ends": {
+          "knee": {"node": ["Knee"], "port": ["out"]},
+          "foot": {"node": ["re:Foot/.*"], "port": ["in"]}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "foot"},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+        "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "knee", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
+      }
     },
     "constraints": [
-      {"node_type": "Knee", "expr": "length >= 2 * radius", "description": "a knee is longer than it is wide"}
+      {"on": {"node": ["Knee"]}, "expr": "length >= 2 * knee_radius", "description": "a knee is longer than it is wide"},
+      {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"},
+      {"expr": "len(drives.all()) <= 8", "description": "at most eight motors"}
     ]
   },
-  "graphs": {
+  "robots": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:146723f6e40f18581a54cd49887bbd59467c72cbebaf4837144c6b347727eb82"},
-      "parameters": {"scale": 1.0},
-      "shared": {"Knee": {"radius": 0.006}},
+      "space": {"name": "examples/walker", "hash": "sha256:53c3dfc51724c3178fb00320d5315bf1d8c8d35f465bcddd6eff9433d53eae2d"},
+      "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
-        "torso": {"type": "Torso", "features": {"anchor": "planar"}},
-        "l0":    {"type": "Knee", "features": {"length": 0.05}},
-        "l1":    {"type": "Knee", "features": {"length": 0.04}},
-        "f0":    {"type": "Foot/Flat"},
-        "r0":    {"type": "Knee"},
-        "f1":    {"type": "Foot/Ball", "features": {"pattern": "spotted"}}
+        "torso": {"type": "Torso", "frames": {"root": true, "anchor": {}}},
+        "l0": {"type": "Knee", "features": {"length": 0.05}},
+        "l1": {"type": "Knee", "features": {"length": 0.04}},
+        "f0": {"type": "Foot/Flat"},
+        "r0": {"type": "Knee"},
+        "f1": {"type": "Foot/Ball", "features": {"pattern": "spotted"}}
       },
       "edges": {
-        "e0": {"child_port": "in", "type": "torso_knee", "parent": "torso", "parent_port": "slot0", "child": "l0"},
-        "e1": {"parent_port": "out", "child_port": "in", "type": "knee_knee",  "parent": "l0", "child": "l1"},
-        "e2": {"parent_port": "out", "child_port": "in", "type": "knee_foot",  "parent": "l1", "child": "f0"},
-        "e3": {"child_port": "in", "type": "torso_knee", "parent": "torso", "parent_port": "slot1", "child": "r0", "initial": [-0.5]},
-        "e4": {"parent_port": "out", "child_port": "in", "type": "knee_foot",  "parent": "r0", "child": "f1"}
-      }
+        "e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"}, "leg": {"node": "l0", "port": "in"}}}},
+        "e1": {"type": "knee_knee", "graph": {"ends": {"upper": {"node": "l0", "port": "out"}, "lower": {"node": "l1", "port": "in"}}}},
+        "e2": {"type": "knee_foot", "graph": {"ends": {"knee": {"node": "l1", "port": "out"}, "foot": {"node": "f0", "port": "in"}}}},
+        "e3": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot1"}, "leg": {"node": "r0", "port": "in"}}}, "joints": {"initial": {"hinge": -0.5}}},
+        "e4": {"type": "knee_foot", "graph": {"ends": {"knee": {"node": "r0", "port": "out"}, "foot": {"node": "f1", "port": "in"}}}}
+      },
+      "components": {"parts": {
+        "left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
+        "right_leg": [{"node": "r0"}, {"node": "f1"}]
+      }}
     }
   }
 }

@@ -10,7 +10,7 @@ from cdrf.starlark_runtime import ModuleSource
 ROOT = Path(__file__).resolve().parents[1]
 # Its graph only, so that a schema added to the example changes no test of the core. EXAMPLE has everything there is.
 WALKER = json.loads((ROOT / "tests" / "fixtures" / "walker_graph.cdrf").read_text())
-EXAMPLE = json.loads((ROOT / "examples" / "walker5.cdrf").read_text())
+EXAMPLE = json.loads((ROOT / "examples" / "walker.cdrf").read_text())
 
 
 def schema(name, star=None, code=None, version="1.0", **definition) -> cdrf.Schema:
