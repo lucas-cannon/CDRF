@@ -4,9 +4,9 @@
 robot may be built from and how they may join. A **robot** is drawn from a space. What can be said about a part or a
 join comes from **schemas**: short definitions, each holding one thing, that a file names and combines.
 
-> **This branch is being rebuilt.** CDRF 5.0 is a thin core with schemas. So far it has the core, and the `graph` and
-> `components` schemas: enough to say which parts there are and how they join. Frames, bodies, joints and the MJCF
-> converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
+> **This branch is being rebuilt.** CDRF 5.0 is a thin core with schemas. So far it has the core, and the `graph`,
+> `frames` and `components` schemas: enough to say which parts there are, how they join and where they sit. Bodies, joints
+> and the MJCF converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
 
 **[Read the wiki](https://willsumerfield.github.io/CDRF/)**, or go straight to a
 [complete example](https://willsumerfield.github.io/CDRF/complete-example).
@@ -29,6 +29,7 @@ file.space_hash                                    # "sha256:…" (SPEC §12)
 walker = file.robots["walker"]
 walker.element("nodes", "l0").feature("length")    # 0.05
 walker.element("edges", "e2").field("graph.ends")  # {"knee": {"node": "l1", "port": "out"}, "foot": …}
+cdrf.layout(walker).pose["f0"].p                   # where the left foot is, at rest: (0.03, 0, -0.09)
 file.robot({...}, "candidate")                     # one more robot in the same space, checked
 ```
 
