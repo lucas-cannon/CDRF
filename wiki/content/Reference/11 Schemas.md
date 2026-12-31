@@ -21,7 +21,7 @@ A schema has up to three pieces:
 | a Starlark file | rules, and functions that expressions call | yes |
 | installed Python | derived values, and changes to other schemas' values | no: it only computes |
 
-Schemas that come with `cdrf`: `graph` (§10) and `components` (§17).
+Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` (§17).
 
 ### 14.1 The definition
 
@@ -105,15 +105,21 @@ A **value type** is an entry in `value_types`:
   is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
+Either form **may** also have `check`: a function in the schema's Starlark file that gets a value of the type and returns a
+list of messages, empty when all is well.
+
 1. A value type **must not** hold itself by a required entry or a default, since its values would never end.
 2. Give a value type a name when other schemas should be able to use it or change it.
 3. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
    Entries can then be added beside it later.
+4. A `check` runs on every value of the type, wherever a schema uses it, as the value is read, and again after a change (§14.4).
+   It gets the value alone. A check that needs more is a rule (§14.5).
 
 ### 14.4 Python: derived values and changes
 
 A schema's Python is installed as a package. Its entry point in the group `cdrf.schemas`, under the schema's name, is a
-module with the functions the definition names. A file never says which code to run.
+module with the functions the definition names. That of a schema that comes with `cdrf` comes with it. A file never says which
+code to run.
 
 | Named by | Called as | Gives |
 |---|---|---|
@@ -204,6 +210,6 @@ In Python this is `cdrf.needs_robot(model, ["graph.ends"])`.
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
-- [[Reference/08 Graph|§10 Graph]] · [[Reference/14 Components|§17 Components]]: the schemas there are
+- [[Reference/08 Graph|§10 Graph]] · [[Reference/15 Frames|§18 Frames]] · [[Reference/14 Components|§17 Components]]: the schemas there are
 - [[Expressions are not code]]: why Starlark
 <!-- /wiki -->
