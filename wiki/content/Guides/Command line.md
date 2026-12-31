@@ -15,11 +15,11 @@ cdrf inspect examples/walker5.cdrf
 | Command | Does |
 |---|---|
 | `cdrf check F` | full validation: prints one problem per line with its JSON Pointer, and a note for anything that could not be checked |
-| `cdrf hash F` | prints the [[Space hash]], and whether the hash each robot names matches |
+| `cdrf hash F` | prints the [[Space hash]], and whether the hash each robot names matches. Without a definition of a schema the space names, it prints a partial hash, marked `partial:`, with the schemas it leaves out, and each robot as "not checked" |
 | `cdrf files F` | writes the present hash of every file the space uses into its table |
 | `cdrf inspect F` | a plain-text summary: schemas, parameters, every type with its features and fields, then each robot |
 
-A problem line looks like `/graphs/walker/edges/e2/graph/ends/knee/port: there is no port 'tip' on 'l1' (there is in, out)`: the
+A problem line looks like `/robots/walker/edges/e2/graph/ends/knee/port: there is no port 'tip' on 'l1' (there is in, out)`: the
 pointer says exactly where in the file.
 
 **Exit codes:** 0 for success; 1 for any problem or unreadable file, or when `hash` finds a mismatch; 2 for

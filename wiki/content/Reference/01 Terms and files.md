@@ -82,7 +82,7 @@ An **instance** has:
 | `description` | text | — | documentation |
 | *schema* | the schema's fields | — | a schema's data about this instance, and the fields its type leaves to it (§3.5) |
 
-1. The space's name and hash **must** match the space.
+1. The space's name and hash **must** match the space. A reader that can't work the hash out says so (§12, rule 8).
 2. A robot's data holds plain values, never expressions (§3.1).
 3. Nothing in a robot changes the space hash.
 

@@ -41,6 +41,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Node** | graph | one part in a robot. See [[Nodes]] |
 | **Node type** | space | a kind of part. See [[Concepts/Space/Node types/index\|Node types]] |
 | **Parameter** | both | a feature of the whole space, like an overall scale; a graph sets the free ones. See [[Parameters]] |
+| **Partial hash** | space | the hash of the part of a space a reader knows, when it lacks an optional schema; never the space hash. See [[Reference/10 Hash and defaults\|§12 Space hash]] |
 | **Pattern** | space | a way to name many types at once. See [[Patterns]] |
 | **Point** | both | a position: three numbers, in metres. See [[Reference/15 Frames\|§18 Frames]] |
 | **Port** | space | a named place on a node type where an edge attaches. See [[Ports]] |

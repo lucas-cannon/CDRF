@@ -96,7 +96,7 @@ An **instance** has:
 | `description` | text | — | documentation |
 | *schema* | the schema's fields | — | a schema's data about this instance, and the fields its type leaves to it (§3.5) |
 
-1. The space's name and hash **must** match the space.
+1. The space's name and hash **must** match the space. A reader that can't work the hash out says so (§12, rule 8).
 2. A robot's data holds plain values, never expressions (§3.1).
 3. Nothing in a robot changes the space hash.
 
@@ -1050,7 +1050,12 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
    of a list's does. So neither may change what a file means: §3.1 and §16 fix how numbers and maps read.
 6. Nothing in a robot, in `meta`, or in the schemas named beside the space is in it.
 7. Defaults can only be left out by who knows them. A reader with no definition of a schema the space names, which it may
-   lack when the schema is optional, **must** say that the hash can't be worked out, and not give another.
+   lack when the schema is optional, can't work the space hash out. It **may** give a **partial hash** instead: that of the
+   canonical form without the unknown schemas' data, with their names left out of `schemas` and given, each with its major version,
+   under `left_out`.
+8. A partial hash is written `partial:sha256:…` and is given with the list of schemas it leaves out. It **must not** be given or
+   accepted as a space hash. A reader that has only a partial hash **must** report the hash a robot names (§2.1) as not checked.
+9. A schema that a reader knows but leaves out of the set it reads with (§14.6) still counts, and the hash is whole.
 
 ---
 
