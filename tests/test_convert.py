@@ -4,8 +4,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf
-from cdrf_testutil import arm_graph, arm_space, make
+from cdrf_testutil import arm_graph, arm_space, format4, make
+
+mjcf = format4("cdrf.convert.mjcf")
 
 ALL = pytest.mark.parametrize("conv", [mjcf], ids=lambda c: c.TARGET)
 WELD = {"anchor": {"type": "anchor", "value": "weld", "values": {"weld": {"joints": []}}}}

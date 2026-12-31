@@ -6,8 +6,9 @@ import numpy as np
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf
-from cdrf_testutil import FIXTURES, ROOT, arm_graph, arm_space, make
+from cdrf_testutil import FIXTURES, ROOT, arm_graph, arm_space, format4, make
+
+mjcf = format4("cdrf.convert.mjcf")
 
 mujoco = pytest.importorskip("mujoco")
 

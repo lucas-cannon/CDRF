@@ -1,0 +1,94 @@
+"""The graph schema's rules, and the functions constraints and expressions call as graph.<name>."""
+
+def two_ends(x):
+    n = len(x.field("graph.ends"))
+    return [] if n == 2 else ["an edge type has two ends, and this has %d" % n]
+
+def fits_its_type(x):
+    problems = []
+    ends = x.field("graph.ends")
+    nodes = x.robot()
+    for name, allowed in x.type().field("graph.ends").items():
+        end = ends.get(name)
+        if end == None:
+            problems.append("end '%s' is not attached" % name)
+            continue
+        type = nodes.element("nodes", end["node"]).type().id
+        if type not in allowed["node"]:
+            problems.append("end '%s' takes %s, and '%s' is a %s" % (name, ", ".join(allowed["node"]), end["node"], type))
+        elif end["port"] not in allowed["port"]:
+            problems.append("end '%s' takes port %s, not '%s'" % (name, ", ".join(allowed["port"]), end["port"]))
+    return problems
+
+def port_once(x):
+    problems, used = [], {}
+    for edge in x.elements("edges"):
+        for end in edge.field("graph.ends").values():
+            port = end["node"] + "." + end["port"]
+            if port in used:
+                problems.append("port %s is used twice: by %s and %s" % (port, used[port], edge.id))
+            used[port] = edge.id
+    return problems
+
+def one_kind_a_role(x):
+    return ["role '%s' must say either 'node' or 'edge'" % name
+            for name, role in x.field("graph.roles").items()
+            if (role["node"] == None) == (role["edge"] == None)]
+
+def members_play_their_roles(x):
+    problems = []
+    members = x.field("graph.members")
+    for name, role in x.type().field("graph.roles").items():
+        kind = "node" if role["node"] != None else "edge"
+        other = "edge" if kind == "node" else "node"
+        member = members.get(name)
+        if member == None:
+            problems.append("role '%s' has no member" % name)
+        elif member[kind] == None or member[other] != None:
+            problems.append("role '%s' takes one %s" % (name, kind))
+        else:
+            type = (x.robot().element("nodes", member[kind]) if kind == "node" else x.robot().element("edges", member[kind])).type().id
+            if type not in role[kind]:
+                problems.append("role '%s' takes %s, and '%s' is a %s" % (name, ", ".join(role[kind]), member[kind], type))
+    return problems
+
+# --- functions ---
+
+def nodes(x, types=None):
+    """The robot's nodes, or those of the types that match."""
+    return x.robot().elements("nodes", types=types)
+
+def edges(x, types=None):
+    return x.robot().elements("edges", types=types)
+
+def hyperedges(x, types=None):
+    return x.robot().elements("hyperedges", types=types)
+
+def _joined(x):
+    """Each node's id with the ids of the nodes it is joined to, once per edge."""
+    joined = {n.id: [] for n in x.robot().elements("nodes")}
+    for edge in x.robot().elements("edges"):
+        a, b = [end["node"] for end in edge.field("graph.ends").values()]
+        joined[a].append(b)
+        joined[b].append(a)
+    return joined
+
+def neighbors(x, node):
+    """The nodes joined to the node with this id, each once."""
+    return [x.robot().element("nodes", id) for id in {id: True for id in _joined(x)[node]}]
+
+def is_connected(x):
+    """Whether edges join all the nodes into one piece. A robot with no nodes is not connected."""
+    joined = _joined(x)
+    if not joined:
+        return False
+    reached = list(joined)[:1]
+    seen = {reached[0]: True}
+    for _ in range(len(joined)):
+        reached = [b for a in reached for b in joined[a] if b not in seen]
+        seen.update({b: True for b in reached})
+    return len(seen) == len(joined)
+
+def is_tree(x):
+    """Whether it is connected and has no loop."""
+    return is_connected(x) and len(x.robot().elements("edges")) == len(x.robot().elements("nodes")) - 1

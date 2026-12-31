@@ -1,4 +1,6 @@
 """`resolve_many`: a batch resolves to what each graph resolves to alone, and reports problems per graph."""
+from __future__ import annotations
+
 import copy
 import dataclasses
 import json

@@ -1,0 +1,57 @@
+{
+  "schema": "graph",
+  "version": "1.0",
+  "description": "Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.",
+  "starlark": "graph.star",
+  "kinds": {
+    "node": {"types": "node_types", "instances": "nodes"},
+    "edge": {"types": "edge_types", "instances": "edges"},
+    "hyperedge": {"types": "hyperedge_types", "instances": "hyperedges"}
+  },
+  "value_types": {
+    "Port": {"class": {
+      "type": {"type": "string", "optional": true, "description": "what sort of port it is, in the author's words"}
+    }},
+    "End": {"class": {
+      "node": {"type": "select<node_types>", "description": "the node types allowed at this end"},
+      "port": {"type": "select<port@node>", "description": "the ports of theirs it may take"}
+    }},
+    "Attachment": {"class": {
+      "node": {"type": "ref<nodes>", "description": "the node at this end"},
+      "port": {"type": "item<port@node>", "description": "the port of it that is used"}
+    }},
+    "Role": {"class": {
+      "node": {"type": "select<node_types>", "optional": true, "description": "the node types that can play it"},
+      "edge": {"type": "select<edge_types>", "optional": true, "description": "the edge types that can play it"}
+    }},
+    "Member": {"class": {
+      "node": {"type": "ref<nodes>", "optional": true},
+      "edge": {"type": "ref<edges>", "optional": true}
+    }}
+  },
+  "on": {
+    "node_types": {
+      "ports": {"type": "map<Port>", "names": "port", "default": {}}
+    },
+    "edge_types": {
+      "ends": {"type": "map<End>", "names": "end"}
+    },
+    "edges": {
+      "ends": {"type": "map<item<end>,Attachment>", "reads": true}
+    },
+    "hyperedge_types": {
+      "roles": {"type": "map<Role>", "names": "role"}
+    },
+    "hyperedges": {
+      "members": {"type": "map<item<role>,Member>", "reads": true}
+    }
+  },
+  "rules": [
+    {"on": "edge_types", "check": "two_ends"},
+    {"on": "edges", "check": "fits_its_type"},
+    {"on": "robot", "check": "port_once"},
+    {"on": "hyperedge_types", "check": "one_kind_a_role"},
+    {"on": "hyperedges", "check": "members_play_their_roles"}
+  ],
+  "functions": ["nodes", "edges", "hyperedges", "neighbors", "is_connected", "is_tree"]
+}

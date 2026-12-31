@@ -4,8 +4,11 @@ import copy
 import pytest
 
 import cdrf
-from cdrf.model import Graph, Node, SpaceRef
-from cdrf_testutil import make
+from cdrf_testutil import format4, make
+
+Graph = format4("cdrf.model").Graph
+Node = format4("cdrf.model").Node
+SpaceRef = format4("cdrf.model").SpaceRef
 
 
 def space():

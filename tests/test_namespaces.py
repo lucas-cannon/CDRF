@@ -4,8 +4,9 @@ from dataclasses import replace
 import pytest
 
 import cdrf
-from cdrf.model import encode
-from cdrf_testutil import make
+from cdrf_testutil import format4, make
+
+encode = format4("cdrf.model").encode
 
 
 def document():

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 
 const schema = JSON.parse(
-  readFileSync(new URL("../../../src/cdrf/schema/cdrf.schema.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../../old/cdrf4/cdrf.schema.json", import.meta.url), "utf8"),
 );
 
 // The format's own field names, and the fixed words its values may be ("revolute", "child").

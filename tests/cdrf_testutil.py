@@ -1,7 +1,11 @@
 """Helpers shared by the cdrf tests (not `conftest`, which the repo's own tests import by name)."""
+from __future__ import annotations
+
 import copy
+import importlib
 import json
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -9,6 +13,15 @@ import cdrf
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def format4(module: str):
+    """A module of the format 4.0 code, for tests that wait for it (`waiting.py`): the real one once a build Action has
+    brought it back, else a stand-in that lets the skipped tests be collected and counted."""
+    try:
+        return importlib.import_module(module)
+    except ImportError:
+        return MagicMock(name=module)
 
 
 def make(space: dict, graph: dict = None, base: Path = None) -> cdrf.CDRF:

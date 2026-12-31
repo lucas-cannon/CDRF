@@ -4,8 +4,9 @@ import json
 import pytest
 
 import cdrf
-from cdrf.model import Feature
-from cdrf_testutil import ROOT, arm_graph, arm_space, make
+from cdrf_testutil import ROOT, arm_graph, arm_space, format4, make
+
+Feature = format4("cdrf.model").Feature
 
 
 @pytest.fixture
