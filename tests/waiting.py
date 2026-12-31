@@ -33,8 +33,11 @@ WAITING = {
     "test_files": CORE,
     "test_graph_program": {
         "*": CORE,
-        "test_rule_families_validate_and_resolve": FRAMES,
-        "test_cycle_and_disconnected_topology_remain_queryable_but_not_rooted": FRAMES,
+        "test_rule_families_validate_and_resolve": "parent, children, subtree and depth: replaced in tests/test_frames.py; neighbors, "
+            f"is_connected and is_tree: in tests/test_graph.py; drives and joints: {JOINTS}; tags, paths, distance, ancestors, leaves, "
+            f"degree, components and cycles: {OPEN}",
+        "test_cycle_and_disconnected_topology_remain_queryable_but_not_rooted":
+            "loops and separate pieces have roots in the new form, so depth is no longer refused there (tests/test_frames.py)",
         "test_welded_anchor_is_the_root_fallback_even_if_not_first": FRAMES,
         "test_joint_and_drive_counts_include_selected_anchors_and_passive_hinges": JOINTS,
         "test_graph_dependent_shape_defers_derived_mass_rules_at_space_defaults": BODIES,

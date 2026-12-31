@@ -33,8 +33,7 @@
     }
   },
   "rules": [
-    {"on": "space", "check": "every_port_has_a_pose"},
-    {"on": "robot", "check": "every_port_used_has_a_pose"}
+    {"on": "graph.node_types", "check": "every_port_has_a_pose", "always": true}
   ],
   "functions": ["roots", "parent", "children", "subtree", "depth", "position"]
 }

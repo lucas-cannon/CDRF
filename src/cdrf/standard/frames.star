@@ -6,17 +6,9 @@ def unit_length(v):
     length = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
     return [] if abs(length - 1) <= 1e-6 else ["a direction has length 1, and this has %s" % length]
 
-def _unplaced(type):
-    poses = type.field("frames.ports", default={})
-    return ["port '%s' of '%s' has no pose in frames.ports" % (port, type.id)
-            for port in type.field("graph.ports") if port not in poses]
-
 def every_port_has_a_pose(x):
-    return [problem for type in x.elements("node_types") for problem in _unplaced(type)]
-
-def every_port_used_has_a_pose(x):
-    """The same in a robot, for a type whose poses are known only there."""
-    return [problem for node in x.elements("nodes") for problem in _unplaced(node.type())]
+    poses = x.field("frames.ports", default={})
+    return ["port '%s' has no pose in frames.ports" % port for port in x.field("graph.ports") if port not in poses]
 
 # --- functions ---
 

@@ -46,7 +46,7 @@ def placed(robot) -> list[dict]:
             for edge, other, step in joined[n]:
                 if other not in out:
                     put(other, n, edge, tf * step)
-    return [{k: v for k, v in p.items() if v is not None} for p in out.values()]
+    return list(out.values())
 
 
 @dataclass(frozen=True)

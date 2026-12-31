@@ -85,7 +85,7 @@ def test_the_prototypes_robots_lay_out_the_same(name, file):
 # --- roots -------------------------------------------------------------------------------------------------------------
 LEFT, RIGHT = {"xyz": [0.1, 0.2, 0.3], "rpy": [0, 0, math.pi / 2]}, {"xyz": [-1, 0, 0]}
 FINGERS = edit(EXAMPLE, f"{G}|edges|e3")  # the right leg comes off, and stands on its own
-FINGERS = edit(FINGERS, "space|constraints", [{"expr": "len(frames.roots()) == 2"}])
+FINGERS = edit(FINGERS, "space|constraints", [{"expr": "len(frames.roots()) == 2 and frames.depth() == 3 and frames.depth('r0') == 0"}])
 FINGERS = edit(edit(FINGERS, f"{N}|torso|frames", {"anchor": LEFT}), f"{N}|r0|frames", {"anchor": RIGHT})
 
 
@@ -159,8 +159,8 @@ def test_every_join_holds_whichever_node_is_the_root():
 
 # --- what is refused ---------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("data, message", [
-    (edit(EXAMPLE, f"{T}|Knee|frames|ports|out"), "/space: port 'out' of 'Knee' has no pose in frames.ports"),
-    (edit(EXAMPLE, f"{T}|Knee|frames"), "/space: port 'in' of 'Knee' has no pose in frames.ports"),
+    (edit(EXAMPLE, f"{T}|Knee|frames|ports|out"), "/space/node_types/Knee: port 'out' has no pose in frames.ports"),
+    (edit(EXAMPLE, f"{T}|Knee|frames"), "/space/node_types/Knee: port 'in' has no pose in frames.ports"),
     (edit(EXAMPLE, f"{T}|Knee|frames|ports|side", {}), "there is no port 'side'"),
     (edit(EXAMPLE, "space|edge_types|knee_knee|frames", {"ends": {"middle": {}}}), "there is no end 'middle'"),
     (edit(EXAMPLE, f"{T}|Knee|frames|ports|out|quat", [0, 0, 0, 1]), "Pose has no entry 'quat'"),
@@ -179,7 +179,10 @@ def test_what_is_refused(data, message):
 
 def test_a_port_known_only_in_a_robot_has_a_pose_there():
     data = edit(EXAMPLE, f"{T}|Knee|frames|ports", {"in": {"xyz": ["${0 * len(graph.nodes())}", 0, 0]}})
-    assert "/graphs/walker: port 'out' of 'Knee' has no pose" in problems(data)
+    assert "/graphs/walker/nodes/l0: port 'out' has no pose" in problems(data)
+    data = edit(EXAMPLE, f"{T}|Knee|frames|ports|in", {"xyz": ["${0 * len(graph.nodes())}", 0, 0]})
+    said = problems(edit(data, f"{T}|Unused", {"graph": {"ports": {"q": {}}}}))
+    assert said == "/space/node_types/Unused: port 'q' has no pose in frames.ports", "a type that waits hides no other"
 
 
 def test_a_pose_may_read_the_graph():
@@ -195,6 +198,7 @@ def test_a_pose_may_read_the_graph():
     "[n.id for n in frames.subtree('l0')] == ['l0', 'l1', 'f0'] and len(frames.subtree('torso')) == 6",
     "frames.depth() == 3 and frames.depth('r0') == 1 and frames.depth('torso') == 0",
     "sum([n.feature('length', default=0) for n in frames.subtree('l0')]) == 0.09",
+    "max([frames.depth(n.id) for n in graph.nodes()]) == frames.depth()",
     "[n.id for n in graph.nodes() if not frames.children(n.id)] == ['f0', 'f1']",
     "abs(frames.position('f0')[2] + 0.09) < 1e-12",
     "abs(frames.position('f0', [0.01, 0, 0])[2] + 0.1) < 1e-12 and frames.position('torso', point=[1, 2, 3]) == [1, 2, 3]",
@@ -254,6 +258,42 @@ def test_a_value_types_check(star, message):
     odd = schema("odd", star, builds_on={"graph": "1.0"}, value_types={"V": {"is": "real", "check": "f"}}, on={"graph.node_types": {"at": "V"}})
     said = problems(edit(using(EXAMPLE, odd), f"{T}|Knee|odd", {"at": 1}), (odd,))
     assert message in said and bool(said) == bool(message)
+
+
+def test_a_check_of_a_class_runs_on_every_value_and_again_after_a_change():
+    span = schema("span", "def f(v):\n    return [] if v['lo'] <= v['hi'] else ['upside down']", builds_on={"graph": "1.0"},
+                  value_types={"Span": {"class": {"lo": "real", "hi": {"type": "real", "default": 0}, "by": {"type": "real", "optional": True}},
+                                        "check": "f"}},
+                  on={"graph.node_types": {"all": "list<Span>"}})
+    data = edit(using(EXAMPLE, span), f"{T}|Knee|span", {"all": [{"lo": -1}, {"lo": -2, "hi": "${length}"}]})
+    assert problems(data, (span,)) == ""
+    assert "/space/node_types/Knee/span/all/1: upside down" in problems(edit(data, f"{T}|Knee|span|all|1|lo", 2), (span,))
+
+    def change(name, f):
+        return schema(name, code=SimpleNamespace(f=f), builds_on={"graph": "1.0", "span": "1.0"}, changes={"span.Span": "f"})
+    lift, flip = change("lift", lambda v, x, at: {**v, "hi": v["hi"] + 1}), change("flip", lambda v, x, at: {**v, "lo": 9})
+    knee = read(using(data, lift), extra=(span, lift)).space.element("node_types", "Knee")
+    assert knee.field("span.all")[0] == {"lo": -1, "hi": 1, "by": None}, "an optional entry left out may be handed back as None"
+    assert "after the change by schema 'flip': upside down" in problems(using(data, flip), (span, flip))
+
+
+def test_what_is_worked_out_is_not_changed():
+    move = schema("move", code=SimpleNamespace(f=lambda v, x, at: {**v, "position": [9, 9, 9]}),
+                  builds_on={"graph": "1.0", "frames": "1.0"}, changes={"frames.Placed": "f"})
+    assert cdrf.layout(walker(using(EXAMPLE, move), extra=(move,))).pose == cdrf.layout(walker()).pose
+
+
+def test_minus_zero_acts_as_the_zero_it_hashes_as():
+    data = edit(EXAMPLE, "space|constraints", [{"on": {"node": ["Torso"]}, "expr": "atan2(frames.ports['slot0']['xyz'][1], -1) > 0"}])
+    for zero in (0.0, -0.0, "${-0.0}"):
+        assert problems(edit(data, f"{T}|Torso|frames|ports|slot0|xyz", [-1, zero, 0])) == ""
+
+
+def test_names_a_definition_can_not_use():
+    with pytest.raises(cdrf.SchemaError, match="'_f' is private"):
+        schema("odd", "def _f(v):\n    return []", value_types={"V": {"is": "real", "check": "_f"}})
+    with pytest.raises(cdrf.SchemaError, match="its Python has no function 'f'"):
+        schema("odd", code=SimpleNamespace(), on={"robot": {"a": {"type": "real", "derive": "f"}}}).code
 
 
 def test_a_check_needs_its_function():

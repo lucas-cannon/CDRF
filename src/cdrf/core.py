@@ -37,13 +37,13 @@ def matches(pattern: str, name: str) -> bool:
 # --- single values ------------------------------------------------------------------------------------------------
 def scalar(kind: str, v, at: str):
     """`v` as a value of a scalar type. An `integer` is always an int and a `real` always a float, however it is written:
-    `3` and `3.0` have the same hash, so they must act the same."""
+    `3` and `3.0` have the same hash, so they must act the same, and so must `0.0` and `-0.0`."""
     number = isinstance(v, (int, float)) and not isinstance(v, bool) and (abs(v) <= LARGEST if isinstance(v, int) else math.isfinite(v))
     good = {"real": number, "integer": number and float(v).is_integer(), "bool": isinstance(v, bool),
             "string": isinstance(v, str)}[kind]
     if not good:
         raise Bad(at, f"expected {kind}, got {v!r}")
-    return int(v) if kind == "integer" else float(v) if kind == "real" else v
+    return int(v) if kind == "integer" else float(v) + 0.0 if kind == "real" else v
 
 
 def literal(kind: str, v, at: str):
@@ -231,7 +231,7 @@ class Element:
             v = self._python(schema, spec.derive, at, Reads(self, schema))
             if v is None:
                 raise Missing(f"{at} has no value")
-            return self._read(spec.type, v, at, [spec.raw], literal=True)
+            return self._read(spec.type, self._stated(spec.type, v), at, [spec.raw], literal=True, change=False)
         written, given = self.raw.get(schema.name, {}), self._given(schema.name)
         if not isinstance(written, dict):
             raise Bad(self.where + pointer(schema.name), "expected an object")
@@ -410,9 +410,24 @@ class Element:
                     raise Bad(path, f"schemas '{by}' and '{schema.name}' both change this value")
             self._changed_by[at] = schema.name
             try:
-                v = self._read(t, new, at, limits, literal=True, change=False)
+                v = self._read(t, self._stated(t, new), at, limits, literal=True, change=False)
             except Bad as e:
                 raise Bad(e.problem.pointer, f"after the change by schema '{schema.name}': {e.problem.message}") from e
+        return v
+
+    def _stated(self, t: Type, v):
+        """What Python gave, with the optional entries it says are `None`, as it reads them, left out."""
+        if t.kind == "value":
+            d = self.model.schemas[t.owner].value_types[t.name]
+            if "is" in d:
+                return self._stated(d["is"].type, v)
+            if isinstance(v, dict):
+                return {k: self._stated(d["class"][k].type, x) if k in d["class"] else x for k, x in v.items()
+                        if x is not None or k not in d["class"] or not d["class"][k].optional}
+        elif t.kind in ("list", "array") and isinstance(v, (list, tuple)):
+            return [self._stated(t.of, x) for x in v]
+        elif t.kind == "map" and isinstance(v, dict):
+            return {k: self._stated(t.of, x) for k, x in v.items()}
         return v
 
     @staticmethod
@@ -872,9 +887,9 @@ class Model:
             if e.type:
                 by_section.setdefault(e.type.section, []).append(e.type)
         for s in self.schemas.values():
-            for section, check in s.rules:
+            for section, check, always in s.rules:
                 if section in by_section:
-                    on = [e for e in by_section[section] if section in ("robot", "space") or e._applies(s) or e.type and e.type._applies(s)]
+                    on = [e for e in by_section[section] if always or e._applies(s) or e.type and e.type._applies(s)]
                     if on:
                         self._run_rule(s, check, on, problems)
         in_robot = elements[0].robot is not None

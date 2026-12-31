@@ -133,12 +133,15 @@ class Schema:
             self.owner_of[section] = owner
             self.on[section] = {f: self._spec(x, f"on.{target}.{f}") for f, x in fields.items()}
         for r in raw.get("rules", []):
-            self._keys(r, {"on", "check"}, "rules")
+            self._keys(r, {"on", "check", "always"}, "rules")
             if not isinstance(r.get("on"), str) or not isinstance(r.get("check"), str):
                 raise self.error("a rule needs 'on' and 'check', both text")
+            if not isinstance(r.get("always", False), bool):
+                raise self.error("rules: 'always' must be true or false")
         if not all(isinstance(f, str) for f in (*raw.get("functions", []), *raw.get("changes", {}).values())):
             raise self.error("a function is given by its name")
-        self.rules = [(r["on"] if r["on"] in WHOLE else self.split(r["on"])[1], r["check"]) for r in raw.get("rules", [])]
+        self.rules = [(r["on"] if r["on"] in WHOLE else self.split(r["on"])[1], r["check"], r["on"] in WHOLE or r.get("always", False))
+                      for r in raw.get("rules", [])]
         self.functions: list[str] = raw.get("functions", [])
         self.changes = {self.split(t): f for t, f in raw.get("changes", {}).items()}
         for owner, t in self.changes:
@@ -229,7 +232,7 @@ class Schema:
     # --- Starlark and Python -------------------------------------------------------------------------------------
     def _check_starlark(self) -> None:
         """The functions the definition names exist, and the source reads only what the schema builds on (§16)."""
-        wanted = [c for _, c in self.rules] + self.functions + [d["check"] for d in self.value_types.values() if "check" in d]
+        wanted = [c for _, c, _ in self.rules] + self.functions + [d["check"] for d in self.value_types.values() if "check" in d]
         self.sections_read: dict[str, str] = {}  # section → the first line of its Starlark that reads it
         if self.source is None:
             if wanted:
@@ -241,6 +244,8 @@ class Schema:
             raise self.error(f"{self.source.filename}: {e}") from e
         defined = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
         for w in wanted:
+            if w.startswith("_"):
+                raise self.error(f"'{w}' is private to {self.source.filename}: a name the definition uses starts with a letter")
             if w not in defined:
                 raise self.error(f"{self.source.filename} has no function '{w}'")
         allowed = {self.name, *self.builds_on}
@@ -276,12 +281,13 @@ class Schema:
     def code(self):
         """Its installed Python, or `None` when that isn't installed: the entry point of the schema's name in the group
         `cdrf.schemas`. A file never says which module to import."""
-        if self._code is not None or not self.computes:
-            return self._code
-        for entry in importlib.metadata.entry_points(group="cdrf.schemas"):
-            if entry.name == self.name:
-                return entry.load()
-        return None
+        code = self._code
+        if code is None and self.computes:
+            code = next((e.load() for e in importlib.metadata.entry_points(group="cdrf.schemas") if e.name == self.name), None)
+        for f in sorted(self.computes) if code is not None else ():
+            if not callable(getattr(code, f, None)):
+                raise self.error(f"its Python has no function '{f}'")
+        return code
 
     def __repr__(self):
         return f"Schema({self.name} {'.'.join(map(str, self.version))})"
@@ -483,7 +489,7 @@ def _fit(r: Reading, at: dict, beside: set) -> list[Problem]:
                 out.append(Problem(at[s.name], f"{where}: '@{t.beside}' is not a pointer beside it"))
     for s in r.known.values():
         reach = {s.name, *s.builds_on}
-        for sec, _ in s.rules:
+        for sec, _, _ in s.rules:
             if sec not in WHOLE and owner.get(sec) not in reach:
                 out.append(Problem(at[s.name], f"has a rule on '{sec}', which neither it nor what it builds on declares"))
         for sec, line in s.sections_read.items():
