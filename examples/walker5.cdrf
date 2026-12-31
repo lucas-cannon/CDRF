@@ -1,7 +1,7 @@
 {
   "cdrf": "5.0",
   "meta": {
-    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph and where everything sits, until the other schemas are written.",
+    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph, frames, joints, drives and sensors, until the other schemas are written.",
     "license": "Apache-2.0"
   },
   "schemas": {
@@ -11,7 +11,12 @@
     "name": "examples/walker",
     "schemas": {
       "graph": {"version": "1.0"},
-      "frames": {"version": "1.0"}
+      "frames": {"version": "1.0"},
+      "joints": {"version": "1.0"},
+      "joint_limits": {"version": "1.0"},
+      "joint_dynamics": {"version": "1.0"},
+      "drives": {"version": "1.0"},
+      "sensors": {"version": "1.0"}
     },
     "parameters": {
       "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
@@ -23,14 +28,24 @@
         "frames": {"ports": {
           "slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
           "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}
-        }}
+        }},
+        "joints": {
+          "joints": {
+            "x": {"type": "prismatic", "axis": [1, 0, 0]},
+            "z": {"type": "prismatic", "axis": [0, 0, 1]},
+            "pitch": {"type": "revolute", "axis": [0, 1, 0]}
+          },
+          "order": ["x", "z", "pitch"]
+        },
+        "joint_limits": {"range": {"x": [-100, 100], "z": [-100, 100]}}
       },
       "Knee": {
         "features": {
           "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
         },
         "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}},
-        "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}
+        "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}},
+        "sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
       },
       "Foot/Flat": {
         "graph": {"ports": {"in": {"type": "leg"}}},
@@ -49,29 +64,42 @@
         "graph": {"ends": {
           "torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
           "leg": {"node": ["Knee"], "port": ["in"]}
-        }}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "leg", "initial": {"hinge": 0.5}},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+        "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "leg", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
       },
       "knee_knee": {
         "graph": {"ends": {
           "upper": {"node": ["Knee"], "port": ["out"]},
           "lower": {"node": ["Knee"], "port": ["in"]}
-        }}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+        "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "lower", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
       },
       "knee_foot": {
         "graph": {"ends": {
           "knee": {"node": ["Knee"], "port": ["out"]},
           "foot": {"node": ["re:Foot/.*"], "port": ["in"]}
-        }}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "foot"},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+        "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "knee", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
       }
     },
     "constraints": [
       {"on": {"node": ["Knee"]}, "expr": "length >= 2 * knee_radius", "description": "a knee is longer than it is wide"},
-      {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"}
+      {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"},
+      {"expr": "len(drives.all()) <= 8", "description": "at most eight motors"}
     ]
   },
   "graphs": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:31b3a947a3d864fee3928b2d031f066b94fd48e841d95def40966458b7dcc20c"},
+      "space": {"name": "examples/walker", "hash": "sha256:9bfa3924e50f189d8b50e7f21f382f65f308f0554e986d1d809649f35e5aa2d6"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
         "torso": {"type": "Torso", "frames": {"anchor": {}}},
@@ -85,7 +113,7 @@
         "e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"}, "leg": {"node": "l0", "port": "in"}}}},
         "e1": {"type": "knee_knee", "graph": {"ends": {"upper": {"node": "l0", "port": "out"}, "lower": {"node": "l1", "port": "in"}}}},
         "e2": {"type": "knee_foot", "graph": {"ends": {"knee": {"node": "l1", "port": "out"}, "foot": {"node": "f0", "port": "in"}}}},
-        "e3": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot1"}, "leg": {"node": "r0", "port": "in"}}}},
+        "e3": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot1"}, "leg": {"node": "r0", "port": "in"}}}, "joints": {"initial": {"hinge": -0.5}}},
         "e4": {"type": "knee_foot", "graph": {"ends": {"knee": {"node": "r0", "port": "out"}, "foot": {"node": "f1", "port": "in"}}}}
       },
       "components": {"parts": {

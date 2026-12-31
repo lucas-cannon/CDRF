@@ -1,0 +1,30 @@
+{
+  "schema": "joint_limits",
+  "version": "1.0",
+  "description": "How far, how hard and how fast a joint may go, whether or not anything drives it.",
+  "builds_on": {"graph": "1.0", "joints": "1.0"},
+  "starlark": "joint_limits.star",
+  "value_types": {
+    "Range": {"is": "real[2]", "check": "low_to_high", "description": "the lowest and the highest value"}
+  },
+  "on": {
+    "graph.edge_types": {
+      "stops": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}, "description": "mechanical stops, from the pose the ends are written in: a zero offset doesn't move them"},
+      "range": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}, "settable": true, "description": "the values a joint may take, as it reads: a zero offset moves them along"},
+      "effort": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}, "description": "the most its drives may put on a joint, either way"},
+      "velocity": {"type": "map<item<joints.joint>,real>", "unit": "rad/s or m/s", "min": 0, "default": {}, "description": "the highest speed, either way"},
+      "limits": {"type": "map<item<joints.joint>,real[2]>", "unit": "rad or m", "derive": "limits", "description": "stops and range together, as the joint reads"}
+    },
+    "graph.node_types": {
+      "stops": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}},
+      "range": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}, "settable": true},
+      "effort": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}},
+      "velocity": {"type": "map<item<joints.joint>,real>", "unit": "rad/s or m/s", "min": 0, "default": {}},
+      "limits": {"type": "map<item<joints.joint>,real[2]>", "unit": "rad or m", "derive": "limits"}
+    }
+  },
+  "rules": [
+    {"on": "graph.edge_types", "check": "stops_and_range_meet"},
+    {"on": "graph.node_types", "check": "stops_and_range_meet"}
+  ]
+}

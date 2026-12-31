@@ -1,0 +1,34 @@
+{
+  "schema": "joints",
+  "version": "1.0",
+  "description": "How the two parts of a join can move against each other, and how a part held to the world can move against it.",
+  "builds_on": {"graph": "1.0", "frames": "1.0"},
+  "starlark": "joints.star",
+  "value_types": {
+    "Joint": {"class": {
+      "type": {"type": "enum<revolute|prismatic>", "description": "turns about its axis, or slides along it"},
+      "axis": {"type": "frames.Direction", "description": "in the join frame; in the anchor's frame for a joint to the world"}
+    }}
+  },
+  "on": {
+    "graph.edge_types": {
+      "joints": {"type": "map<Joint>", "names": "joint", "default": {}},
+      "order": {"type": "list<item<joint>>", "unique": true, "default": [], "description": "the joints in series, from the end that is held to the end that moves"},
+      "moves": {"type": "item<graph.end>", "description": "the end a positive value moves along or about the axis, the other held still"},
+      "zero_offset": {"type": "map<item<joint>,real>", "unit": "rad or m", "default": {}, "description": "how far a joint has moved from the pose the ends are written in when it reads 0"},
+      "initial": {"type": "map<item<joint>,real>", "unit": "rad or m", "default": {}, "settable": true, "description": "where a simulation starts"}
+    },
+    "graph.node_types": {
+      "joints": {"type": "map<Joint>", "names": "joint", "default": {}, "description": "the joints between the world and an anchored node"},
+      "order": {"type": "list<item<joint>>", "unique": true, "default": [], "description": "the joints in series, from the world to the node"},
+      "initial": {"type": "map<item<joint>,real>", "unit": "rad or m", "default": {}, "settable": true, "description": "where a simulation starts"}
+    }
+  },
+  "rules": [
+    {"on": "graph.edge_types", "check": "order_has_every_joint"},
+    {"on": "graph.node_types", "check": "order_has_every_joint"},
+    {"on": "graph.edge_types", "check": "an_offset_has_frames_to_turn"}
+  ],
+  "functions": ["all"],
+  "changes": {"frames.Ends": "at_zero"}
+}
