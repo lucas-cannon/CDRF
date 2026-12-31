@@ -800,7 +800,7 @@ class Model:
         for s in self.schemas.values():
             for section, check in s.rules:
                 if section in by_section:
-                    on = [e for e in by_section[section] if section in ("robot", "space") or e._applies(s)]
+                    on = [e for e in by_section[section] if section in ("robot", "space") or e._applies(s) or e.type and e.type._applies(s)]
                     if on:
                         self._run_rule(s, check, on, problems)
         in_robot = elements[0].robot is not None

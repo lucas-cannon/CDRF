@@ -1,12 +1,13 @@
 """The schema mechanism: definitions, versions, sets, Starlark rules, and changes to other schemas' values."""
 import importlib.metadata
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
 
 import cdrf
-from newform import NO_GRAPH, WALKER, edit, problems, read, schema, using
+from newform import NO_GRAPH, ROOT, WALKER, edit, problems, read, schema, using
 
 N = "graphs|walker|nodes"
 KNEE = "space|node_types|Knee"
@@ -315,3 +316,14 @@ def test_the_standard_schemas_are_sound():
 def test_a_file_with_no_graph_needs_none_of_its_functions():
     from newform import BOARDS
     assert "graph" in problems(edit(NO_GRAPH, "space|constraints", [{"expr": "graph.is_tree()"}]), (BOARDS,))
+
+
+def test_the_example_in_the_reference_works():
+    page = (ROOT / "wiki" / "content" / "Reference" / "11 Schemas.md").read_text()
+    definition = json.loads(re.search(r"```json\n(\{\n  \"schema\".*?)```", page, re.S)[1])
+    star = re.search(r"```python\n(.*?)```", page, re.S)[1]
+    wiring = schema(definition.pop("schema"), star, version=definition.pop("version"), **definition)
+    data = edit(using(WALKER, wiring), "space|edge_types|torso_knee|wiring", {"cables": 2})
+    data = edit(data, "space|constraints", [{"expr": "wiring.cables() == 4"}])
+    assert problems(edit(data, "space|node_types|Torso|wiring", {"sockets": 4}), (wiring,)) == ""
+    assert problems(edit(data, "space|node_types|Torso|wiring", {}), (wiring,)) == "/graphs/walker/nodes/torso: 4 cables, but 2 sockets"
