@@ -30,7 +30,7 @@ Plain-words versions: [[Glossary]], [[Frames and units]].
 | **Parameter** | a named knob of the whole space, which each robot may set (§5) |
 | **Anchor** | where a node is held to the world (§18) |
 | **Join frame** | an edge's own frame, in which the ports at its two ends sit (§18) |
-| **Root** | a node that one piece of a robot is laid out from (§18) |
+| **Root** | the node a separate piece of a robot is laid out from; the file marks it (§18) |
 | **At rest** | with every joint at zero (§18) |
 | **Component** | a named group of parts on a robot (§17) |
 | **Joint** | one way two joined parts, or a part and the world, can move against each other (§26) |

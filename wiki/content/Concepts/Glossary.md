@@ -69,7 +69,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Tag** *(4.0)* | space | an author-defined classification on a type, inherited by its graph elements and selected with `#tag`. See [[Patterns]] |
 | **Tendon** | space | a hyperedge type that moves joints through a length: a cord's (spatial), or a weighted sum of joint positions (fixed). See [[Tendons]] |
 | **Zero offset** | space | how far a joint has moved from the pose its ends are written in when it reads 0. See [[Reference/23 Joints\|§26 Joints]] |
-| **Root** | graph | a node that one piece of a robot is laid out from: its first anchored node, else its first. See [[Reference/15 Frames\|§18 Frames]], and [[Root]] for format 4.0 |
+| **Root** | graph | the node a piece of a robot is laid out from: each separate piece marks exactly one. See [[Reference/15 Frames\|§18 Frames]], and [[Root]] for format 4.0 |
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent

@@ -48,6 +48,12 @@ On a node type:
 | `frames.ports` | port name → pose | `{}` | each port, in the node frame |
 | `frames.anchor` | pose | none: not held | where the node is held to the world: its node frame, in the world frame. Settable (§3.5) |
 
+On a node of a robot:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `frames.root` | bool | `false` | its piece of the robot is laid out from this node (§18.3) |
+
 On an edge type:
 
 | Field | Value | Default | Meaning |
@@ -59,7 +65,7 @@ On an edge type:
          "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}},
 "bent": {"graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
          "frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}},
-"torso": {"type": "Torso", "frames": {"anchor": {"xyz": [0, 0, 0.5]}}}
+"torso": {"type": "Torso", "frames": {"root": true, "anchor": {"xyz": [0, 0, 0.5]}}}
 ```
 
 1. In a space that names `frames`, every port of every node type **must** have a pose, `{}` included, so that a
@@ -75,16 +81,18 @@ On an edge type:
 
 ### 18.3 Roots
 
-A robot is laid out from its **roots**, one for each separate piece:
+A robot is laid out from its **roots**, one for each separate piece. The file says which they are; nothing is assumed:
 
-1. A piece's root is its first anchored node, in the order of `nodes`; without one, its first node.
+1. In every separate piece of a robot, exactly one node **must** have `"root": true`. A piece with none or with more than
+   one is refused. An anchor makes no node a root, and a root needs no anchor.
 2. An anchored root is at its anchor. A root that is not anchored is at the world's origin, unturned: a robot does not say where a
    loose piece starts.
 3. From each root the edges are followed breadth first, in the order of `edges`, from either end. The edges used make a tree;
    an edge left over closes a loop.
-4. Pieces with an anchored root come before the others, each group in the order of `nodes`.
+4. The roots come in the order of `nodes`, each before what is reached from it.
 
 The choice of root changes no node's place relative to the others in its piece, unless a loop does not close at rest.
+A piece whose root is not anchored starts at the world's origin even if another of its nodes is anchored (§18.4, rule 2).
 
 ### 18.4 The layout
 
@@ -100,7 +108,7 @@ On a robot, worked out and never written (§14.4):
 | `frames.layout.*.rotation` | 3 rows of 3 numbers | its rotation in the world: `rotation·p + position` is the point `p` in the world |
 
 1. It is the robot at rest, with every joint at zero.
-2. It does not check that a loop closes, nor that a second anchor in a piece is where its node ends up. Either may be meant:
+2. It does not check that a loop closes, nor that an anchor of a node that is not a root is where that node ends up. Either may be meant:
    joints can make up the difference.
 3. It is worked out from poses as other schemas have changed them, and is not itself changed (§14.4).
 
@@ -110,7 +118,7 @@ Expressions and constraints call these as `frames.<name>(…)`. All of them need
 
 | Function | Gives |
 |---|---|
-| `roots()` | the roots, each as §16 describes |
+| `roots()` | the roots, in the order of `nodes`, each as §16 describes |
 | `parent(id)` | the node that one was reached from; `None` for a root |
 | `children(id)` | the nodes reached from it |
 | `subtree(id)` | the node and all that hangs from it |
