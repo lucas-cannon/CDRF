@@ -1350,12 +1350,12 @@ the element, robot or space it is about. `x` has the same members whatever it st
 | `x.parameter(name)` | the value of a parameter (§5) in this robot, or its default outside one |
 | `x.field("schema.field")` | the value of a schema's field (below) |
 | `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`: instances in file order, types by name. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
-| `x.element(section, id)` | one of them. On any other element: the one that a pointer in its data means (rule 2) |
+| `x.element(section, id)` | one of them. On any element: the one that a pointer in its data means (rule 2) |
 
 1. **Values read as written, worked out.** A number, string or bool is itself; an expression is its result; a list is a
    list; a class or a map is a dictionary, a map's entries in order of name, with `None` for an optional entry of a class that was left out.
 2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it, and so does
-   `x.element("nodes", end["node"])`. The second gives a type of a kind without instances, such as a material, as this robot has it: with the robot's
+   `x.element("nodes", end["node"])`. In a robot, either gives a type of a kind without instances, such as a material, with that robot's
    parameters. Through `x.space()` it has their defaults.
 3. `x.field` on an instance reads the instance's own field, else the field of its type, as `x.type().field` would. Where
    a schema gives both a field of that name, `x.type()` reaches the type's.
@@ -1661,7 +1661,7 @@ nodes that are not joined can be asked for, by leaving the others out in the rob
 
 1. `ixy`, `ixz` and `iyz` are the entries of the inertia matrix, signs included.
 2. An inertia that no real body has is refused: no principal moment may be more than the other two together. A part in
-   100,000 is allowed for rounding.
+   100,000 of the mean of the three is allowed for rounding.
 3. A part whose size varies states its mass in expressions. (Format 4.0's `scaling` is gone.) Or it states none, and `rigid_body`
    works one out from its shapes (§25).
 4. A node type without `mass` data doesn't state a mass, which is not the same as having none.
@@ -1684,7 +1684,8 @@ in the space, `material_types`, and no instances.
 ```
 
 1. Other schemas put data on materials under their own names, as `contact` does (§24).
-2. An expression on a material reads the space's parameters, and in a robot that robot's values of them.
+2. An expression on a material reads the space's parameters, and in a robot that robot's values of them. Every material is
+   checked in every robot, used there or not.
 3. A shape has at most one material. One without says nothing of what it is made of.
 4. A schema that declares a kind can't be optional (§14.6).
 
@@ -1773,4 +1774,5 @@ On a node type, worked out and never written (§14.4):
 2. Without, it is the sum over the shapes `solid` picks, each filled evenly. Where two overlap, both count.
 3. A shape's density is `rigid_body.density`, else its material's. A shape with neither is refused. (Format 4.0 took it to
    weigh nothing.)
-4. A mesh that collides as its `hull` (§21.1) is filled as its hull. Any other is filled as it is, and **must** be closed.
+4. A mesh that collides as its `hull` (§21.1) is filled as its hull. Any other is filled as it is, and **must** be closed, with
+   its triangles facing outward. A closed piece inside out is taken away, as a cavity is.
