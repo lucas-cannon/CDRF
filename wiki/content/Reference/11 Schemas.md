@@ -21,7 +21,8 @@ A schema has up to three pieces:
 | a Starlark file | rules, and functions that expressions call | yes |
 | installed Python | derived values, and changes to other schemas' values | no: it only computes |
 
-Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` (§17).
+Schemas that come with `cdrf`: `graph` (§10), `components` (§17), `frames` (§18), `shapes` (§19), `visual` (§20), `collision` (§21),
+`mass` (§22), `materials` (§23), `contact` (§24) and `rigid_body` (§25).
 
 ### 14.1 The definition
 
@@ -90,6 +91,7 @@ A field is a type (§14.3) written as a string, or an object:
 |---|---|
 | `real`, `integer`, `bool`, `string` | one value |
 | `enum<a\|b>` | one of these strings |
+| `file` | the path of a file in the space's files table (§4.2) |
 | `list<T>`, `T[3]` | a list of any length, or of exactly 3 |
 | `map<T>` | name → `T`; names as in §2.3 |
 | `map<K,T>` | the same, with keys of type `K`, such as `item<end>` |
@@ -127,7 +129,8 @@ code to run.
 | `changes` | `f(value, x, at)` | the value to use instead, or `None` to leave it; `at` is its place in the file |
 
 `x` has the members of §16, with `x.type`, `x.robot` and `x.space` as attributes, and the same limit: a schema reads
-only what it builds on.
+only what it builds on. It also has `x.file(path)`: the contents of a file in the space's files table. A value that needs them is
+unavailable when the JSON was read without its folder.
 
 1. **Changes are named by value type.** `"changes": {"frames.Pose": "scale"}` runs `scale` on every value of that type,
    wherever a schema uses it, before anybody reads it. Expressions, rules and programs all see the changed value.

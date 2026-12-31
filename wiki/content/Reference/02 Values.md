@@ -123,8 +123,6 @@ A field on a type is one of three:
 "nodes": {"l0": {"type": "Knee", "mass": {"total": 0.04}}}
 ```
 
-(`mass` is an example, not a schema that exists yet.)
-
 1. `$free` holds `default` **req**, `min`, `max`, `values`, `unit` and `description`, with the rules of §3.3. The field's own bounds
    hold as well.
 2. Only a single number, bool, string or enum can be left free, not an entry inside a list, map or class. To vary one of those,
