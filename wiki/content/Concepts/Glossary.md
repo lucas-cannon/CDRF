@@ -8,14 +8,16 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 ## Details
 | Term | Lives in | Meaning |
 |---|---|---|
-| **Anchor** | space | how a node is held to the world: welded, on rails, or floating. See [[Anchors]] |
+| **Anchor** | both | where a node is held to the world; without joints of its own it is held still. See [[Reference/15 Frames\|§18 Frames]], and [[Anchors]] for format 4.0 |
 | **Asset** | space | a file (mesh, texture, schema) a space uses, listed with its hash. See [[Assets]] |
-| **Base** | converter | the node a tree converter builds out from: the root, else the first anchored node. See [[Layout]] |
+| **At rest** | graph | with every joint at zero: how a robot is laid out. See [[Reference/15 Frames\|§18 Frames]] |
+| **Base** | converter | the node a tree converter builds out from: the [[Root]] of the piece. See [[Layout]] |
 | **Body** | space | what a node type is made of: shapes, mass, or a deformable mesh. See [[Concepts/Space/Node types/Body/index\|Body]] |
 | **Builds on** | schema | a schema builds on another when it uses that one's values, elements or functions. See [[Reference/11 Schemas\|§14 Schemas]] |
 | **Component** | graph | a named group of parts on a robot, such as its left leg. See [[Reference/14 Components\|§17 Components]] |
 | **Converter** | tool | a program that writes a graph as one simulator's robot file. See [[Pipeline/Converters/index\|Converters]] |
 | **Coupling** | space | a hyperedge type that makes one joint (the follower) follow another (the leader) at a fixed ratio. See [[Couplings]] |
+| **Direction** | both | three numbers of length 1, such as an axis. See [[Reference/15 Frames\|§18 Frames]] |
 | **Drive** | space | an actuator on a node type. See [[Drives]] |
 | **Driver** | space | which drive turns a joint: the parent's, the child's, or none. See [[Joints]] |
 | **Edge** | graph | one join between two ports, on two nodes. See [[Edges]] |
@@ -24,10 +26,13 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Expression** | space | a `${…}` value computed from features and parameters. See [[Expressions]] |
 | **Feature** | both | a named, typed knob on a type, which each node, edge or hyperedge may set. See [[Features]] |
 | **Field** | both | one named value a schema defines, on a type, an instance, a robot or the space. See [[Reference/11 Schemas\|§14 Schemas]] |
+| **Frame** | both | a place and an orientation, to give positions in: a node's, a join's or the world's. See [[Reference/15 Frames\|§18 Frames]] |
 | **Graph** | graph | one robot drawn from a space. See [[Concepts/Graph/index\|Graph]] |
 | **Hyperedge** | graph | one relation over several nodes or edges, such as a coupling or tendon. See [[Hyperedges]] |
 | **Hyperedge type** | space | a kind of relation over several nodes or edges. See [[Concepts/Space/Hyperedge types/index\|Hyperedge types]] |
 | **Importer** | converter | reads an existing robot file once into a starting `.cdrf`. See [[Importers]] |
+| **Join frame** | space | an edge's own frame, in which the ports at its two ends sit. See [[Reference/15 Frames\|§18 Frames]] |
+| **Layout** | graph | where every node of a robot is in the world, at rest. See [[Reference/15 Frames\|§18 Frames]] |
 | **Material** | space | density, friction and contact properties. See [[Materials]] |
 | **Member** | graph | the node or edge that fills one role of a hyperedge. See [[Reference/08 Graph\|§10 Graph]] |
 | **Namespace** *(4.0)* | both | a named region within a collection; references use full dot paths. See [[Reference/03 Space and parameters\|§4 Space]] |
@@ -35,8 +40,9 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Node type** | space | a kind of part. See [[Concepts/Space/Node types/index\|Node types]] |
 | **Parameter** | both | a feature of the whole space, like an overall scale; a graph sets the free ones. See [[Parameters]] |
 | **Pattern** | space | a way to name many types at once. See [[Patterns]] |
+| **Point** | both | a position: three numbers, in metres. See [[Reference/15 Frames\|§18 Frames]] |
 | **Port** | space | a named place on a node type where an edge attaches. See [[Ports]] |
-| **Pose** | converter | where each part sits relative to the base with every joint at 0. See [[Layout]] |
+| **Pose** | both | a frame given in another: an origin and a rotation. See [[Reference/15 Frames\|§18 Frames]] |
 | **Relation** | both | what a hyperedge is: something that holds between several nodes or edges, each with a role. See [[Hyperedges]] |
 | **Role** | space | a named place in a hyperedge type, which one member fills in each hyperedge. See [[Reference/08 Graph\|§10 Graph]] |
 | **Schema** | both | a definition of one sort of data: its fields, their types, and the rules they keep. See [[Reference/11 Schemas\|§14 Schemas]] |
@@ -50,7 +56,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Stage** | converter | a tiny-mass link a converter puts between two joints in series. See [[Output names]] |
 | **Tag** *(4.0)* | space | an author-defined classification on a type, inherited by its graph elements and selected with `#tag`. See [[Patterns]] |
 | **Tendon** | space | a hyperedge type that moves joints through a length: a cord's (spatial), or a weighted sum of joint positions (fixed). See [[Tendons]] |
-| **Root** | both | the part a robot is built out from. See [[Root]] |
+| **Root** | graph | a node that one piece of a robot is laid out from: its first anchored node, else its first. See [[Reference/15 Frames\|§18 Frames]], and [[Root]] for format 4.0 |
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent
