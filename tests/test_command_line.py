@@ -19,8 +19,8 @@ def write(tmp_path):
 
 def test_check(write, capsys):
     assert main(["check", EXAMPLE]) == 0 and capsys.readouterr().out == ""
-    assert main(["check", write(edit(WALKER, "graphs|walker|nodes|l0|features|length", 9))]) == 1
-    assert "/graphs/walker/nodes/l0/features/length: 9 is outside" in capsys.readouterr().out
+    assert main(["check", write(edit(WALKER, "robots|walker|nodes|l0|features|length", 9))]) == 1
+    assert "/robots/walker/nodes/l0/features/length: 9 is outside" in capsys.readouterr().out
     assert main(["check", write("{")]) == 1 and "not JSON" in capsys.readouterr().out
     assert main(["check", str(ROOT / "examples" / "walker.cdrf")]) == 1 and "expected CDRF 5.0" in capsys.readouterr().out
 

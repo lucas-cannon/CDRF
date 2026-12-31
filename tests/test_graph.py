@@ -4,11 +4,11 @@ import pytest
 
 from newform import ROOT, WALKER, edit, problems, read
 
-E = "graphs|walker|edges"
-N = "graphs|walker|nodes"
+E = "robots|walker|edges"
+N = "robots|walker|nodes"
 RELATION = edit(edit(WALKER, "space|hyperedge_types", {"pair": {"graph": {"roles": {
     "left": {"edge": ["torso_knee"]}, "body": {"node": ["Torso"]}}}}}),
-    "graphs|walker|hyperedges", {"p": {"type": "pair", "graph": {"members": {"left": {"edge": "e0"}, "body": {"node": "torso"}}}}})
+    "robots|walker|hyperedges", {"p": {"type": "pair", "graph": {"members": {"left": {"edge": "e0"}, "body": {"node": "torso"}}}}})
 
 
 def test_the_walkers_graph_loads():
@@ -26,7 +26,7 @@ def test_the_ends_of_a_join_have_no_order():
 
 
 @pytest.mark.parametrize("data, message", [
-    (edit(WALKER, f"{E}|e3|graph|ends|torso|port", "slot0"), "/graphs/walker: port torso.slot0 is used twice: by e0 and e3"),
+    (edit(WALKER, f"{E}|e3|graph|ends|torso|port", "slot0"), "/robots/walker: port torso.slot0 is used twice: by e0 and e3"),
     (edit(WALKER, f"{E}|e2|graph|ends|foot|node", "r0"), "end 'foot' takes Foot/Ball, Foot/Flat, and 'r0' is a Knee"),
     (edit(WALKER, f"{E}|e2|graph|ends|knee|port", "side"), "there is no port 'side' on 'l1' (there is in, out)"),
     (edit(WALKER, f"{E}|e2|graph|ends|knee|port", "in"), "end 'knee' takes port out, not 'in'"),
@@ -39,11 +39,11 @@ def test_the_ends_of_a_join_have_no_order():
     (edit(WALKER, "space|edge_types|knee_foot|graph|ends|foot|port", ["re:slot."]), "pattern 're:slot.' matches no port"),
     (edit(WALKER, "space|node_types|Foot/Flat|graph|ports", {"on": {}}), "no port of 'Foot/Flat' matches"),
     (edit(WALKER, "space|edge_types|knee_knee|graph|ends|upper|node", "Knee"), "expected a list"),
-    (edit(WALKER, f"{N}|l1|features|length", 0.011), "/graphs/walker/nodes/l1: breaks the constraint a knee is longer"),
+    (edit(WALKER, f"{N}|l1|features|length", 0.011), "/robots/walker/nodes/l1: breaks the constraint a knee is longer"),
     (edit(WALKER, f"{E}|e4"), "breaks the constraint the walker is one piece"),
-    (edit(RELATION, "graphs|walker|hyperedges|p|graph|members|left", {"node": "l0"}), "role 'left' takes one edge"),
-    (edit(RELATION, "graphs|walker|hyperedges|p|graph|members|left", {"edge": "e1"}), "role 'left' takes torso_knee, and 'e1' is a knee_knee"),
-    (edit(RELATION, "graphs|walker|hyperedges|p|graph|members|body"), "role 'body' has no member"),
+    (edit(RELATION, "robots|walker|hyperedges|p|graph|members|left", {"node": "l0"}), "role 'left' takes one edge"),
+    (edit(RELATION, "robots|walker|hyperedges|p|graph|members|left", {"edge": "e1"}), "role 'left' takes torso_knee, and 'e1' is a knee_knee"),
+    (edit(RELATION, "robots|walker|hyperedges|p|graph|members|body"), "role 'body' has no member"),
     (edit(RELATION, "space|hyperedge_types|pair|graph|roles|left", {}), "role 'left' must say either 'node' or 'edge'"),
 ])
 def test_what_is_refused(data, message):
@@ -87,9 +87,9 @@ def test_functions_of_a_loop_and_of_pieces():
     assert said(pieces, "not graph.is_connected() and not graph.is_tree()") == ""
     looped = edit(edit(WALKER, "space|node_types|Foot/Flat|graph|ports|up", {}), "space|edge_types|knee_foot|graph|ends|foot|port", ["re:in|up"])
     looped = edit(edit(looped, f"{E}|e4|graph|ends|foot", {"node": "f0", "port": "up"}), f"{N}|f1")
-    looped = edit(looped, "graphs|walker|components")
+    looped = edit(looped, "robots|walker|components")
     assert said(looped, "graph.is_connected() and not graph.is_tree()") == ""
-    empty = edit(edit(edit(WALKER, "graphs|walker|nodes", {}), "graphs|walker|edges", {}), "graphs|walker|components")
+    empty = edit(edit(edit(WALKER, "robots|walker|nodes", {}), "robots|walker|edges", {}), "robots|walker|components")
     assert said(empty, "not graph.is_connected() and not graph.is_tree()") == ""
     assert "matches no node_types" in said(WALKER, "len(graph.nodes(['Elbow'])) == 0")
 
@@ -97,7 +97,7 @@ def test_functions_of_a_loop_and_of_pieces():
 def test_components_name_groups_of_parts():
     r = cdrf.read(WALKER).robots["walker"]
     assert r.field("components.parts")["right_leg"] == [{"node": "r0"}, {"node": "f1"}]
-    legs = "graphs|walker|components|parts|left_leg"
+    legs = "robots|walker|components|parts|left_leg"
     assert "there is no 'l9' in nodes" in problems(edit(WALKER, legs, [{"node": "l9"}]))
     assert "listed twice" in problems(edit(WALKER, legs, [{"node": "l0"}, {"node": "l0"}]))
     assert "unknown entry 'components'" in problems(edit(WALKER, "schemas"))

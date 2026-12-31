@@ -12,7 +12,7 @@ KNEE = "node_types|Knee"
 def test_the_walkers_hash_is_this_one():
     """Pinned: a change here changes every file's identity."""
     assert HASH == "sha256:b9a86d2456b50a3e8d79b472460afce4f7b76bbb120eb34cbf74fa75df4d160e"
-    assert WALKER["graphs"]["walker"]["space"]["hash"] == HASH
+    assert WALKER["robots"]["walker"]["space"]["hash"] == HASH
 
 
 def turned(v):
@@ -48,7 +48,7 @@ def test_what_counts(space):
 
 def test_robot_data_and_schemas_beside_the_space_are_not_in_it():
     base = cdrf.read(WALKER).space_hash
-    for data in (edit(WALKER, "graphs|walker|nodes|l0|features|length", 0.06), edit(edit(WALKER, "schemas"), "graphs|walker|components"),
+    for data in (edit(WALKER, "robots|walker|nodes|l0|features|length", 0.06), edit(edit(WALKER, "schemas"), "robots|walker|components"),
                  edit(WALKER, "meta|license", "MIT")):
         assert cdrf.read(data).space_hash == base == HASH
 

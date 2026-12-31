@@ -36,8 +36,8 @@ def _outer(data) -> None:
         raise ValidationError(bad)
     if data.get("cdrf") != VERSION:
         raise ValidationError([Problem("/cdrf", f"expected CDRF {VERSION}, got {data.get('cdrf')!r}")])
-    problems = [Problem("", f"unknown entry '{k}'") for k in data if k not in ("cdrf", "meta", "schemas", "space", "graphs")]
-    for k in ("meta", "schemas", "space", "graphs"):
+    problems = [Problem("", f"unknown entry '{k}'") for k in data if k not in ("cdrf", "meta", "schemas", "space", "robots")]
+    for k in ("meta", "schemas", "space", "robots"):
         if k in data and not isinstance(data[k], dict):
             problems.append(Problem(pointer(k), "expected an object"))
         elif k == "meta":
@@ -46,7 +46,7 @@ def _outer(data) -> None:
         for k in ("schemas", "files"):
             if not isinstance(data.get("space", {}).get(k, {}), dict):
                 problems.append(Problem(pointer("space", k), "expected an object"))
-    if "space" not in data and not data.get("graphs"):
+    if "space" not in data and not data.get("robots"):
         problems.append(Problem("", "holds neither a space nor a robot"))
     if problems:
         raise ValidationError(problems)
@@ -102,25 +102,25 @@ def read(source: Union[str, Path, dict], schemas: Optional[Iterable[str]] = None
     data, base = _json(source, base)
     _outer(data)
     if "space" not in data:
-        space, base = _space_elsewhere(data["graphs"], base)
+        space, base = _space_elsewhere(data["robots"], base)
         data = {**data, "space": space}
     reading = _reading(data["space"], data.get("schemas", {}), base, schemas, tuple(extra))
     return Model(data, reading)
 
 
-def _space_elsewhere(graphs: dict, base: Optional[Path]) -> tuple[dict, Path]:
+def _space_elsewhere(robots: dict, base: Optional[Path]) -> tuple[dict, Path]:
     """The space that the robots of a file without one name by path, and its folder."""
-    paths = [table(table(g).get("space")).get("path") for g in graphs.values()]
+    paths = [table(table(g).get("space")).get("path") for g in robots.values()]
     path = paths[0]
     if not isinstance(path, str) or any(p != path for p in paths):
-        raise ValidationError([Problem("/graphs", "the file has no space, so every robot must name the same one by 'path'")])
+        raise ValidationError([Problem("/robots", "the file has no space, so every robot must name the same one by 'path'")])
     try:
         data, found = _json((base or Path.cwd()) / path, None)
     except OSError as e:
-        raise ValidationError([Problem("/graphs", f"the space at {path} cannot be read: {e.strerror}")]) from e
+        raise ValidationError([Problem("/robots", f"the space at {path} cannot be read: {e.strerror}")]) from e
     _outer(data)
     if "space" not in data:
-        raise ValidationError([Problem("/graphs", f"{path} holds no space")])
+        raise ValidationError([Problem("/robots", f"{path} holds no space")])
     return data["space"], found
 
 

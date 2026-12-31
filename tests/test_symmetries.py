@@ -201,9 +201,9 @@ def test_a_turn_may_follow_a_feature_and_is_checked_in_each_robot():
     """A rod whose half turn is about a fixed point is the same after it at one length only."""
     data = edit(PARTS, f"{T}|Rod|symmetries|turns|0|through", [0, 0, 0.05])
     rod = lambda length: {"nodes": {"r": {"type": "Rod", "features": {"length": length}}}}
-    assert problems(edit(data, "graphs", {"r": rod(0.1)})) == ""
-    assert "/graphs/r/nodes/r: a turn of order 2 takes port 'near' to" in problems(edit(data, "graphs", {"r": rod(0.2)}))
-    assert problems(edit(PARTS, "graphs", {"r": rod(0.2)})) == "", "with the point at half the length"
+    assert problems(edit(data, "robots", {"r": rod(0.1)})) == ""
+    assert "/robots/r/nodes/r: a turn of order 2 takes port 'near' to" in problems(edit(data, "robots", {"r": rod(0.2)}))
+    assert problems(edit(PARTS, "robots", {"r": rod(0.2)})) == "", "with the point at half the length"
 
 
 def test_symmetries_count_in_the_hash_and_their_defaults_do_not():

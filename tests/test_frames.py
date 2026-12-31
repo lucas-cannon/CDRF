@@ -14,7 +14,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 REFERENCE = json.loads((FIXTURES / "reference" / "walker_layout.json").read_text())["robots"]
 GOLDEN = json.loads((FIXTURES / "prototype_golden.json").read_text())
 TOLERANCE = 1e-12  # metres, and entries of a rotation matrix
-N, T, G = "graphs|walker|nodes", "space|node_types", "graphs|walker"
+N, T, G = "robots|walker|nodes", "space|node_types", "robots|walker"
 
 
 def walker(data=EXAMPLE, **options):
@@ -27,7 +27,7 @@ def same(tf, other, tol=TOLERANCE):
 
 def first(data, node):
     """A copy whose robot lists `node` first."""
-    nodes = data["graphs"]["walker"]["nodes"]
+    nodes = data["robots"]["walker"]["nodes"]
     return edit(data, N, {node: nodes[node], **{k: v for k, v in nodes.items() if k != node}})
 
 
@@ -65,7 +65,7 @@ def from4(path):
         "edge_types": {i: {"graph": {"ends": {s: end(e, s) for s in ("parent", "child")}},
                            **({"frames": {"ends": {"child": e["mate"]}}} if "mate" in e else {})}
                        for i, e in space["edge_types"].items()}},
-        "graphs": {name: {
+        "robots": {name: {
             "parameters": graph.get("parameters", {}),
             "nodes": {i: {"type": n["type"], "features": {**n.get("features", {}), **shared.get(n["type"], {})}}
                       for i, n in graph["nodes"].items()},
@@ -179,7 +179,7 @@ def test_what_is_refused(data, message):
 
 def test_a_port_known_only_in_a_robot_has_a_pose_there():
     data = edit(EXAMPLE, f"{T}|Knee|frames|ports", {"in": {"xyz": ["${0 * len(graph.nodes())}", 0, 0]}})
-    assert "/graphs/walker/nodes/l0: port 'out' has no pose" in problems(data)
+    assert "/robots/walker/nodes/l0: port 'out' has no pose" in problems(data)
     data = edit(EXAMPLE, f"{T}|Knee|frames|ports|in", {"xyz": ["${0 * len(graph.nodes())}", 0, 0]})
     said = problems(edit(data, f"{T}|Unused", {"graph": {"ports": {"q": {}}}}))
     assert said == "/space/node_types/Unused: port 'q' has no pose in frames.ports", "a type that waits hides no other"
@@ -310,4 +310,4 @@ def test_a_rotation_goes_to_rpy_and_back_at_any_pitch():
 
 
 def test_the_example_names_its_own_hash():
-    assert EXAMPLE["graphs"] == pinned(EXAMPLE)["graphs"]
+    assert EXAMPLE["robots"] == pinned(EXAMPLE)["robots"]

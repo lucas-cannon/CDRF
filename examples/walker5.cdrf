@@ -132,7 +132,7 @@
       {"expr": "len(drives.all()) <= 8", "description": "at most eight motors"}
     ]
   },
-  "graphs": {
+  "robots": {
     "walker": {
       "space": {"name": "examples/walker", "hash": "sha256:53c3dfc51724c3178fb00320d5315bf1d8c8d35f465bcddd6eff9433d53eae2d"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},

@@ -36,7 +36,7 @@ def _hash(args) -> int:
     h = space_hash(raw["space"], base=args.file.resolve().parent)
     print(h)
     bad = 0
-    for name, g in (raw.get("graphs") or {}).items():
+    for name, g in (raw.get("robots") or {}).items():
         named = (g.get("space") or {}).get("hash")
         print(f"robot {name}: " + ("matches" if named == h else f"names {named}, which does not match"))
         bad |= named != h

@@ -24,7 +24,7 @@ SCALARS = ("real", "integer", "bool", "string", "file")
 WHOLE = ("robot", "space")  # the two targets the core has itself; every other target is a section a schema declares
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # What the core itself owns on a file, space, robot or element, and in an expression: no schema may take these names.
-RESERVED = {"cdrf", "meta", "schemas", "space", "graphs", "name", "description", "files", "parameters", "constraints",
+RESERVED = {"cdrf", "meta", "schemas", "space", "robots", "name", "description", "files", "parameters", "constraints",
             "type", "features", "robot", "pi"}
 _KEYS = {"schema", "version", "description", "builds_on", "starlark", "kinds", "value_types", "on", "rules", "functions",
          "changes"}

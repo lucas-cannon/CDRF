@@ -61,7 +61,7 @@
       {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"}
     ]
   },
-  "graphs": {
+  "robots": {
     "walker": {
       "space": {"name": "examples/walker", "hash": "sha256:b9a86d2456b50a3e8d79b472460afce4f7b76bbb120eb34cbf74fa75df4d160e"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},

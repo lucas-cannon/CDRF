@@ -666,7 +666,7 @@ class Model:
         except RecursionError:
             raise ValidationError([Problem("/space", "values depend on each other in too long a chain")]) from None
         found = []
-        for name, r in raw.get("graphs", {}).items():
+        for name, r in raw.get("robots", {}).items():
             try:
                 self.robots[name] = self.robot(r, name)
             except ValidationError as e:
@@ -969,11 +969,11 @@ class Model:
                                         + (f" ({c['expr']})" if "description" in c else "")))
 
     def robot(self, raw: dict, name: str = "robot") -> Whole:
-        """One robot of this space, checked; `raw` as in the file's `graphs`. Raises `ValidationError`.
+        """One robot of this space, checked; `raw` as in the file's `robots`. Raises `ValidationError`.
 
         Use it to try many robots in one space: the space is read and checked once.
         """
-        at, problems = pointer("graphs", name), []
+        at, problems = pointer("robots", name), []
         r = Whole(self, "robot", name, raw, at)
         r.robot = r
         self._live[r.key] = r

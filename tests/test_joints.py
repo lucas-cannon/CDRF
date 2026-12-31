@@ -16,7 +16,7 @@ from newform import EXAMPLE, ROOT, edit, pinned, problems, read, schema, using
 
 REFERENCE = json.loads((ROOT / "tests" / "fixtures" / "reference" / "joints.json").read_text())
 TOLERANCE = 1e-12  # metres, radians, and entries of a rotation matrix
-G, N, E, T = "graphs|walker", "graphs|walker|nodes", "graphs|walker|edges", "space|edge_types"
+G, N, E, T = "robots|walker", "robots|walker|nodes", "robots|walker|edges", "space|edge_types"
 KNEES = f"{T}|knee_knee"
 
 
@@ -89,7 +89,7 @@ def arm(offsets, moves="lower", **more):
             "frames": {"ends": ends},
             "joints": {"joints": {j: {"type": "revolute", "axis": axis} for j, axis in zip("ba", a["axes"])}, "order": ["b", "a"],
                        "moves": moves, "zero_offset": dict(zip("ba", offsets)), **more}}}},
-        "graphs": {"walker": {
+        "robots": {"walker": {
             "nodes": {"t": {"type": "Torso", "frames": {"anchor": {}}}, "a": {"type": "Arm"}},
             "edges": {"e": {"type": "shoulder", "graph": {"ends": {
                 "upper": {"node": "t" if moves == "lower" else "a", "port": "p"},
@@ -124,7 +124,7 @@ def test_a_zero_offset_turns_the_robot_at_rest_as_in_format_4(moves):
 
 def test_which_end_a_joint_moves_does_not_depend_on_the_root():
     data = arm((0.3, -0.2))
-    nodes = data["graphs"]["walker"]["nodes"]
+    nodes = data["robots"]["walker"]["nodes"]
     other = edit(data, N, {"a": {"type": "Arm", "frames": {"anchor": {}}}, "t": {"type": "Torso"}})
     q = {("edges", "e", "b"): 0.4, ("edges", "e", "a"): -0.9}
     here, there = cdrf.poses(walker(data), q), cdrf.poses(walker(other), q)
@@ -181,7 +181,7 @@ def test_joints_to_the_world_are_in_the_anchors_frame():
 def test_a_robot_can_not_set_joints_its_type_has_not():
     rigid = edit(EXAMPLE, KNEES, {"graph": EXAMPLE["space"]["edge_types"]["knee_knee"]["graph"]})
     assert problems(rigid) == ""
-    assert problems(edit(rigid, f"{E}|e1|joints", {"initial": {}})) == "/graphs/walker/edges/e1/joints: its type 'knee_knee' has no joints data"
+    assert problems(edit(rigid, f"{E}|e1|joints", {"initial": {}})) == "/robots/walker/edges/e1/joints: its type 'knee_knee' has no joints data"
 
 
 def test_an_axis_nearly_of_length_1_still_gives_a_rotation():
@@ -209,9 +209,9 @@ TWO = {**HINGE, "twist": {"type": "revolute", "axis": [1, 0, 0]}}
     (f"{E}|e1|joints", {"zero_offset": {"hinge": 0.1}}, "is fixed by the type 'knee_knee'"),
     (f"{KNEES}|joint_limits|stops", {"hinge": [1, -1]}, "1.0 is more than -1.0"),
     (f"{KNEES}|joint_limits|effort", {"hinge": -1}, "is outside 0"),
-    (f"{E}|e1|joint_limits", {"range": {"hinge": [2, 3]}}, "/graphs/walker/edges/e1: joint 'hinge' has no value it may take: its range and its stops do not meet"),
+    (f"{E}|e1|joint_limits", {"range": {"hinge": [2, 3]}}, "/robots/walker/edges/e1: joint 'hinge' has no value it may take: its range and its stops do not meet"),
     (f"{E}|e1|joint_limits", {"stops": {"hinge": [0, 1]}}, "is fixed by the type"),
-    (f"{E}|e1|joints", {"initial": {"hinge": 1.6}}, "/graphs/walker/edges/e1: joint 'hinge' starts at 1.6, outside its limits -1.5 to 1.5"),
+    (f"{E}|e1|joints", {"initial": {"hinge": 1.6}}, "/robots/walker/edges/e1: joint 'hinge' starts at 1.6, outside its limits -1.5 to 1.5"),
     (f"{KNEES}|joints|initial", {"hinge": 99}, "starts at 99"),
     (f"{E}|e0|joint_limits", {"range": {"hinge": [-1, 0]}}, "starts at 0.5, outside its limits -1"),
     ("space|node_types|Torso|joints|order", ["x", "z"], "joints.order must list every joint once (pitch, x, z), and it has x, z"),
@@ -254,7 +254,7 @@ def test_a_robots_tighter_limits():
     assert e.field("joint_limits.range") == {"hinge": [-0.5, 2.0]} and e.field("joint_limits.stops") == {"hinge": [-1.5, 1.5]}
     window = edit(limited(range={"hinge": [-1, 1]}), f"{E}|e1|joint_limits", {"range": {"hinge": [-0.123456789, 0.1]}})
     assert limits_of(window) == [-0.123456789, 0.1] and limits_of(limited(range={"hinge": [-1, 1]})) == [-1, 1]
-    assert pinned(tight)["graphs"]["walker"]["space"] == pinned(edit(tight, f"{E}|e1|joint_limits"))["graphs"]["walker"]["space"], (
+    assert pinned(tight)["robots"]["walker"]["space"] == pinned(edit(tight, f"{E}|e1|joint_limits"))["robots"]["walker"]["space"], (
         "a robot's own limits are not in the space hash")
     torso = edit(EXAMPLE, f"{N}|torso|joint_limits", {"range": {"x": [-1, 1]}})
     assert walker(torso).element("nodes", "torso").field("joint_limits.limits") == {"x": [-1, 1]}, "it is replaced whole"
@@ -308,7 +308,7 @@ def test_each_schema_needs_only_what_it_builds_on(name):
         for t in data["space"][section].values():
             for s in set(t) - keep - {"features"}:
                 del t[s]
-    for part in [*data["graphs"]["walker"]["nodes"].values(), *data["graphs"]["walker"]["edges"].values()]:
+    for part in [*data["robots"]["walker"]["nodes"].values(), *data["robots"]["walker"]["edges"].values()]:
         for s in set(part) - keep - {"type", "features"}:
             del part[s]
     assert problems(data) == ""

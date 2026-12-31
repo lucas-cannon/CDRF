@@ -7,7 +7,7 @@ import pytest
 import cdrf
 from newform import BOARDS, NO_GRAPH, WALKER, edit, pinned, problems, read, schema, using
 
-K, N = "space|node_types|Knee", "graphs|walker|nodes"
+K, N = "space|node_types|Knee", "robots|walker|nodes"
 
 
 def on_knees(name="s", star=None, code=None, builds_on=None, **definition):
@@ -72,7 +72,7 @@ def test_two_schemas_may_change_different_parts_of_one_value():
 
 def test_a_pointer_may_be_declared_after_what_is_beside_it():
     s = on_knees(value_types={"At": {"class": {"port": "item<graph.port@node>", "node": "ref<graph.nodes>"}}}, on={"robot": {"at": "At"}})
-    data = edit(using(WALKER, s), "graphs|walker|s", {"at": {"port": "in", "node": "l0"}})
+    data = edit(using(WALKER, s), "robots|walker|s", {"at": {"port": "in", "node": "l0"}})
     assert list(read(data, (s,)).robots["walker"].field("s.at")) == ["port", "node"]
 
 
@@ -87,13 +87,13 @@ def test_one_hash_one_meaning_for_numbers(a, b, expr):
 def test_one_hash_one_meaning_for_the_order_of_types():
     data = edit(WALKER, "space|constraints", [{"on": {"edge": ["knee_foot"]}, "expr": "graph.ends['foot']['node'][0] == 'Foot/Ball'"}])
     turned = edit(data, "space|node_types", dict(reversed(data["space"]["node_types"].items())))
-    assert pinned(data)["graphs"] == pinned(turned)["graphs"]
+    assert pinned(data)["robots"] == pinned(turned)["robots"]
     assert problems(data) == problems(turned) == ""
 
 
 @pytest.mark.parametrize("data", [
-    edit(edit(NO_GRAPH, "space|board_types|Mcu|features|label", {"type": "string", "default": "a"}), "graphs|r|boards|m0|features", {"label": "${volts}"}),
-    edit(edit(NO_GRAPH, "space|parameters", {"p": {"type": "string", "default": "a"}}), "graphs|r|parameters", {"p": "${1 + 1}"}),
+    edit(edit(NO_GRAPH, "space|board_types|Mcu|features|label", {"type": "string", "default": "a"}), "robots|r|boards|m0|features", {"label": "${volts}"}),
+    edit(edit(NO_GRAPH, "space|parameters", {"p": {"type": "string", "default": "a"}}), "robots|r|parameters", {"p": "${1 + 1}"}),
     edit(NO_GRAPH, "space|parameters", {"p": {"type": "string", "default": "${1 + 1}"}}),
 ])
 def test_features_and_parameters_are_plain_values(data):
@@ -187,7 +187,7 @@ def test_a_file_that_is_not_utf8(tmp_path):
 
 def test_a_file_of_robots_with_a_broken_space_reference():
     for space in ("x", {"path": ["a"]}, None):
-        assert "must name the same one by 'path'" in cdrf.check({"cdrf": "5.0", "graphs": {"r": {"space": space}}})[0]
+        assert "must name the same one by 'path'" in cdrf.check({"cdrf": "5.0", "robots": {"r": {"space": space}}})[0]
 
 
 def test_a_very_long_chain_of_values_is_a_problem():

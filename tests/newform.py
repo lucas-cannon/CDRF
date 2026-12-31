@@ -40,7 +40,7 @@ def pinned(data, extra=(), base=None):
     """A copy of `data` whose robots name the space's present hash."""
     data = copy.deepcopy(data)
     ref = {"name": data["space"]["name"], "hash": cdrf.space_hash(data["space"], extra, base)}
-    for g in data.get("graphs", {}).values():
+    for g in data.get("robots", {}).values():
         g["space"] = ref
     return data
 
@@ -73,5 +73,5 @@ NO_GRAPH = using({"cdrf": "5.0", "space": {
     "name": "t/boards",
     "board_types": {"Mcu": {"features": {"volts": {"type": "real", "default": 5, "min": 3, "max": 12}},
                             "electronics": {"power": "${volts * 2}"}}}},
-    "graphs": {"r": {"boards": {"m0": {"type": "Mcu"},
+    "robots": {"r": {"boards": {"m0": {"type": "Mcu"},
                                 "m1": {"type": "Mcu", "features": {"volts": 12}, "electronics": {"fed_by": "m0"}}}}}}, BOARDS)

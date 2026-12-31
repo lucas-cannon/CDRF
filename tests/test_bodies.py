@@ -17,7 +17,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 REFERENCE = json.loads((FIXTURES / "reference" / "bodies.json").read_text())["robots"]
 RELATIVE = 1e-12  # of the largest entry: the masses, inertias, sizes and poses of format 4.0
 BODIES = ("shapes", "visual", "collision", "mass", "materials", "contact", "rigid_body")
-G, N, T = "graphs|walker", "graphs|walker|nodes", "space|node_types"
+G, N, T = "robots|walker", "robots|walker|nodes", "space|node_types"
 KNEE, FLAT, PLASTIC = f"{T}|Knee", f"{T}|Foot/Flat", "space|material_types|plastic"
 
 
@@ -112,7 +112,7 @@ def test_the_prototypes_bodies_are_the_same(name, file):
         palm = data["space"]["node_types"]["Palm"]  # 4.0's uniform-density scaling, written out
         palm["mass"] = {"total": "${0.05 * pow(s, 3)}", "com": ["${0.02 * s}", 0, 0],
                         "inertia": {k: "${%s * pow(s, 5)}" % v for k, v in palm["mass"]["inertia"].items()}}
-        data["graphs"]["robot"]["nodes"]["x"] = {"type": "Block"}
+        data["robots"]["robot"]["nodes"]["x"] = {"type": "Block"}
     (robot,) = read(data, base=path.parent).robots.values()
     assert all(same_body(n, REFERENCE[name][n.id]) for n in robot.elements("nodes"))
 
@@ -153,7 +153,7 @@ def test_each_is_usable_with_no_more_than_it_builds_on(schemas, blocks):
     if "materials" in schemas:
         space["material_types"] = {"steel": {"materials": {"density": 7800}}}
     robot = {"nodes": {"a": {"type": "A"}, "b": {"type": "A"}}}
-    r = read({"cdrf": "5.0", "space": space, "graphs": {"r": robot}}).robots["r"]
+    r = read({"cdrf": "5.0", "space": space, "robots": {"r": robot}}).robots["r"]
     if "collision" in schemas:
         assert cdrf.collision_pairs(r) == [("a", "b")]
     if "mass" in schemas:
@@ -271,7 +271,7 @@ def test_a_part_that_is_not_said_to_be_rigid_needs_no_mass():
 ])
 def test_a_mass_that_depends_on_the_robot_waits_for_one(path, value, mass):
     data = edit(edit(EXAMPLE, path, value), f"{G}|parameters|scale", 0.5)
-    assert problems({k: v for k, v in data.items() if k != "graphs"}) == ""
+    assert problems({k: v for k, v in data.items() if k != "robots"}) == ""
     assert close(inertial(data)["mass"], mass)
 
 
@@ -283,7 +283,7 @@ def test_a_material_has_the_robots_parameters():
     wrong = edit(edit(EXAMPLE, f"{PLASTIC}|materials|density", "${1500 - 1000 * scale}"), f"{G}|parameters|scale", 2.0)
     assert "/space/material_types/plastic/materials/density: -500 is outside 0" in problems(wrong)
     held = edit(data, "space|constraints", [{"on": {"material": ["plastic"]}, "expr": "materials.density < 800"}])
-    assert "/graphs/walker: plastic breaks the constraint" in problems(held) and problems(edit(held, f"{G}|parameters|scale", 0.5)) == ""
+    assert "/robots/walker: plastic breaks the constraint" in problems(held) and problems(edit(held, f"{G}|parameters|scale", 0.5)) == ""
 
 
 # --- meshes ------------------------------------------------------------------------------------------------------------
@@ -409,7 +409,7 @@ def pairs(data):
     return {frozenset(p) for p in cdrf.collision_pairs(read(data).robots["walker"])}
 
 
-ALL = {frozenset((a, b)) for i, a in enumerate(EXAMPLE["graphs"]["walker"]["nodes"]) for b in list(EXAMPLE["graphs"]["walker"]["nodes"])[:i]}
+ALL = {frozenset((a, b)) for i, a in enumerate(EXAMPLE["robots"]["walker"]["nodes"]) for b in list(EXAMPLE["robots"]["walker"]["nodes"])[:i]}
 JOINED = {frozenset(e) for e in (("torso", "l0"), ("l0", "l1"), ("l1", "f0"), ("torso", "r0"), ("r0", "f1"))}
 
 
