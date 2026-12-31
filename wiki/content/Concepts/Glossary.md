@@ -63,6 +63,8 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Stage** | converter | a tiny-mass link a converter puts between two joints in series. See [[Output names]] |
 | **Stops** | space | where a joint's parts hit something; a zero offset doesn't move them. See [[Reference/24 Joint limits\|§27 Joint limits]] |
 | **Surface** | space | how a material or a shape touches others: friction, bounce, softness. See [[Reference/21 Contact\|§24 Contact]] |
+| **Symmetry** | space | a turn that leaves a part the same, so that two ways of attaching it make one robot. See [[Reference/30 Symmetries\|§33 Symmetries]] |
+| **Symmetry group** | space | every motion that a part's symmetries make together. See [[Reference/30 Symmetries\|§33 Symmetries]] |
 | **Tag** *(4.0)* | space | an author-defined classification on a type, inherited by its graph elements and selected with `#tag`. See [[Patterns]] |
 | **Tendon** | space | a hyperedge type that moves joints through a length: a cord's (spatial), or a weighted sum of joint positions (fixed). See [[Tendons]] |
 | **Zero offset** | space | how far a joint has moved from the pose its ends are written in when it reads 0. See [[Reference/23 Joints\|§26 Joints]] |
