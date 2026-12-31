@@ -4,7 +4,7 @@ tags: [leaf]
 ---
 <!-- wiki -->
 ## Summary
-The words the spec uses, and what a `.cdrf` file is: its top-level keys, units, frames and identifiers.
+The words the spec uses, and what a `.cdrf` file is: its top-level keys, units and identifiers.
 Plain-words versions: [[Glossary]], [[Frames and units]].
 <!-- /wiki -->
 ## 1. Terms
@@ -28,6 +28,10 @@ Plain-words versions: [[Glossary]], [[Frames and units]].
 | **Role** / **member** | a named place in a hyperedge type / the node or edge that fills it in a hyperedge (§10) |
 | **Feature** | a named knob on a type, which each instance may set (§3.3) |
 | **Parameter** | a named knob of the whole space, which each robot may set (§5) |
+| **Anchor** | where a node is held to the world (§18) |
+| **Join frame** | an edge's own frame, in which the ports at its two ends sit (§18) |
+| **Root** | a node that one piece of a robot is laid out from (§18) |
+| **At rest** | with every joint at zero (§18) |
 | **Component** | a named group of parts on a robot (§17) |
 | **Converter** | a program that writes a robot as a simulator file |
 
@@ -81,15 +85,7 @@ An **instance** has:
 
 ### 2.2 Frames
 
-A frame is an object. No schema uses one yet; the `frames` schema will.
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `xyz` | 3 numbers, m | `[0, 0, 0]` | origin |
-| `rpy` | 3 numbers, rad | identity | fixed-axis X then Y then Z (URDF): `R = Rz(yaw)·Ry(pitch)·Rx(roll)` |
-| `quat` | `[x, y, z, w]`, unit norm within 1e-6 | identity | rotation; instead of `rpy` |
-
-A frame given *in* frame F maps coordinates in the new frame to coordinates in F.
+The core has no geometry. Positions, rotations and frames are the `frames` schema's (§18).
 
 ### 2.3 Identifiers
 
@@ -107,5 +103,6 @@ Each is unique in its own map. An end's name **must** also have a feature's form
 - [[Reference/index|Reference]]: parent
 - [[Glossary]]: the same terms, in plain words
 - [[Frames and units]]: what frames mean, with examples
+- [[Reference/15 Frames|§18 Frames]]: the schema for them
 - [[Reference/11 Schemas|§14 Schemas]]: what a schema is
 <!-- /wiki -->

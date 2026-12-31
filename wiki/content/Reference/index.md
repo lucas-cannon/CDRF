@@ -27,14 +27,14 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16, §17 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them |
+| §1–5, §9.2, §10, §12, §14, §16–18 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4) |
 
 Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 <!-- wiki -->
 
 ## Contains
-- [[Reference/01 Terms and files|§1–2 Terms and files]]: terms, top-level keys, robots, units, frames, identifiers
+- [[Reference/01 Terms and files|§1–2 Terms and files]]: terms, top-level keys, robots, units, identifiers
 - [[Reference/02 Values|§3 Values]]: expressions, scope, features, patterns; fixed, free and settable fields
 - [[Reference/03 Space and parameters|§4–5 Space and parameters]]: the space object, types, the files table, parameters
 - [[Reference/04 Node types|§6 Node types]]: ports, sites, bodies, drives, anchors
@@ -48,6 +48,7 @@ Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cd
 - [[Reference/12 Importers|§15 Importers]]: MJCF and URDF robots in
 - [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
 - [[Reference/14 Components|§17 Components]]: named groups of parts
+- [[Reference/15 Frames|§18 Frames]]: the `frames` schema: poses, anchors, roots and the layout at rest
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent

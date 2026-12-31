@@ -36,7 +36,7 @@ On a node type:
 "Knee": {"graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}}
 ```
 
-1. A port has a name and nothing about where it is.
+1. A port has a name and nothing about where it is: that is in `frames.ports` (§18).
 2. A port's `type` has no rule attached: ports of different types join wherever an edge type says so.
 
 ### 10.2 Ends
@@ -111,4 +111,5 @@ All of them need a robot. Hyperedges join nothing.
 - [[Concepts/Graph/index|Graph]] · [[Nodes]] · [[Edges]] · [[Hyperedges]] · [[Ports]]: in plain words
 - [[Reference/11 Schemas|§14 Schemas]]: what a schema is
 - [[Reference/14 Components|§17 Components]]: names for groups of these nodes
+- [[Reference/15 Frames|§18 Frames]]: where they are
 <!-- /wiki -->
