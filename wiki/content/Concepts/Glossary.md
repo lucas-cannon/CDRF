@@ -18,8 +18,8 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Converter** | tool | a program that writes a graph as one simulator's robot file. See [[Pipeline/Converters/index\|Converters]] |
 | **Coupling** | space | a hyperedge type that makes one joint (the follower) follow another (the leader) at a fixed ratio. See [[Couplings]] |
 | **Direction** | both | three numbers of length 1, such as an axis. See [[Reference/15 Frames\|§18 Frames]] |
-| **Drive** | space | an actuator on a node type. See [[Drives]] |
-| **Driver** | space | which drive turns a joint: the parent's, the child's, or none. See [[Joints]] |
+| **Drive** | space | what drives a joint, such as a motor; it points at its joint. See [[Reference/27 Drives\|§30 Drives]], and [[Drives]] for format 4.0 |
+| **Driver** *(4.0)* | space | which drive turns a joint: the parent's, the child's, or none. See [[Joints]] |
 | **Edge** | graph | one join between two ports, on two nodes. See [[Edges]] |
 | **Edge type** | space | a permitted join between two kinds of part. See [[Concepts/Space/Edge types/index\|Edge types]] |
 | **End** | both | one of the two sides of an edge. The two have names, and neither is the parent. See [[Reference/08 Graph\|§10 Graph]] |
@@ -31,6 +31,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Hyperedge** | graph | one relation over several nodes or edges, such as a coupling or tendon. See [[Hyperedges]] |
 | **Hyperedge type** | space | a kind of relation over several nodes or edges. See [[Concepts/Space/Hyperedge types/index\|Hyperedge types]] |
 | **Importer** | converter | reads an existing robot file once into a starting `.cdrf`. See [[Importers]] |
+| **Joint** | space | one way two joined parts, or a part and the world, can move against each other: a turn or a slide. See [[Reference/23 Joints\|§26 Joints]], and [[Joints]] for format 4.0 |
 | **Join frame** | space | an edge's own frame, in which the ports at its two ends sit. See [[Reference/15 Frames\|§18 Frames]] |
 | **Layout** | graph | where every node of a robot is in the world, at rest. See [[Reference/15 Frames\|§18 Frames]] |
 | **Material** | space | density, friction and contact properties. See [[Materials]] |
@@ -43,9 +44,11 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Point** | both | a position: three numbers, in metres. See [[Reference/15 Frames\|§18 Frames]] |
 | **Port** | space | a named place on a node type where an edge attaches. See [[Ports]] |
 | **Pose** | both | a frame given in another: an origin and a rotation. See [[Reference/15 Frames\|§18 Frames]] |
+| **Range** | both | the values a joint may take, as it reads; a robot may set its own. See [[Reference/24 Joint limits\|§27 Joint limits]] |
 | **Relation** | both | what a hyperedge is: something that holds between several nodes or edges, each with a role. See [[Hyperedges]] |
 | **Role** | space | a named place in a hyperedge type, which one member fills in each hyperedge. See [[Reference/08 Graph\|§10 Graph]] |
 | **Schema** | both | a definition of one sort of data: its fields, their types, and the rules they keep. See [[Reference/11 Schemas\|§14 Schemas]] |
+| **Sensor** | space | what a part senses, and where on it. See [[Reference/28 Sensors\|§31 Sensors]], and [[Sensors]] for format 4.0 |
 | **Set** | tool | the schemas one reading of a file uses. See [[Reference/11 Schemas\|§14 Schemas]] |
 | **Sidecar** | converter | a JSON file next to a converter's output, reporting what the target couldn't hold. See [[Sidecar]] |
 | **Site** | space | a frame on a node type for sensors, tendons and thrust. See [[Sites]] |
@@ -53,9 +56,12 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Settings** | space | simulator settings for the whole space: a default material, MuJoCo's integrator and joint limits. See [[Settings]] |
 | **Space** | space | the catalogue of parts and the rules for joining them. See [[Concepts/Space/index\|Space]] |
 | **Space hash** | space | the space's identity: a SHA-256 of its canonical form. See [[Space hash]] |
+| **Spring** | space | pulls a joint towards a value. See [[Reference/26 Springs\|§29 Springs]] |
 | **Stage** | converter | a tiny-mass link a converter puts between two joints in series. See [[Output names]] |
+| **Stops** | space | where a joint's parts hit something; a zero offset doesn't move them. See [[Reference/24 Joint limits\|§27 Joint limits]] |
 | **Tag** *(4.0)* | space | an author-defined classification on a type, inherited by its graph elements and selected with `#tag`. See [[Patterns]] |
 | **Tendon** | space | a hyperedge type that moves joints through a length: a cord's (spatial), or a weighted sum of joint positions (fixed). See [[Tendons]] |
+| **Zero offset** | space | how far a joint has moved from the pose its ends are written in when it reads 0. See [[Reference/23 Joints\|§26 Joints]] |
 | **Root** | graph | a node that one piece of a robot is laid out from: its first anchored node, else its first. See [[Reference/15 Frames\|§18 Frames]], and [[Root]] for format 4.0 |
 
 ## Relates To
