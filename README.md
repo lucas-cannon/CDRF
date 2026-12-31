@@ -5,8 +5,8 @@ robot may be built from and how they may join. A **robot** is drawn from a space
 join comes from **schemas**: short definitions, each holding one thing, that a file names and combines.
 
 > **This branch is being rebuilt.** CDRF 5.0 is a thin core with schemas. So far it has the core, and the `graph`,
-> `frames` and `components` schemas: enough to say which parts there are, how they join and where they sit. Bodies, joints
-> and the MJCF converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
+> `frames`, `components` and `symmetries` schemas: enough to say which parts there are, how they join, where they sit and
+> which turns leave them the same. Bodies, joints and the MJCF converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
 
 **[Read the wiki](https://willsumerfield.github.io/CDRF/)**, or go straight to a
 [complete example](https://willsumerfield.github.io/CDRF/complete-example).
