@@ -2,6 +2,9 @@
 title: Writing a space
 tags: [leaf]
 ---
+> **Format 4.0.** This page still describes format 4.0. Format 5.0 is being built around schemas, and its pages so far are in
+> [[Reference/index|Reference]].
+
 ## Summary
 A walk through writing a small space by hand, ending with a robot you can convert. We'll build a two-part arm: a
 fixed base and a link that swings on it.

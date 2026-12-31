@@ -6,7 +6,7 @@ tags: [node]
 How to do things with CDRF: check and convert files, use it from Python, and write a space of your own.
 
 ## Contains
-- [[Command line]]: `cdrf check`, `hash`, `convert`, `inspect`, `import`
+- [[Command line]]: `cdrf check`, `hash`, `files`, `inspect`
 - [[Python API]]: read, validate, resolve, convert
 - [[Writing a space]]: a space of your own, step by step
 

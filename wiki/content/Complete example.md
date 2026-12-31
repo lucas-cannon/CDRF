@@ -3,6 +3,9 @@ title: Complete example
 tags: [leaf]
 cssclasses: [wrap-code]
 ---
+> **Format 4.0.** This page still describes format 4.0. Format 5.0 is being built around schemas, and its pages so far are in
+> [[Reference/index|Reference]].
+
 ## Summary
 One whole CDRF file, `examples/walker.cdrf`: a small kit of walker parts, and one two-legged robot built from it. Start
 with the picture, then hover over the file to see what each section does. The table below it has the same notes.

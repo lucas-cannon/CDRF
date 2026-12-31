@@ -2,6 +2,9 @@
 title: CDRF Wiki
 tags: [node]
 ---
+> **Format 4.0.** Most of this wiki still describes format 4.0. Format 5.0 is being built around schemas, and its pages so far are in
+> [[Reference/index|Reference]].
+
 ## Summary
 **CDRF**, the Co-Design Robot Format, is a JSON format for describing robots that are being *designed*, not just
 simulated. Instead of one fixed robot, a CDRF file can describe a whole catalogue of parts and the rules for putting

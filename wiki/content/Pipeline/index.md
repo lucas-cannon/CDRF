@@ -2,6 +2,9 @@
 title: Pipeline
 tags: [node]
 ---
+> **Format 4.0.** The pages here still describe format 4.0. Format 5.0 is being built around schemas, and its pages so far are in
+> [[Reference/index|Reference]].
+
 ## Summary
 What happens to a CDRF file on its way to a simulator. It is read and checked, **resolved** to plain numbers, laid
 out as a tree, and written by a **converter** as a VSim, MJCF or URDF file plus a sidecar.

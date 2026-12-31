@@ -2,6 +2,9 @@
 title: Python API
 tags: [leaf]
 ---
+> **Format 4.0.** This page still describes format 4.0. Format 5.0 is being built around schemas, and its pages so far are in
+> [[Reference/index|Reference]].
+
 ## Summary
 Everything CDRF does is a call in the `cdrf` package: read a file, check it, hash its space, resolve it to numbers
 and convert it.
