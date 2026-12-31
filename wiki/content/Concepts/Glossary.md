@@ -28,7 +28,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Feature** | both | a named, typed knob on a type, which each node, edge or hyperedge may set. See [[Features]] |
 | **Field** | both | one named value a schema defines, on a type, an instance, a robot or the space. See [[Reference/11 Schemas\|§14 Schemas]] |
 | **Frame** | both | a place and an orientation, to give positions in: a node's, a join's or the world's. See [[Reference/15 Frames\|§18 Frames]] |
-| **Graph** | graph | one robot drawn from a space. See [[Concepts/Graph/index\|Graph]] |
+| **Graph** | graph | a robot's nodes, edges and hyperedges; in format 4.0, the word for a robot. See [[Reference/08 Graph\|§10 Graph]], and [[Concepts/Graph/index\|Graph]] for format 4.0 |
 | **Hyperedge** | graph | one relation over several nodes or edges, such as a coupling or tendon. See [[Hyperedges]] |
 | **Hyperedge type** | space | a kind of relation over several nodes or edges. See [[Concepts/Space/Hyperedge types/index\|Hyperedge types]] |
 | **Importer** | converter | reads an existing robot file once into a starting `.cdrf`. See [[Importers]] |
@@ -48,6 +48,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Range** | both | the values a joint may take, as it reads; a robot may set its own. See [[Reference/24 Joint limits\|§27 Joint limits]] |
 | **Relation** | both | what a hyperedge is: something that holds between several nodes or edges, each with a role. See [[Hyperedges]] |
 | **Rigid body** | space | a part that moves as one piece and has a mass, stated or worked out from its shapes. See [[Reference/22 Rigid body\|§25 Rigid body]] |
+| **Robot** | graph | one robot drawn from a space, held by name in a file's `robots`. See [[Reference/01 Terms and files\|§1–2 Terms and files]] |
 | **Role** | space | a named place in a hyperedge type, which one member fills in each hyperedge. See [[Reference/08 Graph\|§10 Graph]] |
 | **Schema** | both | a definition of one sort of data: its fields, their types, and the rules they keep. See [[Reference/11 Schemas\|§14 Schemas]] |
 | **Sensor** | space | what a part senses, and where on it. See [[Reference/28 Sensors\|§31 Sensors]], and [[Sensors]] for format 4.0 |

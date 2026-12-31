@@ -12,7 +12,7 @@ Plain-words versions: [[Glossary]], [[Frames and units]].
 | Term | Meaning |
 |---|---|
 | **Space** | the catalogue robots are drawn from: types, parameters, constraints, and the files they use |
-| **Robot** | one robot from a space, held by name in a file's `graphs` |
+| **Robot** | one robot from a space, held by name in a file's `robots` |
 | **Schema** | a definition of one sort of data: which fields it puts on which elements, and the rules they keep (§14) |
 | **Field** | one named value a schema defines |
 | **Set** | the schemas one reading of a file uses (§14.6) |
@@ -50,9 +50,9 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 | `meta` | `description`, `authors`, `license`, `url` | — | about the file; not part of the space hash |
 | `schemas` | name → schema entry (§14.6) | `{}` | the schemas only the robots use |
 | `space` | a space (§4) | — | the types robots are made of |
-| `graphs` | name → robot (§2.1) | `{}` | robots, each by a name unique in the file |
+| `robots` | name → robot (§2.1) | `{}` | robots, each by a name unique in the file |
 
-1. At least one of `space` and `graphs` **must** be present, and `graphs` alone **must not** be empty.
+1. At least one of `space` and `robots` **must** be present, and `robots` alone **must not** be empty.
 2. Every robot in a file is from the same space. In a file without a `space`, every robot **must** give the same
    `space.path`.
 3. An unknown key is refused everywhere, and so is a name given twice in one object.

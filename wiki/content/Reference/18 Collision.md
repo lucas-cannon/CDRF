@@ -35,7 +35,7 @@ A program that can't do what `convex` asks **must** say so.
 
 ```json
 "space": {"collision": {"exclude": [{"node_types": [["Palm"], ["re:Finger/.*"]]}]}, …},
-"graphs": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
+"robots": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
 ```
 
 1. `collides_with` lists groups of the space, `default` and `world`; it is required. `world` is everything outside the robot.
