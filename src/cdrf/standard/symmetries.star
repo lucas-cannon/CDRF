@@ -2,8 +2,8 @@
 
 load("cdrf", "atan2", "cos", "floor", "pi", "sin", "sqrt")
 
-NEAR = 1e-6     # metres: points closer than this are one point
-ALIGNED = 1e-5  # radians: directions and turns closer than this are the same
+NEAR = 1e-5     # metres: points closer than this are one point
+ALIGNED = 1e-4  # radians: directions and turns closer than this are the same
 MOST = 120      # places turns may take their axis of highest order to; a regular solid's take it to at most 30
 
 # --- vectors and lines ---
@@ -23,6 +23,9 @@ def _length(a):
 def _off(line, point):
     """How far a point is from a line."""
     return _length(_cross(_add(point, line["through"], -1), line["axis"]))
+
+def _near(a, b):
+    return _length(_add(a, b, -1)) <= NEAR
 
 def _parallel(a, b):
     return _length(_cross(a["axis"], b["axis"])) <= ALIGNED
@@ -56,12 +59,20 @@ def _lines(x):
             lines.append(new)
     return lines
 
-def _meet(a, b):
-    """The point where two lines that are not parallel cross, or None when they miss."""
-    apart, n = _add(b["through"], a["through"], -1), _cross(a["axis"], b["axis"])
-    if abs(_dot(apart, n)) / _length(n) > NEAR:
+def _centre(lines):
+    """The point nearest to all the lines (least squares), or None when they are parallel."""
+    rows, right = [[0, 0, 0] for _ in range(3)], [0, 0, 0]
+    for line in lines:  # each adds what is across it: 1 - a * a'
+        a = line["axis"]
+        across = _add(line["through"], a, -_dot(line["through"], a))
+        for i in range(3):
+            rows[i] = [rows[i][k] + (1 if i == k else 0) - a[i] * a[k] for k in range(3)]
+            right[i] += across[i]
+    x, y, z = _cross(rows[1], rows[2]), _cross(rows[2], rows[0]), _cross(rows[0], rows[1])
+    det = _dot(rows[0], x)
+    if det <= ALIGNED * ALIGNED:
         return None
-    return _add(a["through"], a["axis"], _dot(_cross(apart, b["axis"]), n) / _dot(n, n))
+    return [(right[0] * x[i] + right[1] * y[i] + right[2] * z[i]) / det for i in range(3)]
 
 # --- turns, as quaternions x, y, z, w ---
 
@@ -84,7 +95,7 @@ def _differ_about(line, a, b):
     return abs(steps - floor(steps + 0.5)) * one <= ALIGNED
 
 def _closes(lines):
-    """Whether turns about several lines through one point make a finite number of motions.
+    """Whether turns about several lines through one point come back to the start.
 
     It counts them a line's worth at a time, all the turns about the line of highest order counting as one. So a
     part with a high order that may also be turned over is no slower than any other.
@@ -110,7 +121,7 @@ def turns_fit_together(x):
     lines = _lines(x)
     if len(lines) < 2:
         return []
-    centre = None if _parallel(lines[0], lines[1]) else _meet(lines[0], lines[1])
+    centre = _centre(lines)
     if centre == None or any([_off(line, centre) > NEAR for line in lines]):
         return ["the axes of a part's symmetries must all cross in one point, and these do not"]
     round = [line for line in lines if line["order"] == 0]
@@ -120,7 +131,7 @@ def turns_fit_together(x):
         fits = [line == round[0] or line["order"] == 2 and abs(_dot(line["axis"], round[0]["axis"])) <= ALIGNED for line in lines]
         return [] if all(fits) else ["with one round axis, any other must be at a right angle to it and of order 2; " +
                                      "a ball has two round axes"]
-    return [] if _closes(lines) else ["the turns do not fit together: one after another, they never come back to the start"]
+    return [] if _closes(lines) else ["the turns do not fit together: one after another, they take the part to more than %d places" % MOST]
 
 def _image(line, point):
     """Where a turn takes a point."""
@@ -138,11 +149,13 @@ def ports_land_on_ports(x):
                 if _off(line, at) > NEAR:
                     problems.append("port '%s' is not on the round axis, so a turn takes it to where there is no port" % name)
                 continue
-            to = _image(line, at)
-            there = [other for other in ports if _length(_add(to, other[2], -1)) <= NEAR]
+            same = [other[2] for other in ports if other[1] == type]
+            to, says = _image(line, at), "a turn of order %d takes port '%s' " % (line["order"], name)
+            there = [other[0] for other in ports if _near(other[2], to)]
             if not there:
-                problems.append("a turn of order %d takes port '%s' to %s, where there is no port" % (line["order"], name, to))
-            elif not any([other[1] == type for other in there]):
-                problems.append("a turn of order %d takes port '%s' to port '%s', which is not of the same type" %
-                                (line["order"], name, there[0][0]))
+                problems.append(says + "to %s, where there is no port" % to)
+            elif len([p for p in same if _near(p, to)]) < len([p for p in same if _near(p, at)]):
+                problems.append(says + "to port '%s', but not every port there has one of the same type to go to" % there[0])
+            elif _off(line, at) > NEAR and line["order"] > len(same):  # steps too small to see, one by one
+                problems.append(says + "to more places than there are ports of its type")
     return problems

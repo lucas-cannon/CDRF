@@ -9,9 +9,10 @@ import math
 from dataclasses import dataclass
 
 import cdrf
+import numpy as np
 from cdrf import Tf
 
-CLOSE = 1e-6  # metres, and entries of a rotation matrix
+NEAR, ALIGNED = 1e-5, 1e-4  # metres, radians: what §33.2 takes to be the same
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,10 @@ def attachments(file: cdrf.Model) -> list[Attachment]:
     return found
 
 
+def same(a: Tf, b: Tf) -> bool:
+    return math.dist(a.p, b.p) <= NEAR and all(abs(x - y) <= ALIGNED for r, q in zip(a.R, b.R) for x, y in zip(r, q))
+
+
 # --- what a part's symmetries make (§33.2) ---
 def _turn(axis, through, angle) -> Tf:
     """A turn about a line, by Rodrigues' formula."""
@@ -61,43 +66,51 @@ def _turn(axis, through, angle) -> Tf:
     return Tf(R, tuple(t - u for t, u in zip(through, turned)))
 
 
+def _crossing(lines) -> list[float]:
+    """The point nearest to all the lines."""
+    across = [np.eye(3) - np.outer(line["axis"], line["axis"]) for line in lines]
+    return np.linalg.solve(sum(across), sum(m @ line["through"] for m, line in zip(across, lines))).tolist()
+
+
 class Symmetry:
-    """All the motions that leave a part the same."""
+    """All the motions that leave a part the same: `motions`, each followed by any turn that `fixes` allows.
+
+    `fixes` holds points that such a turn leaves in place: none for a part that is not round, two on the axis of one that
+    is, and the centre of a ball.
+    """
 
     def __init__(self, part: cdrf.Element):
-        self.round = part.field("symmetries.round", default=[])
-        turns = [_turn(t["axis"], t["through"], 2 * math.pi / t["order"]) for t in part.field("symmetries.turns", default=[])]
+        turns, round = (part.field(f"symmetries.{f}", default=[]) for f in ("turns", "round"))
+        axis = lambda line: [line["through"], [p + a for p, a in zip(line["through"], line["axis"])]]
+        self.fixes = axis(round[0]) if round else []
+        if any(math.dist(np.cross(r["axis"], round[0]["axis"]), (0, 0, 0)) > ALIGNED for r in round):
+            self.fixes = [_crossing(round)]
         self.motions = [Tf()]
+        steps = [_turn(t["axis"], t["through"], 2 * math.pi / t["order"]) for t in turns]
         for motion in self.motions:  # grows as it goes, until nothing new turns up: the file's rules say that it ends
-            for turn in turns:
-                new = turn * motion
-                if not any(new.close(old, CLOSE) for old in self.motions):
-                    self.motions.append(new)
+            for step in steps:
+                if not self.has(step * motion):
+                    self.motions.append(step * motion)
+            assert len(self.motions) < 5000
 
     def has(self, motion: Tf) -> bool:
-        if len(self.round) > 1:
-            raise NotImplementedError("a ball: any motion that leaves the point where its axes cross in place")
-        return any(rest.close(Tf(), CLOSE) or any(self._about(r, rest) for r in self.round)
-                   for rest in (g.inverse() * motion for g in self.motions))
-
-    @staticmethod
-    def _about(line, motion: Tf) -> bool:
-        """Whether a motion is a turn about a line: it leaves the line's points where they are."""
-        ends = (line["through"], [p + a for p, a in zip(line["through"], line["axis"])])
-        return all(math.dist(motion.apply(p), p) <= CLOSE for p in ends)
+        rests = (g.inverse() * motion for g in self.motions)
+        if self.fixes:
+            return any(all(math.dist(rest.apply(p), p) <= max(NEAR, ALIGNED) for p in self.fixes) for rest in rests)
+        return any(same(rest, Tf()) for rest in rests)
 
 
 def distinct(file: cdrf.Model, found: list[Attachment], symmetries=True) -> list[Attachment]:
     """`found` without those that make the same robot as an earlier one.
 
     The child is in the same place, or in one where it is the same after a motion of its own. The parent's symmetries
-    drop nothing: other parts may hang on it already, so its other side is another robot.
+    drop nothing: other parts may hang on it already, so its other side may be another robot.
     """
     group = {name: Symmetry(part) if symmetries else None for name, part in file.types["node_types"].items()}
     kept: dict[tuple[str, str], list[Attachment]] = {}
     for new in found:
         rivals = kept.setdefault((new.parent, new.child), [])
-        if not any(new.place.close(old.place, CLOSE) or symmetries and group[new.child].has(old.place.inverse() * new.place)
+        if not any(same(new.place, old.place) or symmetries and group[new.child].has(old.place.inverse() * new.place)
                    for old in rivals):
             rivals.append(new)
     return [a for rivals in kept.values() for a in rivals]
