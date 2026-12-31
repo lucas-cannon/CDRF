@@ -37,7 +37,8 @@ vsim.save(body, "walker.vsim")      # walker.vsim + walker.vsim.json (the sideca
   are `<sim>:stage_mass`, `<sim>:stage_inertia` and `mujoco.touch_radius`; any other is ignored.
 
 ### Known gaps
-None known.
+- The [[VSim converter]], the [[URDF converter]] and the [[Importers]] are off this branch until the restructured form has
+  settled; only the [[MJCF converter]] is there. Their pages describe the code before it was taken off.
 
 ## Rules
 In order of preference, a converter writes a thing natively; or to the sidecar, if a runtime helper applies it; or
