@@ -31,9 +31,11 @@ On an edge type or a node type:
 2. `limits` holds each joint with either: the values that both allow. A joint that isn't in it has no limit, and a revolute one then turns
    without end. This is the field to read for a joint's limits.
 3. Stops and range that share no value are refused, and so is a pair whose first number is the higher.
-4. **A robot's own range** is written on its edge or node. It takes the place of the type's whole `range` map (§3.5), so for joints
+4. An `initial` (§26.1) outside the joint's limits is refused, whether the robot or the type states it. A joint with none starts at 0, or where 0 is not
+   allowed, at the nearest value that is.
+5. **A robot's own range** is written on its edge or node. It takes the place of the type's whole `range` map (§3.5), so for joints
    in series it states each. The type's stops still hold. Nothing checks that it is tighter than the type's range.
-5. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
+6. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
 
 ```json
 "e1": {"type": "knee_knee", "graph": {"ends": {…}}, "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}}

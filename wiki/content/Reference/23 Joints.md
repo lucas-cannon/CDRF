@@ -24,7 +24,7 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 | `joints.order` | list of joint names | `[]` | the joints in series, the first being nearest the end that is held, or the world. With two or more it **must** list each once |
 | `joints.moves` **req** | end name; edge types only | — | the end that a positive value moves, with the other held still |
 | `joints.zero_offset` | joint name → rad or m; edge types only | `{}`: 0 for each | how far a joint has moved, from the pose the ends are written in, when it reads 0 |
-| `joints.initial` | joint name → rad or m | `{}`: 0 for each | where a simulation starts, as the joint reads. Settable (§3.5) |
+| `joints.initial` | joint name → rad or m | `{}`: 0 for each, or as near as its limits allow (§27) | where a simulation starts, as the joint reads. Settable (§3.5) |
 
 ```json
 "knee_knee": {
@@ -60,7 +60,7 @@ For a node held to the world, its frame in the world is `A · J₁(q₁) · … 
 
 ### 26.3 Functions
 
-Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`. It needs a robot, and gives a list of dictionaries with
+Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`; a type there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `joint` and `type`: the edges' joints in the order of `edges`, then those of anchored nodes. One of `edge` and `node` is `None`.
 
 ```json

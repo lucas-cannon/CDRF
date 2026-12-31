@@ -33,7 +33,7 @@ to the world:
 5. `gains` need `position` or `velocity` control. A target is in the joint's own reading.
 6. `end` changes nothing in how the joint moves. It is for what depends on where the motor is.
 
-Expressions and constraints call `drives.all()`, or `drives.all(control="torque")`. It needs a robot, and gives a list of dictionaries with
+Expressions and constraints call `drives.all()`, or `drives.all(control="torque")`; a control there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `drive`, `joint` and `control`, in the order of `joints.all()` (§26.3).
 
 ```json
