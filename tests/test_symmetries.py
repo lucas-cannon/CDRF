@@ -149,7 +149,7 @@ def test_points_written_to_a_micrometre_fit_together_in_any_order():
 
 def test_the_check_is_quick_enough_to_run_in_every_robot():
     file = read(part([turn([0, 1, GOLDEN], 5), turn([1, 1, 1], 3)]))
-    robot = {"space": {"name": "t/part", "hash": file.space_hash}, "nodes": {str(i): {"type": "P"} for i in range(10)}}
+    robot = {"space": {"name": "t/part", "hash": file.space_hash}, "nodes": {str(i): {"type": "P", "frames": {"root": True}} for i in range(10)}}
     start = time.perf_counter()
     file.robot(robot)
     assert time.perf_counter() - start < 2, "ten icosahedra, with much to spare"
@@ -200,7 +200,7 @@ def test_what_is_refused(path, value, message):
 def test_a_turn_may_follow_a_feature_and_is_checked_in_each_robot():
     """A rod whose half turn is about a fixed point is the same after it at one length only."""
     data = edit(PARTS, f"{T}|Rod|symmetries|turns|0|through", [0, 0, 0.05])
-    rod = lambda length: {"nodes": {"r": {"type": "Rod", "features": {"length": length}}}}
+    rod = lambda length: {"nodes": {"r": {"type": "Rod", "frames": {"root": True}, "features": {"length": length}}}}
     assert problems(edit(data, "robots", {"r": rod(0.1)})) == ""
     assert "/robots/r/nodes/r: a turn of order 2 takes port 'near' to" in problems(edit(data, "robots", {"r": rod(0.2)}))
     assert problems(edit(PARTS, "robots", {"r": rod(0.2)})) == "", "with the point at half the length"

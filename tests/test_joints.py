@@ -90,7 +90,7 @@ def arm(offsets, moves="lower", **more):
             "joints": {"joints": {j: {"type": "revolute", "axis": axis} for j, axis in zip("ba", a["axes"])}, "order": ["b", "a"],
                        "moves": moves, "zero_offset": dict(zip("ba", offsets)), **more}}}},
         "robots": {"walker": {
-            "nodes": {"t": {"type": "Torso", "frames": {"anchor": {}}}, "a": {"type": "Arm"}},
+            "nodes": {"t": {"type": "Torso", "frames": {"root": True, "anchor": {}}}, "a": {"type": "Arm"}},
             "edges": {"e": {"type": "shoulder", "graph": {"ends": {
                 "upper": {"node": "t" if moves == "lower" else "a", "port": "p"},
                 "lower": {"node": "a" if moves == "lower" else "t", "port": "p"}}}}}}}}
@@ -125,7 +125,7 @@ def test_a_zero_offset_turns_the_robot_at_rest_as_in_format_4(moves):
 def test_which_end_a_joint_moves_does_not_depend_on_the_root():
     data = arm((0.3, -0.2))
     nodes = data["robots"]["walker"]["nodes"]
-    other = edit(data, N, {"a": {"type": "Arm", "frames": {"anchor": {}}}, "t": {"type": "Torso"}})
+    other = edit(data, N, {"a": {"type": "Arm", "frames": {"root": True, "anchor": {}}}, "t": {"type": "Torso"}})
     q = {("edges", "e", "b"): 0.4, ("edges", "e", "a"): -0.9}
     here, there = cdrf.poses(walker(data), q), cdrf.poses(walker(other), q)
     assert list(nodes) == ["t", "a"] and there["a"].close(Tf()) and not here["a"].close(cdrf.layout(walker(data)).pose["a"], 0.01)
@@ -151,7 +151,7 @@ def test_the_second_joint_turns_about_where_the_first_took_it():
 
 
 def test_a_node_without_an_anchor_has_no_joints_to_the_world():
-    loose = edit(edit(EXAMPLE, f"{N}|torso|frames"), "space|constraints", [{"expr": "len(joints.all()) == 5"}])
+    loose = edit(edit(EXAMPLE, f"{N}|torso|frames|anchor"), "space|constraints", [{"expr": "len(joints.all()) == 5"}])
     assert {j.section for j in cdrf.robot_joints(walker(loose))} == {"edges"}
     held = edit(EXAMPLE, "space|constraints", [{"expr": "[j['joint'] for j in joints.all()][5:] == ['x', 'z', 'pitch'] and len(joints.all(type='prismatic')) == 2"}])
     assert len(cdrf.robot_joints(walker(held))) == 8
@@ -169,11 +169,11 @@ def test_a_value_for_a_joint_there_is_not():
 
 def test_joints_to_the_world_are_in_the_anchors_frame():
     anchor = {"xyz": [1, 2, 3], "rpy": [0, 0, math.pi / 2]}
-    robot = walker(edit(EXAMPLE, f"{N}|torso|frames", {"anchor": anchor}))
+    robot = walker(edit(EXAMPLE, f"{N}|torso|frames|anchor", anchor))
     torso = cdrf.poses(robot, {("nodes", "torso", "x"): 0.5, ("nodes", "torso", "pitch"): 0.2})["torso"]
     assert close(torso.p, (1, 2.5, 3)), "along the anchor's x, which is the world's y"
     assert close(torso.R, (Rotation.from_euler("z", math.pi / 2) * Rotation.from_euler("y", 0.2)).as_matrix())
-    loose = walker(edit(EXAMPLE, f"{N}|torso|frames"))
+    loose = walker(edit(EXAMPLE, f"{N}|torso|frames|anchor"))
     with pytest.raises(ValueError):
         cdrf.poses(loose, {("nodes", "torso", "x"): 0.5})
 

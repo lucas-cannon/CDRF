@@ -76,9 +76,9 @@ def test_walkers_bodies_are_those_of_format_4(name, data):
             assert look["color"] == want["visual"][0]["color"]
 
 
-def with_bodies(path):
+def with_bodies(path, root):
     """A format 4.0 file in the new form, bodies included. Its shapes get the names c0, c1, … and v0, v1, …"""
-    data, old = from4(path), json.loads(path.read_text())
+    data, old = from4(path, root), json.loads(path.read_text())
     space = old["space"] if "space" in old else json.loads((path.parent / old["graphs"]["robot"]["space"]["path"]).read_text())["space"]
     data["space"]["schemas"].update({s: {"version": "1.0"} for s in BODIES})
     data["space"]["files"] = {f"meshes/{f.name}": "sha256:" + hashlib.sha256(f.read_bytes()).hexdigest()
@@ -107,12 +107,12 @@ def with_bodies(path):
 @pytest.mark.parametrize("name, file", [("chain", "chain.cdrf"), ("fourbar", "fourbar.cdrf"), ("palm", "palm/robot.cdrf")])
 def test_the_prototypes_bodies_are_the_same(name, file):
     path = FIXTURES / file
-    data = with_bodies(path)
+    data = with_bodies(path, {"chain": "t", "fourbar": "g", "palm": "b"}[name])
     if name == "palm":
         palm = data["space"]["node_types"]["Palm"]  # 4.0's uniform-density scaling, written out
         palm["mass"] = {"total": "${0.05 * pow(s, 3)}", "com": ["${0.02 * s}", 0, 0],
                         "inertia": {k: "${%s * pow(s, 5)}" % v for k, v in palm["mass"]["inertia"].items()}}
-        data["robots"]["robot"]["nodes"]["x"] = {"type": "Block"}
+        data["robots"]["robot"]["nodes"]["x"] = {"type": "Block", "frames": {"root": True}}
     (robot,) = read(data, base=path.parent).robots.values()
     assert all(same_body(n, REFERENCE[name][n.id]) for n in robot.elements("nodes"))
 
@@ -152,7 +152,7 @@ def test_each_is_usable_with_no_more_than_it_builds_on(schemas, blocks):
     space = {"name": "t/one", "schemas": {s: {"version": "1.0"} for s in ("graph", "frames", *schemas)}, "node_types": {"A": blocks}}
     if "materials" in schemas:
         space["material_types"] = {"steel": {"materials": {"density": 7800}}}
-    robot = {"nodes": {"a": {"type": "A"}, "b": {"type": "A"}}}
+    robot = {"nodes": {n: {"type": "A", "frames": {"root": True}} for n in "ab"}}
     r = read({"cdrf": "5.0", "space": space, "robots": {"r": robot}}).robots["r"]
     if "collision" in schemas:
         assert cdrf.collision_pairs(r) == [("a", "b")]

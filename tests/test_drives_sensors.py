@@ -89,5 +89,5 @@ def test_a_driven_joint_to_the_world():
     data = edit(edit(EXAMPLE, "space|node_types|Torso|drives", rail), "space|constraints", [
         {"expr": "drives.all()[-1] == {'edge': None, 'node': 'torso', 'drive': 'push', 'joint': 'x', 'control': 'torque'}"}])
     assert problems(data) == ""
-    loose = edit(edit(data, "robots|walker|nodes|torso|frames"), "space|constraints", [{"expr": "len(drives.all()) == 5"}])
+    loose = edit(edit(data, "robots|walker|nodes|torso|frames|anchor"), "space|constraints", [{"expr": "len(drives.all()) == 5"}])
     assert problems(loose) == "", "a torso that is not anchored has no joint there to drive"

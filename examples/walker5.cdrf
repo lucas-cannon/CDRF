@@ -137,7 +137,7 @@
       "space": {"name": "examples/walker", "hash": "sha256:53c3dfc51724c3178fb00320d5315bf1d8c8d35f465bcddd6eff9433d53eae2d"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
-        "torso": {"type": "Torso", "frames": {"anchor": {}}},
+        "torso": {"type": "Torso", "frames": {"root": true, "anchor": {}}},
         "l0": {"type": "Knee", "features": {"length": 0.05}},
         "l1": {"type": "Knee", "features": {"length": 0.04}},
         "f0": {"type": "Foot/Flat"},

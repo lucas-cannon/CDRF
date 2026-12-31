@@ -16,7 +16,8 @@ def pose_tf(pose: Optional[dict]) -> Tf:
 def placed(robot) -> list[dict]:
     """The derived field `frames.layout`: one entry for each node, a root before what hangs from it.
 
-    It runs before the graph's rules, so an edge that lacks an end is passed over here and refused by them.
+    It runs before the rules, which refuse what is passed over here: an edge that lacks an end, a piece with no root, and
+    a second root in a piece.
     """
     nodes = robot.elements("nodes")
     ports = {n.id: n.type.field("frames.ports", default={}) for n in nodes}
@@ -30,17 +31,16 @@ def placed(robot) -> list[dict]:
                                 for name, end in ends.items())  # the join's frame in each node's
         joined[a].append((e.id, b, in_a * in_b.inverse()))
         joined[b].append((e.id, a, in_b * in_a.inverse()))
-    anchors = {n.id: n.field("frames.anchor", default=None) for n in nodes}
     out: dict[str, dict] = {}
 
     def put(node, parent, edge, tf):
         out[node] = {"node": node, "parent": parent, "edge": edge, "position": list(tf.p), "rotation": tf.R}
         queue.append((node, tf))
-    for root in sorted(anchors, key=lambda n: anchors[n] is None):  # the anchored first, each group in file order
-        if root in out:
+    for root in nodes:
+        if root.id in out or not root.field("frames.root", default=False):
             continue
         queue: deque = deque()
-        put(root, None, None, pose_tf(anchors[root]))
+        put(root.id, None, None, pose_tf(root.field("frames.anchor", default=None)))
         while queue:
             n, tf = queue.popleft()
             for edge, other, step in joined[n]:
@@ -53,7 +53,7 @@ def placed(robot) -> list[dict]:
 class Layout:
     """A robot laid out from its roots (SPEC §18.4).
 
-    - `roots`: one node for each separate piece: its first anchored node, else its first node.
+    - `roots`: the node each separate piece marks as its root, in the order of `nodes`.
     - `order`: every node, each after the one it was reached from.
     - `tree`: node → `(parent, edge)`, for every node but the roots.
     - `loops`: the edges the trees leave over, each closing a loop.

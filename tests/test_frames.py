@@ -25,10 +25,12 @@ def same(tf, other, tol=TOLERANCE):
     return tf.close(other if isinstance(other, Tf) else Tf(other["R"], tuple(other["p"])), tol)
 
 
-def first(data, node):
-    """A copy whose robot lists `node` first."""
-    nodes = data["robots"]["walker"]["nodes"]
-    return edit(data, N, {node: nodes[node], **{k: v for k, v in nodes.items() if k != node}})
+def rooted(data, node):
+    """A copy whose one-piece robot has `node` as its root."""
+    for n, raw in data["robots"]["walker"]["nodes"].items():
+        if "root" in raw.get("frames", {}):
+            data = edit(data, f"{N}|{n}|frames|root")
+    return edit(data, f"{N}|{node}|frames|root", True)
 
 
 # --- the same poses as format 4.0 --------------------------------------------------------------------------------------
@@ -38,7 +40,7 @@ for node, length in {"l0": 0.031, "l1": 0.077, "r0": 0.0125}.items():
 
 
 @pytest.mark.parametrize("name, data", [("as written", EXAMPLE), ("scaled", SCALED),
-                                        ("from a foot", first(edit(EXAMPLE, f"{N}|torso|frames"), "f0"))])
+                                        ("from a foot", rooted(edit(EXAMPLE, f"{N}|torso|frames|anchor"), "f0"))])
 def test_walker_lays_out_as_it_did_in_format_4(name, data):
     lay, want = cdrf.layout(walker(data)), REFERENCE[name]
     assert lay.roots == [want["base"]] and lay.order == want["order"] and lay.loops == []
@@ -48,8 +50,8 @@ def test_walker_lays_out_as_it_did_in_format_4(name, data):
         assert same(lay.pose[n], pose), n
 
 
-def from4(path):
-    """The graph and frames of a format 4.0 file in the new form. Its `mate` is the child's end in the join's frame."""
+def from4(path, root):
+    """The graph and frames of a format 4.0 file in the new form, with one node marked as the root. Its `mate` is the child's end in the join's frame."""
     old = json.loads(path.read_text())
     (name, graph), = old["graphs"].items()
     space = old["space"] if "space" in old else json.loads((path.parent / graph["space"]["path"]).read_text())["space"]
@@ -67,7 +69,8 @@ def from4(path):
                        for i, e in space["edge_types"].items()}},
         "robots": {name: {
             "parameters": graph.get("parameters", {}),
-            "nodes": {i: {"type": n["type"], "features": {**n.get("features", {}), **shared.get(n["type"], {})}}
+            "nodes": {i: {"type": n["type"], "features": {**n.get("features", {}), **shared.get(n["type"], {})},
+                          **({"frames": {"root": True}} if i == root else {})}
                       for i, n in graph["nodes"].items()},
             "edges": {i: {"type": e["type"], "graph": {"ends": {s: {"node": e[s], "port": e[f"{s}_port"]} for s in ("parent", "child")}}}
                       for i, e in graph["edges"].items()}}}}
@@ -75,7 +78,8 @@ def from4(path):
 
 @pytest.mark.parametrize("name, file", [("chain", "chain.cdrf"), ("fourbar", "fourbar.cdrf"), ("palm", "palm/robot.cdrf")])
 def test_the_prototypes_robots_lay_out_the_same(name, file):
-    (robot,), want = read(from4(FIXTURES / file)).robots.values(), GOLDEN[name]
+    want = GOLDEN[name]
+    (robot,) = read(from4(FIXTURES / file, want["order"][0])).robots.values()
     lay = cdrf.layout(robot)
     assert lay.order == want["order"] and lay.loops == [f"e{i}" for i in want["leftover"]]
     for n, node in want["nodes"].items():
@@ -86,7 +90,7 @@ def test_the_prototypes_robots_lay_out_the_same(name, file):
 LEFT, RIGHT = {"xyz": [0.1, 0.2, 0.3], "rpy": [0, 0, math.pi / 2]}, {"xyz": [-1, 0, 0]}
 FINGERS = edit(EXAMPLE, f"{G}|edges|e3")  # the right leg comes off, and stands on its own
 FINGERS = edit(FINGERS, "space|constraints", [{"expr": "len(frames.roots()) == 2 and frames.depth() == 3 and frames.depth('r0') == 0"}])
-FINGERS = edit(edit(FINGERS, f"{N}|torso|frames", {"anchor": LEFT}), f"{N}|r0|frames", {"anchor": RIGHT})
+FINGERS = edit(edit(FINGERS, f"{N}|torso|frames|anchor", LEFT), f"{N}|r0|frames", {"root": True, "anchor": RIGHT})
 
 
 def test_a_robot_with_several_roots():
@@ -100,16 +104,37 @@ def test_a_robot_with_several_roots():
     assert lay.pose["r0"].p == (-1, 0, 0) and same(lay.pose["f1"], Tf(p=(-0.95, 0, 0)))
 
 
-def test_where_each_piece_starts():
+def test_the_marks_alone_say_where_each_piece_starts():
     def roots(data):
         return cdrf.layout(walker(edit(data, "space|constraints", []))).roots
-    assert roots(edit(FINGERS, f"{N}|torso|frames")) == ["r0", "torso"], "anchored pieces come first"
-    assert roots(edit(edit(FINGERS, f"{N}|torso|frames"), f"{N}|f0|frames", {"anchor": {}})) == ["f0", "r0"], "an anchor before the first node"
-    loose = edit(edit(FINGERS, f"{N}|torso|frames"), f"{N}|r0|frames")
+    assert roots(edit(FINGERS, f"{N}|torso|frames|anchor")) == ["torso", "r0"], "in the order of nodes, anchored or not"
+    assert roots(edit(edit(FINGERS, f"{N}|torso|frames|root", False), f"{N}|f0|frames", {"root": True})) == ["f0", "r0"], "an anchor makes no root"
+    loose = edit(edit(FINGERS, f"{N}|torso|frames|anchor"), f"{N}|r0|frames|anchor")
     lay = cdrf.layout(walker(edit(loose, "space|constraints", [])))
     assert lay.roots == ["torso", "r0"] and all(same(lay.pose[n], Tf()) for n in lay.roots), "a loose piece starts at the origin"
     both = edit(EXAMPLE, f"{N}|f1|frames", {"anchor": RIGHT})
     assert roots(both) == ["torso"] and same(cdrf.layout(walker(both)).pose["f1"], cdrf.layout(walker()).pose["f1"])
+
+
+@pytest.mark.parametrize("data, message", [
+    (edit(EXAMPLE, f"{N}|torso|frames|root"), "/robots/walker: no root is marked in the piece of torso, l0, l1, f0, r0, …:"),
+    (edit(EXAMPLE, f"{N}|torso|frames|root", False), "no root is marked in the piece of torso"),
+    (edit(EXAMPLE, f"{N}|f0|frames", {"root": True}), "/robots/walker: torso, f0 are marked as roots, and are in one piece: a piece has one root"),
+    (edit(FINGERS, f"{N}|r0|frames|root"), "no root is marked in the piece of r0, f1:"),
+    (edit(edit(FINGERS, f"{N}|r0|frames|root"), f"{N}|l0|frames", {"root": True}), "no root is marked in the piece of r0, f1:"),
+    (edit(edit(FINGERS, f"{N}|r0|frames|root"), f"{N}|l0|frames", {"root": True}), "torso, l0 are marked as roots"),
+    (edit(EXAMPLE, f"{T}|Torso|frames|root", True), "Torso/frames: unknown entry 'root'"),
+    (edit(EXAMPLE, f"{N}|torso|frames|root", 1), "expected bool"),
+])
+def test_every_piece_marks_one_root(data, message):
+    assert message in problems(data)
+
+
+def test_a_place_that_no_root_gives_is_said_to_be_missing():
+    """An expression that reads the layout is worked out before the rule on roots."""
+    data = edit(EXAMPLE, f"{T}|Knee|frames|ports|in", {})
+    lost = edit(edit(data, f"{N}|torso|frames|root"), "space|constraints", [{"expr": "frames.position('f0')[2] < 0"}])
+    assert "node 'f0' has no place: its piece of the robot marks no root" in problems(lost)
 
 
 def test_a_robot_with_nothing_in_it():
@@ -119,10 +144,10 @@ def test_a_robot_with_nothing_in_it():
 
 
 def test_an_anchor_on_a_type_holds_every_node_of_it():
-    data = edit(EXAMPLE, f"{N}|torso|frames")
+    data = edit(EXAMPLE, f"{N}|torso|frames|anchor")
     data = edit(data, f"{T}|Torso|frames|anchor", {"xyz": [0, 0, "${scale}"]})
     assert walker(data).element("nodes", "torso").field("frames.anchor") == {"xyz": [0, 0, 1], "rpy": [0, 0, 0]}
-    own = walker(edit(data, f"{N}|torso|frames", {"anchor": {"xyz": [2, 0, 0]}}))
+    own = walker(edit(data, f"{N}|torso|frames|anchor", {"xyz": [2, 0, 0]}))
     assert own.element("nodes", "torso").field("frames.anchor")["xyz"] == [2, 0, 0], "a node's own comes before its type's"
     with pytest.raises(cdrf.Missing):
         own.element("nodes", "l0").field("frames.anchor")
@@ -149,10 +174,10 @@ def test_every_join_holds_whichever_node_is_the_root():
         for p in ports:
             data = edit(data, f"{T}|{t}|frames|ports|{p}", {k: [rng.uniform(-1, 1) for _ in range(3)] for k in ("xyz", "rpy")})
     data = edit(data, "space|edge_types|knee_foot|frames", {"ends": {"knee": {"rpy": [1, 2, 3]}, "foot": {"xyz": [1, 0, 0]}}})
-    data = edit(data, f"{N}|torso|frames")
+    data = edit(data, f"{N}|torso|frames|anchor")
     want = cdrf.layout(walker(data)).pose
     for root in want:
-        pose = cdrf.layout(walker(first(data, root))).pose
+        pose = cdrf.layout(walker(rooted(data, root))).pose
         assert same(pose[root], Tf())
         assert all(same(want[root] * pose[n], want[n]) for n in pose)
 
@@ -213,7 +238,7 @@ def test_a_function_refuses_a_node_there_is_not(function):
 
 
 def test_a_loop_is_measured_along_the_tree():
-    data = edit(from4(FIXTURES / "fourbar.cdrf"), "space|constraints", [
+    data = edit(from4(FIXTURES / "fourbar.cdrf", "g"), "space|constraints", [
         {"expr": "[n.id for n in frames.children('g')] == ['crank', 'rocker'] and frames.depth() == 2 and not graph.is_tree()"}])
     assert problems(data) == ""
 

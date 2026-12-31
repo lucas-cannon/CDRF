@@ -41,7 +41,7 @@ def attachments(file: cdrf.Model) -> list[Attachment]:
             for (parent, port), (child, child_port) in itertools.product(*choices):
                 for values in itertools.product(*knobs.values()):
                     features = dict(zip(knobs, values))
-                    robot = file.robot({"space": space, "nodes": {"parent": {"type": parent}, "child": {"type": child}}, "edges": {
+                    robot = file.robot({"space": space, "nodes": {"parent": {"type": parent, "frames": {"root": True}}, "child": {"type": child}}, "edges": {
                         "join": {"type": name, "features": features, "graph": {"ends": {
                             mine: {"node": "parent", "port": port}, its: {"node": "child", "port": child_port}}}}}})
                     pose = cdrf.layout(robot).pose
