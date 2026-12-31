@@ -9,6 +9,9 @@ which joints. Plain-words versions: [[Materials]], [[Concepts/Space/Edge types/i
 <!-- /wiki -->
 ## 7. Materials and edge types
 
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
+
 ### 7.1 Materials **E**
 <!-- wiki -->
 What this is → [[Materials]]

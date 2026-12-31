@@ -8,6 +8,9 @@ What every converter must do: names in the output, trees and cycles, anchors, wh
 hold, and the rules for VSim, MJCF and URDF. Plain-words version: [[Pipeline/Converters/index|Converters]].
 <!-- /wiki -->
 ## 11. Converters
+
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
 <!-- wiki -->
 What this is → [[Pipeline/Converters/index|Converters]]
 <!-- /wiki -->

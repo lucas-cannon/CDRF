@@ -1,7 +1,7 @@
 ---
 title: Reference
 tags: [node]
-spec_title: CDRF 2.0 — Co-Design Robot Format
+spec_title: CDRF 5.0 — Co-Design Robot Format
 ---
 <!-- wiki -->
 ## Summary
@@ -10,33 +10,44 @@ so edit them, not it.
 
 Every table lists each field once: its **Value** (type, domain, unit), its **Default** (what leaving it out means; —
 when there is none) and its **Meaning**. **req** marks a required field; a nested field marked **req** is required
-only when its parent is given. **E** marks a field that takes a literal or an [[Expressions|expression]]. Nested fields are written dotted, e.g. `friction.static`. The rules a table can't hold
-follow it as numbered lists.
+only when its parent is given. Nested fields are written dotted, e.g. `graph.ends`, with `*` for any name. The rules a table can't hold
+follow it as numbered lists. In the pages still on format 4.0, **E** marks a field that takes an [[Expressions|expression]].
 
 ## Preamble
 <!-- /wiki -->
-CDRF describes co-designed robots: a **space** of parts and the ways they may join, and **graphs**, robots drawn
-from a space. It is simulator-neutral; converters turn a graph into a simulator's own robot file.
+CDRF describes co-designed robots: a **space** of parts and the ways they may join, and **robots** drawn from a space. It is
+simulator-neutral; converters turn a robot into a simulator's own file.
 
-The structure of a file is defined by `src/cdrf/schema/cdrf.schema.json` (JSON Schema 2020-12). This specification
-defines what the structure means and the rules the schema cannot express. Where they disagree, this specification is
-wrong and should be fixed. The key words **must**, **must not** and **may** are normative.
+The format is a small core and a set of **schemas** (§14). The core says how a file is laid out, how values are written and
+how a space is identified. Everything that can be said of a part or a join comes from a schema. The key words **must**,
+**must not** and **may** are normative.
 
-Examples: `examples/walker.cdrf` (a planar walker), `examples/gripper.cdrf` (rails, tendons, couplings, a soft pad).
+**Format 5.0 is being built.** What is not built yet is still described as it was in format 4.0, and is not read by this
+version of `cdrf`:
+
+| Sections | Describe |
+|---|---|
+| §1–5, §9.2, §10, §12, §14, §16, §17 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them |
+
+Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 <!-- wiki -->
 
 ## Contains
-- [[Reference/01 Terms and files|§1–2 Terms and files]]: terms, top-level keys, assets, units, frames, identifiers
-- [[Reference/02 Values|§3 Values]]: expressions, scope, features, patterns
-- [[Reference/03 Space and parameters|§4–5 Space and parameters]]: the space object, imports, assets, parameters
+- [[Reference/01 Terms and files|§1–2 Terms and files]]: terms, top-level keys, robots, units, frames, identifiers
+- [[Reference/02 Values|§3 Values]]: expressions, scope, features, patterns; fixed, free and settable fields
+- [[Reference/03 Space and parameters|§4–5 Space and parameters]]: the space object, types, the files table, parameters
 - [[Reference/04 Node types|§6 Node types]]: ports, sites, bodies, drives, anchors
 - [[Reference/05 Materials and edge types|§7 Materials and edge types]]: materials, edge types, joints
 - [[Reference/06 Hyperedge types|§8 Hyperedge types]]: couplings, tendons, slider-cranks
 - [[Reference/07 Collision and constraints|§9 Collision and constraints]]
-- [[Reference/08 Graph|§10 Graph]]: the graph object and validity
+- [[Reference/08 Graph|§10 Graph]]: the `graph` schema: ports, ends, roles and members
 - [[Reference/09 Converters|§11 Converters]]: names, trees, anchors, the sidecar, each target
 - [[Reference/10 Hash and defaults|§12–13 Hash and defaults]]
+- [[Reference/11 Schemas|§14 Schemas]]: definitions, fields, types, changes, rules, and sets
 - [[Reference/12 Importers|§15 Importers]]: MJCF and URDF robots in
+- [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
+- [[Reference/14 Components|§17 Components]]: named groups of parts
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent

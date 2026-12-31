@@ -8,6 +8,9 @@ Node types: their ports, sites and sensors, bodies (rigid or deformable), drives
 Plain-words version: [[Concepts/Space/Node types/index|Node types]].
 <!-- /wiki -->
 ## 6. Node types
+
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
 <!-- wiki -->
 What this is → [[Concepts/Space/Node types/index|Node types]]
 <!-- /wiki -->

@@ -4,7 +4,7 @@ tags: [leaf]
 ---
 <!-- wiki -->
 ## Summary
-How a space's identity is computed, and every default in one table.
+How a space's identity is computed, and format 4.0's defaults in one table.
 Plain-words version: [[Space hash]].
 <!-- /wiki -->
 ## 12. Space hash
@@ -12,30 +12,31 @@ Plain-words version: [[Space hash]].
 What this is → [[Space hash]]
 <!-- /wiki -->
 
-`sha256:` + the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
-Canonicalization Scheme). Derived Spaces are materialized first. Namespace declarations use full dot paths in the canonical form, so
-nested namespace arrays and full-path keys have the same identity. Graph references hash their target names,
-not graph contents. The canonical form is the effective `space` object with:
+`sha256:` and the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
+Canonicalization Scheme). There is one hash, of the space. The canonical form is the `space` object with:
 
-- every `description` removed, every import's and module's `path` (it locates a space; the hash identifies it), and every
-  `root: false`, literal `zero_offset: 0` on drives and on passive joints;
-- every other default in §13 written out explicitly (`dynamics` only on drives and on joints with driver `none`: a driven
-  joint's missing fields come from its drive, so filling them would change what it means);
-- every frame's rotation written as `rpy` if it was given as `rpy`, else `quat` (no conversion).
-- each type's `tags` sorted by name; an empty list removed, so omitted and empty tags have the same identity.
+- every schema's entry reduced to its name and major version;
+- every field that equals its schema's default left out, at any depth;
+- every `description` in the core's own data left out: of the space, a type, a feature, a parameter, a free field or a constraint;
+- every empty `files`, `parameters`, `constraints`, `features` and section left out.
 
-Only §13's defaults are written out. A default given elsewhere says what leaving the field out means, but writing it
-out gives another hash: `shared: false`, `scale: [1, 1, 1]` or an empty `features` each change it.
-
-The canonical form includes `expression_profile: "cdrf-starlark-1/starlark-pyo3-2026.1.3"`.
-Assets enter through their hashes in `assets`, imports through theirs, and modules through every
-declared content pin (including transitive dependencies). Module paths locate source without changing identity.
-The profile identifies both the runtime and bundled CDRF standard library. CDRF 4.0 hashes differ from 3.0. `meta` is outside the space and never
-hashed. Two spaces with the same canonical form are the same space.
+1. Two spaces with the same canonical form are the same space, so writing a default out changes nothing.
+2. A schema's default therefore **must not** change within a major version.
+3. A schema's own rules are not in the hash. A standard schema is fixed by its name and version; a schema the space
+   brings is in `files`, so its content counts.
+4. A file enters through its hash in `files`.
+5. Numbers are compared as RFC 8785 writes them: `1` and `1.0` are the same. The order of a map's entries does not count; that
+   of a list's does.
+6. Nothing in a robot, in `meta`, or in the schemas named beside the space is in it.
+7. Defaults can only be left out by who knows them. A reader with no definition of a schema the space names, which it may
+   lack when the schema is optional, **must** say that the hash can't be worked out, and not give another.
 
 ---
 
 ## 13. Defaults
+
+> **Format 4.0.** This table is of the format before it was split into schemas. A schema's own defaults are
+> now in its definition (§14.2).
 
 | Field | Default |
 |---|---|
