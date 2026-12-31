@@ -1577,11 +1577,16 @@ A file states a few turns, and the group follows from them:
    turns never come back to the start.
 3. With exactly one round axis, every other axis **must** be at a right angle to it and have order 2.
 4. Every turn **must** take each port to the place of a port of the same type (`graph.ports.*.type`; a port
-   without a type goes to another without one). A port of a part with a round axis is on that axis. Which way a port faces is not checked, since neither `graph`
-   nor `frames` says it.
-5. These are checked as each instance has the values (§14.5), to 1e-6 m and 1e-5 rad.
-6. Turns about several axes may take the axis of highest order to at most 120 places. A reader refuses more as turns that do not fit
-   together. Only turns of order 2 at less than 1.5° to each other can meet this limit: write the turn of high order that they make instead.
+   without a type goes to another without one). A port of a part with a round axis is on that axis.
+5. **What is not checked is the author's to get right**: that the shape and mass are the same, and that a port lands on one facing the
+   same way, since neither `graph` nor `frames` says which way a port faces. A symmetry that is not there makes a search
+   drop robots that are different, without a word.
+6. Points within 1e-5 m are the same point here, and directions and turns within 1e-4 rad the same direction and turn. A reader that
+   multiplies the turns out **must** allow as much, or the turns of a rounded axis never close. Six digits do for a part with a few
+   motions; one with many needs its axes in full, for which an expression such as `${sqrt(0.5)}` serves.
+7. Turns about several axes **must not** take the axis of highest order to more than 120 places. A finite group meets this limit only when it is
+   written without its turn of highest order, as two half turns that make a plate of order above 120: write that turn and one half turn instead.
+   These rules are checked with the values each instance has (§14.5).
 
 ### 33.3 Telling two attachments apart
 
@@ -1592,8 +1597,11 @@ ports (`frames.ports`) and `E` those of the edge's ends (`frames.ends`), for the
 
 `A = P₁ · E₁⁻¹ · E₂ · P₂⁻¹`
 
-1. The two put the part in the same place when `A⁻¹·B` is in the part's symmetry group. The motion that moves nothing is always in it.
-2. They then make the same robot if nothing else differs. A schema that lets a join move, or drives it, adds its own
-   conditions: both must move the part alike, within the same limits.
-3. The *parent's* symmetries make no two attachments the same. Other parts may already hang on the parent, and then its other
+1. The two put the part in the same place, as far as anybody can tell, when `A⁻¹·B` is in its symmetry group. The motion that moves
+   nothing is always in it.
+2. A search that is about to attach the part, with nothing on it yet, then needs only one of the two: whatever could be hung on it one way can
+   be hung on it the other way, at the port that the motion takes the first port to. In two *finished* robots, what hangs on the part must
+   match in that way too.
+3. A schema that lets a join move, or drives it, adds its own conditions: both must move the part alike, within the same limits.
+4. A search **must not** use the *parent's* symmetries in this way. Other parts may already hang on the parent, and then its other
    side is another robot.
