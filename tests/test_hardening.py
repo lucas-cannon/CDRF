@@ -85,7 +85,9 @@ def test_one_hash_one_meaning_for_numbers(a, b, expr):
 
 
 def test_one_hash_one_meaning_for_the_order_of_types():
-    data = edit(WALKER, "space|constraints", [{"on": {"edge": ["knee_foot"]}, "expr": "graph.ends['foot']['node'][0] == 'Foot/Ball'"}])
+    data = edit(WALKER, "space|hyperedge_types", {"stand": {"graph": {"roles": {"foot": {"node": ["re:Foot/.*"]}}}}})
+    data = edit(data, "graphs|walker|hyperedges", {"s": {"type": "stand", "graph": {"members": {"foot": {"node": "f0"}}}}})
+    data = edit(data, "space|constraints", [{"on": {"hyperedge": ["stand"]}, "expr": "graph.roles['foot']['node'][0] == 'Foot/Ball'"}])
     turned = edit(data, "space|node_types", dict(reversed(data["space"]["node_types"].items())))
     assert pinned(data)["graphs"] == pinned(turned)["graphs"]
     assert problems(data) == problems(turned) == ""
