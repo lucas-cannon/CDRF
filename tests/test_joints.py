@@ -303,6 +303,7 @@ NEEDS = {"joints": {"graph", "frames"}, "joint_limits": {"graph", "frames", "joi
 def test_each_schema_needs_only_what_it_builds_on(name):
     keep = NEEDS[name] | {name}
     data = edit(edit(EXAMPLE, "space|constraints", []), "space|schemas", {s: {"version": "1.0"} for s in sorted(keep)})
+    del data["space"]["material_types"]
     for section in ("node_types", "edge_types"):
         for t in data["space"][section].values():
             for s in set(t) - keep - {"features"}:

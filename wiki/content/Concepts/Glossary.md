@@ -14,6 +14,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Base** | converter | the node a tree converter builds out from: the [[Root]] of the piece. See [[Layout]] |
 | **Body** | space | what a node type is made of: shapes, mass, or a deformable mesh. See [[Concepts/Space/Node types/Body/index\|Body]] |
 | **Builds on** | schema | a schema builds on another when it uses that one's values, elements or functions. See [[Reference/11 Schemas\|§14 Schemas]] |
+| **Collision group** | space | a name for shapes that collide only with the groups it lists. See [[Reference/18 Collision\|§21 Collision]] |
 | **Component** | graph | a named group of parts on a robot, such as its left leg. See [[Reference/14 Components\|§17 Components]] |
 | **Converter** | tool | a program that writes a graph as one simulator's robot file. See [[Pipeline/Converters/index\|Converters]] |
 | **Coupling** | space | a hyperedge type that makes one joint (the follower) follow another (the leader) at a fixed ratio. See [[Couplings]] |
@@ -34,7 +35,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Joint** | space | one way two joined parts, or a part and the world, can move against each other: a turn or a slide. See [[Reference/23 Joints\|§26 Joints]], and [[Joints]] for format 4.0 |
 | **Join frame** | space | an edge's own frame, in which the ports at its two ends sit. See [[Reference/15 Frames\|§18 Frames]] |
 | **Layout** | graph | where every node of a robot is in the world, at rest. See [[Reference/15 Frames\|§18 Frames]] |
-| **Material** | space | density, friction and contact properties. See [[Materials]] |
+| **Material** | space | what a shape is made of: its density, and how it touches. See [[Reference/20 Materials\|§23 Materials]], and [[Materials]] for format 4.0 |
 | **Member** | graph | the node or edge that fills one role of a hyperedge. See [[Reference/08 Graph\|§10 Graph]] |
 | **Namespace** *(4.0)* | both | a named region within a collection; references use full dot paths. See [[Reference/03 Space and parameters\|§4 Space]] |
 | **Node** | graph | one part in a robot. See [[Nodes]] |
@@ -46,10 +47,12 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Pose** | both | a frame given in another: an origin and a rotation. See [[Reference/15 Frames\|§18 Frames]] |
 | **Range** | both | the values a joint may take, as it reads; a robot may set its own. See [[Reference/24 Joint limits\|§27 Joint limits]] |
 | **Relation** | both | what a hyperedge is: something that holds between several nodes or edges, each with a role. See [[Hyperedges]] |
+| **Rigid body** | space | a part that moves as one piece and has a mass, stated or worked out from its shapes. See [[Reference/22 Rigid body\|§25 Rigid body]] |
 | **Role** | space | a named place in a hyperedge type, which one member fills in each hyperedge. See [[Reference/08 Graph\|§10 Graph]] |
 | **Schema** | both | a definition of one sort of data: its fields, their types, and the rules they keep. See [[Reference/11 Schemas\|§14 Schemas]] |
 | **Sensor** | space | what a part senses, and where on it. See [[Reference/28 Sensors\|§31 Sensors]], and [[Sensors]] for format 4.0 |
 | **Set** | tool | the schemas one reading of a file uses. See [[Reference/11 Schemas\|§14 Schemas]] |
+| **Shape** | space | a named piece of a part's geometry, such as a box or a mesh. See [[Reference/16 Shapes\|§19 Shapes]] |
 | **Sidecar** | converter | a JSON file next to a converter's output, reporting what the target couldn't hold. See [[Sidecar]] |
 | **Site** | space | a frame on a node type for sensors, tendons and thrust. See [[Sites]] |
 | **Slider-crank** *(4.0)* | space | a hyperedge type whose drive pushes a pin along a rail, and a rod passes the push to a crank. See [[Slider cranks]] |
@@ -59,6 +62,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Spring** | space | pulls a joint towards a value. See [[Reference/26 Springs\|§29 Springs]] |
 | **Stage** | converter | a tiny-mass link a converter puts between two joints in series. See [[Output names]] |
 | **Stops** | space | where a joint's parts hit something; a zero offset doesn't move them. See [[Reference/24 Joint limits\|§27 Joint limits]] |
+| **Surface** | space | how a material or a shape touches others: friction, bounce, softness. See [[Reference/21 Contact\|§24 Contact]] |
 | **Tag** *(4.0)* | space | an author-defined classification on a type, inherited by its graph elements and selected with `#tag`. See [[Patterns]] |
 | **Tendon** | space | a hyperedge type that moves joints through a length: a cord's (spatial), or a weighted sum of joint positions (fixed). See [[Tendons]] |
 | **Zero offset** | space | how far a joint has moved from the pose its ends are written in when it reads 0. See [[Reference/23 Joints\|§26 Joints]] |

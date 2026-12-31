@@ -20,7 +20,7 @@ from .problems import Problem, ValidationError, loads, unusable
 from .starlark_runtime import ModuleSource
 
 STANDARD = Path(__file__).parent / "standard"
-SCALARS = ("real", "integer", "bool", "string")
+SCALARS = ("real", "integer", "bool", "string", "file")
 WHOLE = ("robot", "space")  # the two targets the core has itself; every other target is a section a schema declares
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # What the core itself owns on a file, space, robot or element, and in an expression: no schema may take these names.
@@ -331,12 +331,14 @@ class Reading:
     - `known`: every definition found, in the set or not: the space hash needs them.
     - `left_out`: the optional ones that are not in the set.
     - `in_space`: the names the space gives, with their `(major, minor)`.
+    - `files`: the contents of the space's files by path, or `None` when there was no folder to read them from.
     """
     used: dict[str, Schema] = field(default_factory=dict)
     known: dict[str, Schema] = field(default_factory=dict)
     left_out: set = field(default_factory=set)
     in_space: dict[str, tuple] = field(default_factory=dict)
     notes: list = field(default_factory=list)
+    files: Optional[dict[str, bytes]] = None
 
 
 def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: Iterable[Schema], load_file) -> Reading:

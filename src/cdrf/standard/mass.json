@@ -1,0 +1,28 @@
+{
+  "schema": "mass",
+  "version": "1.0",
+  "description": "What a part weighs: its mass, centre of mass and inertia, as stated.",
+  "builds_on": {"graph": "1.0", "frames": "1.0"},
+  "starlark": "mass.star",
+  "value_types": {
+    "Inertia": {
+      "class": {
+        "ixx": {"type": "real", "min": 0},
+        "iyy": {"type": "real", "min": 0},
+        "izz": {"type": "real", "min": 0},
+        "ixy": {"type": "real", "default": 0},
+        "ixz": {"type": "real", "default": 0},
+        "iyz": {"type": "real", "default": 0}
+      },
+      "check": "possible",
+      "unit": "kg m^2"
+    }
+  },
+  "on": {
+    "graph.node_types": {
+      "total": {"type": "real", "min": 0, "unit": "kg"},
+      "com": {"type": "frames.Point", "default": [0, 0, 0], "description": "the centre of mass, in the node frame"},
+      "inertia": {"type": "Inertia", "optional": true, "description": "about the centre of mass, along the node's axes; without it, a point mass"}
+    }
+  }
+}

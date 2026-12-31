@@ -3,7 +3,6 @@
 They are skipped, not deleted: the build Action that brings a part back rewrites its tests in the new form and takes
 its lines out of `WAITING`. An Action is named by its Hash in the owner's work graph.
 """
-BODIES = "bodies and materials: build Action jxm1e"
 MJCF = "the MJCF converter: build Action t7sjp"
 SECOND = "couplings, tendons and soft parts: the second version, no build Action yet"
 GONE = "slider-cranks are not in the new form"
@@ -14,14 +13,14 @@ def replaced(by: str) -> str:
     return f"format 4.0; the new form's test is in {by}"
 
 
-CORE, HASH, SCHEMAS, GRAPH, FRAMES = (replaced(f"tests/{f}.py") for f in (
-    "test_core", "test_space_hash", "test_schemas", "test_graph", "test_frames"))
+CORE, HASH, SCHEMAS, GRAPH, FRAMES, BODIES = (replaced(f"tests/{f}.py") for f in (
+    "test_core", "test_space_hash", "test_schemas", "test_graph", "test_frames", "test_bodies"))
 JOINTS, DRIVES = replaced("tests/test_joints.py"), replaced("tests/test_drives_sensors.py")
 ROOT = "naming a root is not in the new form: a robot is built out from its anchored nodes (tests/test_frames.py)"
 
 # file → reason, or file → {test: reason}, where "*" stands for the file's other tests
 WAITING = {
-    "test_batch": f"many robots at once, over {BODIES}",
+    "test_batch": "many robots at once is not in the new form: build Action wx49h measures whether it is needed",
     "test_cli": {"*": replaced("tests/test_command_line.py"),
                  "test_convert_writes_the_file_and_sidecar": MJCF, "test_convert_defaults_to_the_inputs_name": MJCF,
                  "test_convert_refuses_a_space_and_strict_losses_without_writing": MJCF},
@@ -49,10 +48,13 @@ WAITING = {
     "test_mjcf": MJCF,
     "test_namespaces": f"namespaces and imports: {OPEN}",
     "test_numeric_values": CORE,
-    "test_prototype_parity": f"{BODIES}; its poses are in tests/test_frames.py, and joints are compared on walker in tests/test_joints.py",
+    "test_prototype_parity": "format 4.0; its poses are in tests/test_frames.py, its bodies in tests/test_bodies.py, and joints are compared on walker in tests/test_joints.py",
     "test_references": f"parameters that name a type or a robot: {OPEN}",
     "test_resolve": {
         "*": BODIES,
+        "test_primitive_mass_properties": None,
+        "test_inertia_scaling_rules": f"a rule for how a stated inertia follows a scale: expressions say it in the new form (tests/test_bodies.py); as a rule: {OPEN}",
+        "test_user_and_simulator_features": f"settings for one simulator on a type: {OPEN}",
         "test_drive_axis_is_mapped_into_the_joint_frame": "a drive has no axis in the new form: the joint it points at has it",
         "test_anchor_axis_is_in_the_world_frame": "an axis to the world is in the anchor's frame in the new form (tests/test_joints.py)",
         "test_initial_from_the_graph_overrides_the_type": JOINTS,
@@ -71,7 +73,7 @@ WAITING = {
     "test_tendons": SECOND,
     "test_validate": {
         "*": CORE,
-        "test_space_rule": f"rules of {BODIES}; those of joints and drives are in tests/test_joints.py and tests/test_drives_sensors.py, the core's own in tests/test_core.py",
+        "test_space_rule": "format 4.0; the rules of bodies are in tests/test_bodies.py, those of joints and drives in tests/test_joints.py and tests/test_drives_sensors.py, the core's own in tests/test_core.py",
         "test_graph_rule": GRAPH,
         "test_where_filter": f"'where' on an edge type: {OPEN}",
         "test_a_reference_names_only_existing_node_types": f"parameters that name a type: {OPEN}",

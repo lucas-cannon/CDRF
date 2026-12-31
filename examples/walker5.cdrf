@@ -1,7 +1,7 @@
 {
   "cdrf": "5.0",
   "meta": {
-    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph, frames, joints, drives and sensors, until the other schemas are written.",
+    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph, where everything sits, its bodies, joints, drives and sensors, until the other schemas are written.",
     "license": "Apache-2.0"
   },
   "schemas": {
@@ -12,6 +12,13 @@
     "schemas": {
       "graph": {"version": "1.0"},
       "frames": {"version": "1.0"},
+      "shapes": {"version": "1.0"},
+      "visual": {"version": "1.0"},
+      "collision": {"version": "1.0"},
+      "mass": {"version": "1.0"},
+      "materials": {"version": "1.0"},
+      "contact": {"version": "1.0"},
+      "rigid_body": {"version": "1.0"},
       "joints": {"version": "1.0"},
       "joint_limits": {"version": "1.0"},
       "joint_dynamics": {"version": "1.0"},
@@ -22,6 +29,12 @@
       "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
       "knee_radius": {"type": "real", "min": 0.004, "max": 0.01, "default": 0.006, "unit": "m"}
     },
+    "material_types": {
+      "plastic": {
+        "materials": {"density": 1000},
+        "contact": {"surface": {"friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}}
+      }
+    },
     "node_types": {
       "Torso": {
         "graph": {"ports": {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}},
@@ -29,6 +42,11 @@
           "slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
           "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}
         }},
+        "shapes": {"geometry": {"ball": {"sphere": {"radius": "${0.03 * scale}"}}}},
+        "visual": {"shapes": {"ball": {"color": [0.6, 0.6, 0.65, 1]}}},
+        "collision": {"shapes": {"ball": {}}},
+        "materials": {"shapes": {"ball": {"material": "plastic"}}},
+        "rigid_body": {},
         "joints": {
           "joints": {
             "x": {"type": "prismatic", "axis": [1, 0, 0]},
@@ -45,18 +63,35 @@
         },
         "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}},
         "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}},
+        "shapes": {"geometry": {"link": {
+          "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+          "capsule": {"radius": "${knee_radius}", "length": "${length}"}
+        }}},
+        "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}},
+        "collision": {"shapes": {"link": {}}},
+        "materials": {"shapes": {"link": {"material": "plastic"}}},
+        "rigid_body": {},
         "sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
       },
       "Foot/Flat": {
         "graph": {"ports": {"in": {"type": "leg"}}},
-        "frames": {"ports": {"in": {}}}
+        "frames": {"ports": {"in": {}}},
+        "shapes": {"geometry": {"sole": {"pose": {"xyz": [0.01, 0, 0]}, "box": {"size": [0.02, 0.012, 0.004]}}}},
+        "collision": {"shapes": {"sole": {}}},
+        "materials": {"shapes": {"sole": {"material": "plastic"}}},
+        "contact": {"shapes": {"sole": {"friction": {"static": 1.5, "dynamic": 1.2}}}},
+        "rigid_body": {}
       },
       "Foot/Ball": {
         "features": {
           "pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}
         },
         "graph": {"ports": {"in": {"type": "leg"}}},
-        "frames": {"ports": {"in": {}}}
+        "frames": {"ports": {"in": {}}},
+        "shapes": {"geometry": {"ball": {"pose": {"xyz": [0.006, 0, 0]}, "sphere": {"radius": 0.006}}}},
+        "collision": {"shapes": {"ball": {}}},
+        "materials": {"shapes": {"ball": {"material": "plastic"}}},
+        "rigid_body": {}
       }
     },
     "edge_types": {
@@ -99,7 +134,7 @@
   },
   "graphs": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:9bfa3924e50f189d8b50e7f21f382f65f308f0554e986d1d809649f35e5aa2d6"},
+      "space": {"name": "examples/walker", "hash": "sha256:53c3dfc51724c3178fb00320d5315bf1d8c8d35f465bcddd6eff9433d53eae2d"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
         "torso": {"type": "Torso", "frames": {"anchor": {}}},
