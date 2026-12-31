@@ -66,10 +66,10 @@ On an edge type:
    forgotten one is found. A type with a pose that waits for a robot (§14.7) is checked there.
 2. An end that is left out has its port on the join frame. With both left out, the two ports coincide, axes and all.
 3. Neither end comes first. The two poses say how the ports sit *at rest*: with every joint, if a schema gives the edge any,
-   at zero. How a joint moves them is that schema's to say.
+   at zero. How a joint moves them is that schema's to say: `joints` (§26) in the standard ones.
 4. Any node **may** have an anchor, and any number of them. A node's own comes before its type's. A node of a type with an
    anchor can't be let go again, so an anchor that some robots do without goes on their nodes.
-5. An anchor says where a node is held, and no more. Unless another schema gives it joints to the world, it can't move.
+5. An anchor says where a node is held, and no more. Unless another schema gives it joints to the world, as `joints` does (§26), it can't move.
 6. The type of `frames.ends` is `frames.Ends`. A schema that turns a join at rest, as a joint's offset does, changes that
    type (§14.4). It then works for an end with no pose written, but not for an edge type without `frames` data.
 

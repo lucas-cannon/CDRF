@@ -269,6 +269,8 @@ class Element:
             if not self._applies(schema) or spec.optional:
                 raise Missing(f"{at} is not stated")
             if not spec.has_default:
+                if self.instance and schema.name not in self.raw:
+                    raise Bad(self.instance.where + pointer(schema.name), f"its type '{self.id}' has no {schema.name} data")
                 raise Bad(at, "required, but missing")
             raw, literal = spec.default, True
         v = self._read(spec.type, raw, at, [spec.raw], literal)
@@ -688,18 +690,20 @@ class Model:
         at no instance and at no item an instance may set."""
         key = (el.section, el.id, schema.name, f)
         if key not in self._plain:
-            self._plain[key] = (not self.changers and not self._points_inside(schema.on[el.section][f].type, set())
+            self._plain[key] = (not self._varies(schema.on[el.section][f].type, set())
                                 and "${" not in json.dumps(table(el.raw.get(schema.name)).get(f)))
         return self._plain[key]
 
-    def _points_inside(self, t: Type, seen: set) -> bool:
-        if t.kind in ("ref", "item") or t.kind == "pick" and not t.beside:
+    def _varies(self, t: Type, seen: set) -> bool:
+        """Whether one written value of a type may read differently in two robots: it holds a type that a schema changes, or
+        a pointer to an instance or its items."""
+        if t.kind in ("ref", "item") or t.kind == "pick" and not t.beside or t.kind == "value" and (t.owner, t.name) in self.changers:
             return True
         if t.kind == "value" and (t.owner, t.name) not in seen:
             seen.add((t.owner, t.name))
             d = self.schemas[t.owner].value_types[t.name]
-            return any(self._points_inside(s.type, seen) for s in (d["class"].values() if "class" in d else [d["is"]]))
-        return any(self._points_inside(x, seen) for x in (t.of, t.key) if x is not None)
+            return any(self._varies(s.type, seen) for s in (d["class"].values() if "class" in d else [d["is"]]))
+        return any(self._varies(x, seen) for x in (t.of, t.key) if x is not None)
 
     # --- Starlark ---
     def starlark(self, run):

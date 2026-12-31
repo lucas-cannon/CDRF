@@ -27,8 +27,8 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16–25 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); and §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1) |
+| §1–5, §9.2, §10, §12, §14, §16–32 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
 
 Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 <!-- wiki -->
@@ -56,6 +56,13 @@ Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cd
 - [[Reference/20 Materials|§23 Materials]]: the `materials` schema: what shapes are made of
 - [[Reference/21 Contact|§24 Contact]]: the `contact` schema: friction, bounce and softness
 - [[Reference/22 Rigid body|§25 Rigid body]]: the `rigid_body` schema: a body's mass from its shapes
+- [[Reference/23 Joints|§26 Joints]]: the `joints` schema: types, axes, series, zero offsets
+- [[Reference/24 Joint limits|§27 Joint limits]]: stops, a robot's own range, effort and velocity
+- [[Reference/25 Joint dynamics|§28 Joint dynamics]]: damping, friction, armature
+- [[Reference/26 Springs|§29 Springs]]: springs at joints
+- [[Reference/27 Drives|§30 Drives]]: motors, each pointing at its joint
+- [[Reference/28 Sensors|§31 Sensors]]: what a part senses, and where
+- [[Reference/29 Limit sweep|§32 Limit sweep]]: how a robot's range was found
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
