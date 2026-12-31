@@ -36,7 +36,8 @@ A **pose** has:
 1. A pose of frame A given *in* frame B takes a point's coordinates `p` in A to `R·p + xyz` in B.
 2. `{}` is the pose of a frame that coincides with the one it is given in.
 3. A direction that is not of length 1 is refused, not scaled. A program may rely on its length.
-4. `rpy` is the one way to write a rotation. A quaternion is refused.
+4. `rpy` is the one way to write a rotation. A quaternion is refused. (Format 4.0 also took `quat`, as `[x, y, z, w]`; the
+   sections still on it show that.)
 
 ### 18.2 Ports, joins and anchors
 
@@ -62,7 +63,7 @@ On an edge type:
 ```
 
 1. In a space that names `frames`, every port of every node type **must** have a pose, `{}` included, so that a
-   forgotten one is found.
+   forgotten one is found. A type with a pose that waits for a robot (§14.7) is checked there.
 2. An end that is left out has its port on the join frame. With both left out, the two ports coincide, axes and all.
 3. Neither end comes first. The two poses say how the ports sit *at rest*: with every joint, if a schema gives the edge any,
    at zero. How a joint moves them is that schema's to say.
@@ -101,8 +102,7 @@ On a robot, worked out and never written (§14.4):
 1. It is the robot at rest, with every joint at zero.
 2. It does not check that a loop closes, nor that a second anchor in a piece is where its node ends up. Either may be meant:
    joints can make up the difference.
-3. It is worked out from poses as other schemas have changed them. `position` and `rotation` are not of a type that a
-   schema can change, so no change is made twice.
+3. It is worked out from poses as other schemas have changed them, and is not itself changed (§14.4).
 
 ### 18.5 Functions
 
@@ -121,7 +121,8 @@ Expressions and constraints call these as `frames.<name>(…)`. All of them need
 {"expr": "len(frames.roots()) == 2", "description": "two fingers, not joined to each other"}
 ```
 
-A pose that reads one of these depends on itself, and is refused.
+A pose that reads one of these depends on itself, and is refused. Each call reads the whole layout, so a constraint that calls
+one for every node of a robot with hundreds of them may meet the reader's time limit (§3.1).
 <!-- wiki -->
 
 In Python, `cdrf.layout(robot)` gives the same with transforms (`cdrf.Tf`): `.roots`, `.order`, `.tree`, `.loops` and `.pose`.

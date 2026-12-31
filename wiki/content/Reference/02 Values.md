@@ -29,7 +29,7 @@ with floating-point numbers and the `struct` extension, plus the library below.
 
 Use `True`/`False`, `and`/`or`/`not`, and `a if condition else b`. Exponentiation is `pow(a, b)`; `**`, `&&`, `||`, `!` and
 `?:` are not supported. Integers remain integers and `/` performs floating-point division. A numeric field refuses a
-bool. A `real` value always reads as a floating-point number and an `integer` as an integer, whether written `3` or `3.0`. Division by zero, math domain errors, results that are not finite, and type errors are failures.
+bool. A `real` value always reads as a floating-point number and an `integer` as an integer, whether written `3` or `3.0`, and `-0.0` reads as `0.0`. Division by zero, math domain errors, results that are not finite, and type errors are failures.
 
 The library is `pi`, the standard Starlark built-ins (`len`, `all`, `any`, `min`, `max`, `sorted` and others), and `sin`, `cos`,
 `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `floor`, `ceil`, `exp`, `log`, `pow`, `clamp`, `sum`, `distinct` and `average`.

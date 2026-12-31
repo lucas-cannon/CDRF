@@ -51,7 +51,7 @@ Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` 
 | `value_types` | name → value type (§14.3) | `{}` | types of its own, for its fields and for schemas that build on it |
 | `on` | target → field name → field (§14.2) | `{}` | the fields it puts on elements |
 | `starlark` | file name | none | its Starlark file, beside this one |
-| `rules` | list of `{on, check}` | `[]` | a target, and the function that checks it (§14.5) |
+| `rules` | list of `{on, check, always}` | `[]` | a target, the function that checks it, and whether it runs on elements without the schema's data (§14.5) |
 | `functions` | list of names | `[]` | the functions expressions may call (§14.5) |
 | `changes` | value type → Python function | `{}` | the values of other schemas it changes (§14.4) |
 
@@ -113,7 +113,7 @@ list of messages, empty when all is well.
 3. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
    Entries can then be added beside it later.
 4. A `check` runs on every value of the type, wherever a schema uses it, as the value is read, and again after a change (§14.4).
-   It gets the value alone. A check that needs more is a rule (§14.5).
+   It gets the value alone, in the form of §16: a class as a dictionary, with `None` for an optional entry left out. A check that needs more is a rule (§14.5).
 
 ### 14.4 Python: derived values and changes
 
@@ -134,7 +134,8 @@ only what it builds on.
 2. A schema changes only types of schemas it builds on, never its own.
 3. Two schemas that change the same value on the same element is an error. No order between them is implied. They may change
    different parts of a value when the parts are value types of their own.
-4. The result **must** be a value of the type. It is not changed again.
+4. The result **must** be a value of the type, where `None` for an optional entry leaves it out. It is not changed again. Nor is
+   a derived value, or anything in it: it is worked out from values already changed.
 5. A schema that changes values is always required (§14.6): without it, the others' values would be wrong.
 6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file. What it is given
    is a copy.
@@ -159,7 +160,8 @@ def cables(x):
 ```
 
 1. **A rule** gets one element (§16) and returns a list of messages: empty when all is well. It runs on every element of
-   its target that has the schema's data, itself or through its type. A rule on `robot` or `space` always runs.
+   its target that has the schema's data, itself or through its type, or on all of them with `"always": true`. A rule on `robot` or
+   `space` always runs.
 2. Rules run once every value has been checked against its type, so they can rely on that.
 3. A rule on a type runs on it in the space, and in each robot on the type as each instance has it.
 4. **A function** in `functions` is called in expressions as `wiring.cables()`. The core passes the element the expression is
