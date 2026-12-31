@@ -1,0 +1,66 @@
+<mujoco model="torso">
+  <compiler angle="radian" inertiafromgeom="false" autolimits="true"/>
+  <default>
+    <default class="collision"><geom group="3"/></default>
+    <default class="visual"><geom contype="0" conaffinity="0" group="1"/></default>
+  </default>
+  <worldbody>
+    <body name="torso.anchor/0.stage" pos="0.0 0.0 0.0">
+      <joint name="torso.anchor/0" type="slide" pos="0.0 0.0 0.0" axis="1.0 0.0 0.0" range="-100.0 100.0"/>
+      <inertial pos="0.0 0.0 0.0" mass="1e-05" diaginertia="1e-10 1e-10 1e-10"/>
+      <body name="torso.anchor/1.stage" pos="0.0 0.0 0.0">
+        <joint name="torso.anchor/1" type="slide" pos="0.0 0.0 0.0" axis="0.0 0.0 1.0" range="-100.0 100.0"/>
+        <inertial pos="0.0 0.0 0.0" mass="1e-05" diaginertia="1e-10 1e-10 1e-10"/>
+        <body name="torso" pos="0.0 0.0 0.0">
+          <joint name="torso.anchor/2" type="hinge" pos="0.0 0.0 0.0" axis="0.0 1.0 0.0"/>
+          <inertial pos="0.0 0.0 0.0" mass="0.11309733552923254" diaginertia="4.071504079052371e-05 4.071504079052371e-05 4.071504079052371e-05"/>
+          <geom name="torso.collision0" class="collision" type="sphere" size="0.03" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" friction="1.0 0.005 0.0001"/>
+          <geom name="torso.visual0" class="visual" type="sphere" size="0.03" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" rgba="0.6 0.6 0.65 1.0"/>
+          <body name="l0" pos="0.03 0.0 0.0">
+            <joint name="e0/0" type="hinge" pos="0.0 0.0 0.0" axis="0.0 1.0 0.0" range="-1.5 1.5" damping="0.137" armature="0.0001" actuatorfrcrange="-3.4 3.4"/>
+            <inertial pos="1.5308084989341916e-18 0.0 -0.025" mass="0.006559645460695489" fullinertia="1.909294138759767e-06 1.909294138759767e-06 1.1481641502927691e-07 0.0 2.1976014005077734e-22 0.0"/>
+            <geom name="l0.collision0" class="collision" type="capsule" size="0.006 0.025" pos="1.5308084989341916e-18 0.0 -0.025" quat="6.123233995736766e-17 0.0 1.0 0.0" friction="1.0 0.005 0.0001"/>
+            <geom name="l0.visual0" class="visual" type="capsule" size="0.006 0.025" pos="1.5308084989341916e-18 0.0 -0.025" quat="6.123233995736766e-17 0.0 1.0 0.0" rgba="0.8 0.3 0.2 1.0"/>
+            <site name="l0.tip" pos="3.061616997868383e-18 0.0 -0.05" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" size="0.056"/>
+            <body name="l1" pos="3.469446951953614e-18 0.0 -0.05">
+              <joint name="e1/0" type="hinge" pos="0.0 0.0 0.0" axis="0.0 1.0 0.0" range="-1.5 1.5" damping="0.137" armature="0.0001" actuatorfrcrange="-3.4 3.4"/>
+              <inertial pos="1.2246467991473532e-18 0.0 -0.02" mass="0.005428672105403163" fullinertia="1.1002711986073233e-06 1.1002711986073233e-06 9.445889463401503e-08 0.0 1.2317648186039367e-22 0.0"/>
+              <geom name="l1.collision0" class="collision" type="capsule" size="0.006 0.02" pos="1.2246467991473532e-18 0.0 -0.02" quat="6.123233995736766e-17 0.0 1.0 0.0" friction="1.0 0.005 0.0001"/>
+              <geom name="l1.visual0" class="visual" type="capsule" size="0.006 0.02" pos="1.2246467991473532e-18 0.0 -0.02" quat="6.123233995736766e-17 0.0 1.0 0.0" rgba="0.8 0.3 0.2 1.0"/>
+              <site name="l1.tip" pos="2.4492935982947064e-18 0.0 -0.04" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" size="0.046"/>
+              <body name="f0" pos="3.469446951953614e-18 0.0 -0.039999999999999994">
+                <joint name="e2/0" type="hinge" pos="0.0 0.0 0.0" axis="0.0 1.0 0.0" range="-1.5 1.5" damping="0.137" armature="0.0001" actuatorfrcrange="-3.4 3.4"/>
+                <inertial pos="6.123233995736766e-19 0.0 -0.01" mass="0.00096" fullinertia="4.352e-08 3.3280000000000004e-08 1.2800000000000002e-08 0.0 1.8810574834903344e-24 0.0"/>
+                <geom name="f0.collision0" class="collision" type="box" size="0.01 0.006 0.002" pos="6.123233995736766e-19 0.0 -0.01" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" friction="1.2 0.005 0.0001"/>
+              </body>
+            </body>
+          </body>
+          <body name="r0" pos="-0.03 0.0 0.0">
+            <joint name="e3/0" type="hinge" pos="0.0 0.0 0.0" axis="0.0 1.0 0.0" range="-1.5 1.5" damping="0.137" armature="0.0001" actuatorfrcrange="-3.4 3.4"/>
+            <inertial pos="1.5308084989341916e-18 0.0 -0.025" mass="0.006559645460695489" fullinertia="1.909294138759767e-06 1.909294138759767e-06 1.1481641502927691e-07 0.0 2.1976014005077734e-22 0.0"/>
+            <geom name="r0.collision0" class="collision" type="capsule" size="0.006 0.025" pos="1.5308084989341916e-18 0.0 -0.025" quat="6.123233995736766e-17 0.0 1.0 0.0" friction="1.0 0.005 0.0001"/>
+            <geom name="r0.visual0" class="visual" type="capsule" size="0.006 0.025" pos="1.5308084989341916e-18 0.0 -0.025" quat="6.123233995736766e-17 0.0 1.0 0.0" rgba="0.8 0.3 0.2 1.0"/>
+            <site name="r0.tip" pos="3.061616997868383e-18 0.0 -0.05" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" size="0.056"/>
+            <body name="f1" pos="3.469446951953614e-18 0.0 -0.05">
+              <joint name="e4/0" type="hinge" pos="0.0 0.0 0.0" axis="0.0 1.0 0.0" range="-1.5 1.5" damping="0.137" armature="0.0001" actuatorfrcrange="-3.4 3.4"/>
+              <inertial pos="3.6739403974420597e-19 0.0 -0.006" mass="0.0009047786842338604" diaginertia="1.3028813052967591e-08 1.3028813052967591e-08 1.3028813052967591e-08"/>
+              <geom name="f1.collision0" class="collision" type="sphere" size="0.006" pos="3.6739403974420597e-19 0.0 -0.006" quat="0.7071067811865476 0.0 0.7071067811865475 0.0" friction="1.0 0.005 0.0001"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="e0/0" joint="e0/0" gear="0.93" ctrlrange="-1.0 1.0"/>
+    <motor name="e1/0" joint="e1/0" gear="0.93" ctrlrange="-1.0 1.0"/>
+    <motor name="e2/0" joint="e2/0" gear="0.93" ctrlrange="-1.0 1.0"/>
+    <motor name="e3/0" joint="e3/0" gear="0.93" ctrlrange="-1.0 1.0"/>
+    <motor name="e4/0" joint="e4/0" gear="0.93" ctrlrange="-1.0 1.0"/>
+  </actuator>
+  <sensor>
+    <force name="l0.tip" site="l0.tip"/>
+    <force name="l1.tip" site="l1.tip"/>
+    <force name="r0.tip" site="r0.tip"/>
+  </sensor>
+</mujoco>
