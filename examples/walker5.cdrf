@@ -1,7 +1,7 @@
 {
   "cdrf": "5.0",
   "meta": {
-    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph only, until the other schemas are written.",
+    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph and where everything sits, until the other schemas are written.",
     "license": "Apache-2.0"
   },
   "schemas": {
@@ -10,7 +10,8 @@
   "space": {
     "name": "examples/walker",
     "schemas": {
-      "graph": {"version": "1.0"}
+      "graph": {"version": "1.0"},
+      "frames": {"version": "1.0"}
     },
     "parameters": {
       "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
@@ -18,22 +19,29 @@
     },
     "node_types": {
       "Torso": {
-        "graph": {"ports": {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}}
+        "graph": {"ports": {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}},
+        "frames": {"ports": {
+          "slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+          "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}
+        }}
       },
       "Knee": {
         "features": {
           "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
         },
-        "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}
+        "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}},
+        "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}
       },
       "Foot/Flat": {
-        "graph": {"ports": {"in": {"type": "leg"}}}
+        "graph": {"ports": {"in": {"type": "leg"}}},
+        "frames": {"ports": {"in": {}}}
       },
       "Foot/Ball": {
         "features": {
           "pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}
         },
-        "graph": {"ports": {"in": {"type": "leg"}}}
+        "graph": {"ports": {"in": {"type": "leg"}}},
+        "frames": {"ports": {"in": {}}}
       }
     },
     "edge_types": {
@@ -63,10 +71,10 @@
   },
   "graphs": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:b9a86d2456b50a3e8d79b472460afce4f7b76bbb120eb34cbf74fa75df4d160e"},
+      "space": {"name": "examples/walker", "hash": "sha256:31b3a947a3d864fee3928b2d031f066b94fd48e841d95def40966458b7dcc20c"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
-        "torso": {"type": "Torso"},
+        "torso": {"type": "Torso", "frames": {"anchor": {}}},
         "l0": {"type": "Knee", "features": {"length": 0.05}},
         "l1": {"type": "Knee", "features": {"length": 0.04}},
         "f0": {"type": "Foot/Flat"},

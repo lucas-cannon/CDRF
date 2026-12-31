@@ -3,7 +3,6 @@
 They are skipped, not deleted: the build Action that brings a part back rewrites its tests in the new form and takes
 its lines out of `WAITING`. An Action is named by its Hash in the owner's work graph.
 """
-FRAMES = "frames and the rest pose: build Action 3magb"
 BODIES = "bodies and materials: build Action jxm1e"
 JOINTS = "joints and drives: build Action w83z5"
 MJCF = "the MJCF converter: build Action t7sjp"
@@ -16,7 +15,9 @@ def replaced(by: str) -> str:
     return f"format 4.0; the new form's test is in {by}"
 
 
-CORE, HASH, SCHEMAS, GRAPH = (replaced(f"tests/{f}.py") for f in ("test_core", "test_space_hash", "test_schemas", "test_graph"))
+CORE, HASH, SCHEMAS, GRAPH, FRAMES = (replaced(f"tests/{f}.py") for f in (
+    "test_core", "test_space_hash", "test_schemas", "test_graph", "test_frames"))
+ROOT = "naming a root is not in the new form: a robot is built out from its anchored nodes (tests/test_frames.py)"
 
 # file → reason, or file → {test: reason}, where "*" stands for the file's other tests
 WAITING = {
@@ -32,8 +33,8 @@ WAITING = {
     "test_files": CORE,
     "test_graph_program": {
         "*": CORE,
-        "test_rule_families_validate_and_resolve": f"rooted graph queries: {FRAMES}",
-        "test_cycle_and_disconnected_topology_remain_queryable_but_not_rooted": f"rooted graph queries: {FRAMES}",
+        "test_rule_families_validate_and_resolve": FRAMES,
+        "test_cycle_and_disconnected_topology_remain_queryable_but_not_rooted": FRAMES,
         "test_welded_anchor_is_the_root_fallback_even_if_not_first": FRAMES,
         "test_joint_and_drive_counts_include_selected_anchors_and_passive_hinges": JOINTS,
         "test_graph_dependent_shape_defers_derived_mass_rules_at_space_defaults": BODIES,
@@ -45,20 +46,20 @@ WAITING = {
     "test_mjcf": MJCF,
     "test_namespaces": f"namespaces and imports: {OPEN}",
     "test_numeric_values": CORE,
-    "test_prototype_parity": f"{FRAMES}; {BODIES}; {JOINTS}",
+    "test_prototype_parity": f"{BODIES}; {JOINTS}; its poses are in tests/test_frames.py",
     "test_references": f"parameters that name a type or a robot: {OPEN}",
     "test_resolve": {
         "*": BODIES,
         "test_drive_axis_is_mapped_into_the_joint_frame": JOINTS, "test_anchor_axis_is_in_the_world_frame": JOINTS,
         "test_initial_from_the_graph_overrides_the_type": JOINTS,
         "test_base_is_the_first_anchored_node": FRAMES, "test_poses_are_consistent_across_inverted_edges": FRAMES,
-        "test_cycles_and_components": FRAMES, "test_the_graph_root_is_the_base": FRAMES,
-        "test_a_bad_root_is_refused": FRAMES, "test_root_false_keeps_the_hash": FRAMES,
+        "test_cycles_and_components": FRAMES, "test_the_graph_root_is_the_base": ROOT,
+        "test_a_bad_root_is_refused": ROOT, "test_root_false_keeps_the_hash": ROOT,
         "test_format_only_elements_resolve": SECOND,
         "test_imports_qualify_names_and_read_their_own_parameters": f"imports: {OPEN}",
     },
     "test_rigid_merge": MJCF,
-    "test_root_selection": FRAMES,
+    "test_root_selection": ROOT,
     "test_settings": MJCF,
     "test_slider_cranks": GONE,
     "test_structural_constraints": GRAPH,

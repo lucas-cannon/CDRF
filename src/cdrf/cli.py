@@ -88,6 +88,9 @@ def _values(m: Model, e) -> None:
                 pass
             except (NeedsRobot, Unavailable) as why:
                 print(f"  {s.name}.{f}: {why}")
+        for f in e.raw.get(s.name, {}) if e.type else ():  # what an instance sets of its type's
+            if f not in s.on.get(e.section, {}):
+                print(f"  {s.name}.{f} = {json.dumps(e.field(f'{s.name}.{f}'), ensure_ascii=False)}")
 
 
 def _knob(d: dict) -> str:

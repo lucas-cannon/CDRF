@@ -10,9 +10,9 @@ git worktree add ../CDRF-format4 e4b2991
 
 | File in `cdrf4/` | What it holds | Read by |
 |---|---|---|
-| `layout.py`, `program.py` (rooted queries) | the rest pose, roots, trees | 3magb, frames |
-| `resolve.py` | bodies, joints, drives, anchors, batches | 3magb, jxm1e, w83z5 |
-| `validate.py`, `model.py` | the checks and the typed fields of each part | 3magb, jxm1e, w83z5 |
+| `program.py`, `graph_queries.star` | what Starlark could ask of a graph: joints and drives, and named measurements | w83z5 |
+| `resolve.py` | bodies, joints, drives, anchors, batches | jxm1e, w83z5 |
+| `validate.py`, `model.py` | the checks and the typed fields of each part | jxm1e, w83z5 |
 | `convert/` | the MJCF converter and its shared code | t7sjp |
 | `cdrf.schema.json` | the structure of format 4.0; the wiki still colours its examples with it | hef0q |
 | `space.py`, `derive.py`, `edit.py` | imports, groups, tags, derived spaces, the editing helpers | none yet: the owner's to decide |

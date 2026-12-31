@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import functools
 import hashlib
+import importlib
 import importlib.metadata
 import json
 import re
@@ -112,13 +113,17 @@ class Schema:
         self.value_types: dict[str, dict] = {}
         self.on: dict[str, dict[str, FieldSpec]] = {}
         for name, d in raw.get("value_types", {}).items():
-            self._keys(d, {"class", "is", "min", "max", "description", "unit"}, f"value_types.{name}")
+            self._keys(d, {"class", "is", "min", "max", "check", "description", "unit"}, f"value_types.{name}")
             if ("class" in d) == ("is" in d):
                 raise self.error(f"value type '{name}' needs either 'class' or 'is'")
             if not isinstance(d.get("class", {}), dict):
                 raise self.error(f"value_types.{name}.class must be an object")
+            if not isinstance(d.get("check", ""), str):
+                raise self.error(f"value_types.{name}.check must be text")
             self.value_types[name] = ({"class": {f: self._spec(x, f"{name}.{f}") for f, x in d["class"].items()}}
                                       if "class" in d else {"is": self._spec({"type": d["is"], **_bounds(d)}, name)})
+            if "check" in d:
+                self.value_types[name]["check"] = d["check"]
         self._no_endless_types()
         self.owner_of: dict[str, str] = {}
         for target, fields in raw.get("on", {}).items():
@@ -224,7 +229,7 @@ class Schema:
     # --- Starlark and Python -------------------------------------------------------------------------------------
     def _check_starlark(self) -> None:
         """The functions the definition names exist, and the source reads only what the schema builds on (§16)."""
-        wanted = [c for _, c in self.rules] + self.functions
+        wanted = [c for _, c in self.rules] + self.functions + [d["check"] for d in self.value_types.values() if "check" in d]
         self.sections_read: dict[str, str] = {}  # section → the first line of its Starlark that reads it
         if self.source is None:
             if wanted:
@@ -304,7 +309,11 @@ def schema_from_file(path, code: Any = None) -> Schema:
 @functools.lru_cache(maxsize=1)
 def standard_schemas() -> dict[str, Schema]:
     """The schemas that ship with `cdrf`."""
-    return {s.name: s for s in (schema_from_file(p) for p in sorted(STANDARD.glob("*.json")))}
+    found = {}
+    for path in sorted(STANDARD.glob("*.json")):
+        code = importlib.import_module(f".standard.{path.stem}", __package__) if path.with_suffix(".py").exists() else None
+        found[path.stem] = schema_from_file(path, code)
+    return found
 
 
 # --- which schemas a file is read with ---------------------------------------------------------------------------

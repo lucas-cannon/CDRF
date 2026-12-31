@@ -310,6 +310,8 @@ class Element:
                     else:
                         raise Bad(at + pointer(f), "required, but missing")
                 v = {f: v[f] for f in d["class"]}
+            if "check" in d and (said := self.model.said_of(self.model.schemas[t.owner], d["check"], v, at)):
+                raise Bad(at, "; ".join(said))
             return self._changed(t, v, at, limits) if change else v
         if kind in ("list", "array", "select", "pick"):
             if not isinstance(raw, list) or kind == "array" and len(raw) != t.size:
@@ -706,6 +708,17 @@ class Model:
         if what == "element":
             return e.element(*args).ref
         return getattr(e, what)(*args, **fallback)
+
+    def said_of(self, schema: Schema, check: str, v, at: str) -> list[str]:
+        """What a value type's `check` (§14.3) says is wrong with a value."""
+        source = f'load("{schema.name}", _cdrf_check="{check}")\n_cdrf_check(_cdrf_value)'
+        try:
+            said = self.starlark(lambda ex: ex.evaluate(source, {"_cdrf_value": v}, {}, f"{schema.name}.{check}"))
+        except StarlarkError as e:
+            raise Bad(at, f"check {schema.name}.{check} failed: {e}") from e
+        if not isinstance(said, list) or not all(isinstance(m, str) for m in said):
+            raise Bad(at, f"check {schema.name}.{check} must return a list of strings, not {said!r}")
+        return said
 
     def _run_rule(self, schema: Schema, check: str, elements: list[Element], problems: list) -> None:
         source = _VIEW + f'load("{schema.name}", _cdrf_rule="{check}")\n[_cdrf_rule(_cdrf_view(r)) for r in _cdrf_refs]'

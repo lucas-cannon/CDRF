@@ -1,0 +1,40 @@
+{
+  "schema": "frames",
+  "version": "1.0",
+  "description": "Where things are: the pose of each port, how the two ports of a join sit, and which parts are held to the world.",
+  "builds_on": {"graph": "1.0"},
+  "starlark": "frames.star",
+  "value_types": {
+    "Point": {"is": "real[3]", "unit": "m", "description": "a position: x, y, z"},
+    "Direction": {"is": "real[3]", "check": "unit_length", "description": "a direction, of length 1"},
+    "Pose": {"class": {
+      "xyz": {"type": "Point", "default": [0, 0, 0], "description": "the origin"},
+      "rpy": {"type": "real[3]", "unit": "rad", "default": [0, 0, 0], "description": "turns about the fixed x, y and z axes, in that order"}
+    }},
+    "Ends": {"is": "map<item<graph.end>,Pose>", "description": "each end's port in the frame of the join"},
+    "Placed": {"class": {
+      "node": {"type": "ref<graph.nodes>"},
+      "parent": {"type": "ref<graph.nodes>", "optional": true, "description": "the node it was reached from; none for a root"},
+      "edge": {"type": "ref<graph.edges>", "optional": true, "description": "the edge it was reached by; none for a root"},
+      "position": {"type": "real[3]", "unit": "m", "description": "its origin in the world"},
+      "rotation": {"type": "real[3][3]", "description": "its rotation in the world, a matrix by rows"}
+    }}
+  },
+  "on": {
+    "graph.node_types": {
+      "ports": {"type": "map<item<graph.port>,Pose>", "default": {}, "description": "each port in the node's frame"},
+      "anchor": {"type": "Pose", "optional": true, "settable": true, "description": "where the node is held to the world"}
+    },
+    "graph.edge_types": {
+      "ends": {"type": "Ends", "default": {}}
+    },
+    "robot": {
+      "layout": {"type": "list<Placed>", "derive": "placed", "description": "every node in the world, at rest"}
+    }
+  },
+  "rules": [
+    {"on": "space", "check": "every_port_has_a_pose"},
+    {"on": "robot", "check": "every_port_used_has_a_pose"}
+  ],
+  "functions": ["roots", "parent", "children", "subtree", "depth", "position"]
+}
