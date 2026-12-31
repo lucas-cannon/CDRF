@@ -30,14 +30,18 @@ On a node type:
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `graph.ports` | name → port | `{}` | the places an edge can attach |
-| `graph.ports.*.type` | string | none | what sort of port it is, in the author's words |
+| `graph.ports.*.type` **req** | string | — | what sort of port it is, in the author's words: ends name the types they take |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}}
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
 1. A port has a name and nothing about where it is: that is in `frames.ports` (§18).
-2. A port's `type` has no rule attached: ports of different types join wherever an edge type says so.
+2. A port's `type` alone decides which ends take it. Ports that the same ends take share a type, whatever node types they
+   are on; two ports that some edge type must tell apart, such as a knee's `in` and `out`, have types of their own.
+3. A type is a plain name: it is declared by being used, and is compared letter for letter, never as a pattern.
+4. A type **may** be an expression, so that a feature picks it. One that reads what is joined to what goes round in a circle and
+   is refused.
 
 ### 10.2 Ends
 
@@ -46,8 +50,7 @@ An edge type names its two **ends** and what each takes:
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `graph.ends` **req** | name → end | — | exactly two |
-| `graph.ends.*.node` **req** | patterns over node types | — | the node types allowed at this end |
-| `graph.ends.*.port` **req** | patterns over their ports | — | the ports it may take |
+| `graph.ends.*.port_type` **req** | list of port types | — | the types of port it takes, on any node type: at least one, none twice |
 
 An edge says what is at each:
 
@@ -58,16 +61,19 @@ An edge says what is at each:
 | `graph.ends.*.port` **req** | port name | — | the port of it that is used |
 
 ```json
-"torso_knee": {"graph": {"ends": {"torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
-                                  "leg":   {"node": ["Knee"],  "port": ["in"]}}}},
+"torso_knee": {"graph": {"ends": {"torso": {"port_type": ["slot"]},
+                                  "leg":   {"port_type": ["knee_in"]}}}},
 "e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"},
                                                 "leg":   {"node": "l0",    "port": "in"}}}}
 ```
 
 1. The two ends have names and no order. Neither is a parent.
-2. Each end's node **must** be of a type its end allows, and its port one the end allows.
-3. No port of a node carries two edges in a robot.
-4. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
+2. The port at each end **must** be of a type that end takes. An end can't name a node type or a port: what must be told
+   apart needs a port type of its own.
+3. Every port type an end takes **must** be the type of some port in the space, at the features' defaults, so that a misspelt
+   one is found. Where a port's type waits for a robot (§14.7), this is not checked.
+4. No port of a node carries two edges in a robot.
+5. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
    as `graph.is_tree()`.
 
 ### 10.3 Roles and members

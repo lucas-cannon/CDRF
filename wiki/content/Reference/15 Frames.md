@@ -55,9 +55,9 @@ On an edge type:
 | `frames.ends` | end name → pose | `{}` | the port at each end, in the join frame |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {}, "out": {}}},
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}},
          "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}},
-"bent": {"graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+"bent": {"graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
          "frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}},
 "torso": {"type": "Torso", "frames": {"anchor": {"xyz": [0, 0, 0.5]}}}
 ```
