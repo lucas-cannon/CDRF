@@ -1,0 +1,17 @@
+"""The rigid_body schema's rule."""
+
+def has_a_mass(x):
+    inertial = x.field("rigid_body.inertial", default=None)
+    if inertial != None:
+        return [] if inertial["mass"] > 0 else ["a rigid body has a mass of more than 0"]
+    solid = x.field("rigid_body.solid")
+    shapes = x.field("collision.shapes", default={}) if solid == "collision" else x.field("visual.shapes", default={})
+    if not shapes:
+        return ["a rigid body needs a mass: it states none, and has no %s shape to work one out from" % solid]
+    if x.field("rigid_body.density", default=None) == None:
+        made = x.field("materials.shapes", default={})
+        bare = [s for s in shapes
+                if s not in made or x.element("material_types", made[s]["material"]).field("materials.density", default=None) == None]
+        if bare:
+            return ["a rigid body needs a mass: it states none, and has no density for shape %s" % ", ".join(["'%s'" % s for s in bare])]
+    return ["a rigid body needs a mass: it states none, and a mesh of its shapes is not closed, so it has no volume"]

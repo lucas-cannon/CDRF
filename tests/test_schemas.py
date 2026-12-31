@@ -308,7 +308,8 @@ def test_a_space_brings_its_own_schema_in_its_files(tmp_path):
 
 
 def test_the_standard_schemas_are_sound():
-    assert set(cdrf.standard_schemas()) == {"graph", "components", "frames"}
+    assert set(cdrf.standard_schemas()) == {"graph", "components", "frames", "shapes", "visual", "collision", "mass", "materials", "contact",
+                                           "rigid_body"}
     for s in cdrf.standard_schemas().values():
         assert s.version == (1, 0) and s.raw["description"]
 

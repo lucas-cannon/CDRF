@@ -16,7 +16,7 @@ from typing import Any, Iterable, Optional
 from . import expr as X
 from .hashing import space_hash
 from .problems import WHOLE as LARGEST
-from .problems import Bad, Missing, NeedsRobot, Problem, Unavailable, ValidationError, pointer, table, unusable
+from .problems import Bad, Missing, NeedsRobot, NoFolder, Problem, Unavailable, ValidationError, pointer, table, unusable
 from .schemas import NAME, Reading, Schema, Type
 from .starlark_runtime import Execution, StarlarkError
 
@@ -195,7 +195,14 @@ class Element:
     def elements(self, section: str, types: Optional[Iterable[str]] = None) -> list["Element"]:
         raise ValueError("only a robot and the space hold elements")
 
-    element = elements
+    def element(self, section: str, id: str) -> "Element":
+        """The element that a pointer in this one's data means. A type of a kind without instances, such as a material, is
+        given as this element's robot has it: with the robot's parameters."""
+        if self.robot is not None and section in self.model.alone:
+            return self.robot.alone(section, id)
+        if section not in self.model.owner:
+            raise ValueError(f"there is no section '{section}'")
+        return self._whole(section).element(section, id)
 
     # --- working a value out ---
     def _given(self, schema: str) -> dict:
@@ -239,7 +246,8 @@ class Element:
         free = raw["$free"] if isinstance(raw, dict) and "$free" in raw else None
         if free is not None and (len(raw) > 1 or not isinstance(free, dict)):
             raise Bad(at, "expected {\"$free\": {…}} and nothing beside it")
-        stated = schema.name in self.raw or self.model.owner[self.section] == schema.name if self.instance else False
+        in_robot = self.robot is not None and self.section in self.model.instances  # a type, as a robot has it
+        stated = in_robot and (schema.name in self.raw or self.model.owner[self.section] == schema.name)
         if stated and f not in given and self.model.plain(self, schema, f):
             return self.model.space.element(self.section, self.id)._get(schema, f)
         literal = self.section not in self.model.instances
@@ -278,12 +286,14 @@ class Element:
         - `beside`, `entries`: the class entries already read, and their declarations, for a type written `x@entry`.
         """
         kind = t.kind
-        if kind in ("real", "integer", "bool", "string", "enum"):
+        if kind in ("real", "integer", "bool", "string", "enum", "file"):
             if X.is_expr(raw):
                 if literal:
                     raise Bad(at, "only the data on the space's types holds expressions")
                 raw = self._evaluate(raw, at)
-            v = scalar("string" if kind == "enum" else kind, raw, at)
+            v = scalar("string" if kind in ("enum", "file") else kind, raw, at)
+            if kind == "file" and v not in table(self.model.space.raw.get("files")):
+                raise Bad(at, f"{v!r} is not in the space's files table")
             if kind == "enum" and v not in t.values:
                 raise Bad(at, f"{v!r} is not one of {', '.join(t.values)}")
             if kind in ("real", "integer"):
@@ -521,7 +531,15 @@ class Whole(Element):
     def __init__(self, model, section, id, raw, where):
         super().__init__(model, section, id, raw, where=where)
         self._sections: dict[str, dict[str, Element]] = {}
+        self._alone: dict[tuple, Element] = {}
         self.key = next(self._keys)
+
+    def alone(self, section: str, id: str) -> Element:
+        """In a robot: a type of a kind without instances, with this robot's parameters."""
+        if (section, id) not in self._alone:
+            t = self.model.space.element(section, id)
+            self._alone[section, id] = Element(self.model, section, id, t.raw, self, where=t.where)
+        return self._alone[section, id]
 
     def elements(self, section: str, types: Optional[Iterable[str]] = None) -> list[Element]:
         """The elements of one section, a robot's in file order and the space's by name; `types` keeps those whose type matches a pattern."""
@@ -545,7 +563,7 @@ class Whole(Element):
 
 
 class Reads:
-    """What a schema's Python gets instead of an `Element`: the same members, limited to what the schema builds on."""
+    """What a schema's Python gets instead of an `Element`: the same members, limited to what the schema builds on, and `file`."""
 
     def __init__(self, element: Element, schema: Schema):
         self._e, self._s = element, schema
@@ -590,6 +608,13 @@ class Reads:
         self._allowed(self._e.model.owner.get(section))
         return self._wrap(self._e.element(section, id))
 
+    def file(self, path) -> bytes:
+        """The contents of a file in the space's files table, as its hash there says they are."""
+        files = self._e.model.reading.files
+        if files is None:
+            raise NoFolder(f"{self._e.where}: {self._s.name}", path)
+        return files[path]
+
 
 # --- a file, read ---------------------------------------------------------------------------------------------------
 class Model:
@@ -623,6 +648,7 @@ class Model:
             for t in s.changes:
                 self.changers.setdefault(t, []).append(s)
         self.types_of = {i: t for t, i in self.instances.items() if i}
+        self.alone = [t for t, i in self.instances.items() if not i]  # sections of types that have no instances
         for s in self.schemas.values():
             for sec, fields in s.on.items():
                 for f, spec in fields.items():
@@ -704,6 +730,8 @@ class Model:
             return whole
         if ref["of"] is not None:
             return whole.element(self.instances[ref["section"]], ref["of"]).type
+        if whole.robot is not None and ref["section"] in self.alone:
+            return whole.alone(ref["section"], ref["id"])
         return whole.element(ref["section"], ref["id"])
 
     @staticmethod
@@ -988,6 +1016,7 @@ class Model:
         if problems:
             raise ValidationError(problems)
         inside = [e for s in r._sections.values() for e in s.values()]
+        inside += [r.alone(section, i) for section in self.alone for i in self.types[section]]
         for e in (r, *inside):
             self._check_blocks(problems, e)
         self._finish(problems, [r, *inside])

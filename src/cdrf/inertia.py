@@ -1,10 +1,11 @@
-"""Mass properties: uniform solids (SPEC §6.3 "Mass") and the inertia scaling rules (§6.3.1)."""
+"""Mass properties of uniform solids (SPEC §25.2)."""
 from __future__ import annotations
 
+import io
 import math
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
+from typing import Optional
 
 from .frames import Mat, Tf, Vec, matmul, transpose
 
@@ -31,7 +32,7 @@ def primitive(kind: str, dims: dict, density: float) -> MassProps:
     """A uniform solid in its own frame (centred; cylinder and capsule axes along z).
 
     - `kind`: `box`, `sphere`, `cylinder`, `capsule` or `ellipsoid`.
-    - `dims`: `size`, `radius`, `length` or `radii` as in SPEC §6.3.
+    - `dims`: `size`, `radius`, `length` or `radii` as in SPEC §19.2.
     - `density`: kg/m³.
     """
     z = (0.0, 0.0, 0.0)
@@ -62,34 +63,29 @@ def primitive(kind: str, dims: dict, density: float) -> MassProps:
 
 
 @lru_cache(maxsize=256)
-def _mesh(path: str):
-    import trimesh
-    return trimesh.load_mesh(path, force="mesh")
+def mesh(data: bytes, kind: str, hull: bool) -> Optional[MassProps]:
+    """A mesh filled at density 1, in its own frame; `None` when it has no inside or can't be read.
 
-
-def mesh(path: Path, convex: str, transform: Tf, scale: Vec, density: float) -> MassProps:
-    """A uniform solid mesh, in the node frame.
-
-    - `path`: the mesh file.
-    - `convex`: `hull` uses the convex hull; `decompose` and `exact` the mesh itself, which must be watertight.
-    - `transform`: the shape frame in the node frame.
-    - `scale`: the body's per-axis scale, applied after `transform` (about the node origin, node axes).
-    - `density`: kg/m³.
-
-    Raises `ValueError` for a mesh that isn't watertight where it must be.
+    - `data`, `kind`: the file's contents and its extension, such as `stl`.
+    - `hull`: fill its convex hull. Otherwise the mesh itself, which must be closed.
     """
-    import numpy as np
-    m = _mesh(str(path)).copy()
-    T = np.eye(4)
-    T[:3, :3], T[:3, 3] = np.asarray(transform.R), transform.p
-    m.apply_transform(np.diag([*scale, 1.0]) @ T)
-    if convex == "hull":
-        m = m.convex_hull
-    elif not m.is_watertight:
-        raise ValueError(f"{path.name}: not watertight, so its volume is undefined (use convex: hull or an inertial)")
-    m.density = density
+    import trimesh
+    try:
+        m = trimesh.load_mesh(io.BytesIO(data), file_type=kind, force="mesh")
+        if hull:
+            m = m.convex_hull
+        if not m.is_watertight or not m.volume > 0:
+            return None
+    except Exception:  # the library raises whatever its parsers do
+        return None
+    m.density = 1.0
     return MassProps(float(m.mass), tuple(float(c) for c in m.center_mass),
                      [[float(c) for c in r] for r in m.moment_inertia])
+
+
+def of_density(mp: MassProps, density: float) -> MassProps:
+    """`mp`, worked out at density 1, at another."""
+    return MassProps(mp.mass * density, mp.com, [[c * density for c in r] for r in mp.inertia])
 
 
 def transformed(mp: MassProps, tf: Tf) -> MassProps:
@@ -111,14 +107,11 @@ def combine(parts: list[MassProps]) -> MassProps:
     return MassProps(m, com, out)
 
 
-def scale_inertial(rule: str, mp: MassProps, scale: Vec) -> MassProps:
-    """Apply a SPEC §6.3.1 scaling rule to an explicit inertial given at scale 1 in node axes."""
-    if rule == "none":
-        return mp
+def stretched(mp: MassProps, scale: Vec) -> MassProps:
+    """A body of uniform density after a stretch by `scale` along the axes of its frame; a negative one mirrors it."""
     tr = mp.inertia[0][0] + mp.inertia[1][1] + mp.inertia[2][2]
-    second = [[(0.5 * tr if r == c else 0.0) - mp.inertia[r][c] for c in range(3)] for r in range(3)]
-    k = scale[0] * scale[1] * scale[2] if rule == "uniform-density" else 1.0
-    s2 = [[k * scale[r] * second[r][c] * scale[c] for c in range(3)] for r in range(3)]
-    tr2 = s2[0][0] + s2[1][1] + s2[2][2]
+    k = abs(scale[0] * scale[1] * scale[2])
+    second = [[k * scale[r] * scale[c] * ((0.5 * tr if r == c else 0.0) - mp.inertia[r][c]) for c in range(3)] for r in range(3)]
+    tr = second[0][0] + second[1][1] + second[2][2]
     return MassProps(k * mp.mass, tuple(s * c for s, c in zip(scale, mp.com)),
-                     [[(tr2 if r == c else 0.0) - s2[r][c] for c in range(3)] for r in range(3)])
+                     [[(tr if r == c else 0.0) - second[r][c] for c in range(3)] for r in range(3)])

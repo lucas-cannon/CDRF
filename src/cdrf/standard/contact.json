@@ -1,0 +1,30 @@
+{
+  "schema": "contact",
+  "version": "1.0",
+  "description": "What happens where two shapes touch: friction, bounce and softness, of a material or of one shape.",
+  "builds_on": {"graph": "1.0", "shapes": "1.0", "materials": "1.0"},
+  "value_types": {
+    "Friction": {"class": {
+      "static": {"type": "real", "min": 0, "optional": true, "description": "coefficient before it slips"},
+      "dynamic": {"type": "real", "min": 0, "optional": true, "description": "coefficient while it slips"},
+      "torsional": {"type": "real", "min": 0, "optional": true, "unit": "m", "description": "resistance to spinning on the spot"},
+      "rolling": {"type": "real", "min": 0, "optional": true, "unit": "m", "description": "resistance to rolling"}
+    }},
+    "Surface": {"class": {
+      "friction": {"type": "Friction", "optional": true},
+      "restitution": {"type": "real", "min": 0, "max": 1, "optional": true},
+      "stiffness": {"type": "real", "min": 0, "optional": true, "unit": "N/m"},
+      "damping": {"type": "real", "min": 0, "optional": true, "unit": "N s/m"},
+      "margin": {"type": "real", "min": 0, "optional": true, "unit": "m"}
+    }}
+  },
+  "on": {
+    "materials.material_types": {
+      "surface": {"type": "Surface", "default": {}, "description": "how shapes of this material touch"}
+    },
+    "graph.node_types": {
+      "shapes": {"type": "map<item<shapes.shape>,Surface>", "default": {}, "description": "what one shape has instead of its material's"},
+      "surfaces": {"type": "map<item<shapes.shape>,Surface>", "derive": "surfaces", "description": "how each shape touches, its material's surface included"}
+    }
+  }
+}
