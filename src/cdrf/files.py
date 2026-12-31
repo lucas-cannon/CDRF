@@ -139,6 +139,12 @@ def space_hash(space: dict, extra: Iterable[Schema] = (), base: Optional[Path] =
     return hashing.space_hash(space, _reading(space, {}, base, None, tuple(extra)))
 
 
+def partial_hash(space: dict, extra: Iterable[Schema] = (), base: Optional[Path] = None) -> Optional[hashing.PartialHash]:
+    """The hash of the part of a space there are definitions for, when `space_hash` can't be worked out; else `None`."""
+    _outer({"cdrf": VERSION, "space": space})
+    return hashing.partial_hash(space, _reading(space, {}, base, None, tuple(extra)))
+
+
 def update_files(path: Union[str, Path]) -> list[str]:
     """Write the present hash of every file in the table of the space at `path`; returns the paths whose hash changed.
     The rest of the text is left as it is."""

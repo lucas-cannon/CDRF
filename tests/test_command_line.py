@@ -30,6 +30,16 @@ def test_hash(write, capsys):
     assert main(["hash", write(edit(WALKER, "space|name", "other"))]) == 1 and "does not match" in capsys.readouterr().out
 
 
+def test_hash_without_a_schema_the_space_names(write, capsys):
+    path = write(edit(WALKER, "space|schemas|sparkle", {"version": "1.0", "optional": True}))
+    assert main(["hash", path]) == 0
+    first, robot = capsys.readouterr().out.splitlines()
+    assert first.startswith("partial:sha256:") and first.endswith("(not the space hash: it leaves out sparkle)")
+    assert robot == "robot walker: not checked"
+    assert main(["inspect", path]) == 0 and "space examples/walker partial:sha256:" in capsys.readouterr().out
+    assert main(["check", path]) == 0 and "/robots/walker/space/hash was not checked" in capsys.readouterr().out
+
+
 def test_files(tmp_path, write, capsys):
     (tmp_path / "a.txt").write_text("a")
     path = write({"cdrf": "5.0", "space": {"name": "t", "files": {"a.txt": "sha256:" + "0" * 64}}})

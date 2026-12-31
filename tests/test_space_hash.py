@@ -80,3 +80,33 @@ def test_a_space_with_an_unknown_schema_has_no_hash_here():
         cdrf.space_hash(space)
     m = cdrf.read({**WALKER, "space": space})
     assert any("hash was not checked" in n for n in m.notes)
+    with pytest.raises(cdrf.Unavailable, match="sparkle"):
+        m.space_hash
+
+
+def test_a_partial_hash_is_of_what_is_known_and_never_passes_as_the_space_hash():
+    space = edit(edit(SPACE, "schemas|sparkle", {"version": "1.0", "optional": True}), f"{KNEE}|sparkle", {"glitter": 3})
+    got = cdrf.partial_hash(space)
+    assert got.left_out == ("sparkle",) and got.text.startswith("partial:sha256:") and "it leaves out sparkle" in str(got)
+    assert got == cdrf.read({**WALKER, "space": space}).partial_hash
+
+    def text(changed, *extra):
+        return cdrf.partial_hash(changed, extra).text
+    assert text(edit(space, f"{KNEE}|sparkle|glitter", 4)) == got.text, "what it leaves out is not in it"
+    assert text(edit(space, f"{KNEE}|features|length|max", 0.09)) != got.text, "what is known is"
+    more = edit(space, "schemas|glow", {"version": "2.1", "optional": True})
+    assert cdrf.partial_hash(more).left_out == ("glow", "sparkle") and text(more) != got.text, "nor does it pass for one that leaves out others"
+    assert got.text.removeprefix("partial:") != HASH, "not even without its mark, for the space that has no sparkle"
+
+
+def test_there_is_no_partial_hash_where_the_space_hash_is_known():
+    sparkle = schema("sparkle", builds_on={"graph": "1.0"}, on={"graph.node_types": {"glitter": {"type": "integer", "default": 0}}})
+    space = edit(using({"space": SPACE}, sparkle, optional=True)["space"], f"{KNEE}|sparkle", {"glitter": 3})
+    assert cdrf.partial_hash(SPACE) is None and cdrf.partial_hash(space, (sparkle,)) is None
+    data = {**WALKER, "space": space}
+    left_out = cdrf.read(edit(data, "robots|walker|space|hash", cdrf.space_hash(space, (sparkle,))), schemas=["graph"], extra=(sparkle,))
+    assert left_out.partial_hash is None, "a schema left out of the set is still known, so the whole hash is"
+
+
+def test_a_robot_that_names_a_partial_hash_is_refused():
+    assert "/robots/walker/space/hash: names partial:" in "\n".join(cdrf.check(edit(WALKER, "robots|walker|space|hash", "partial:" + HASH)))

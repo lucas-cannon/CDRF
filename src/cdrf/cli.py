@@ -1,7 +1,7 @@
 """`cdrf`: check, hash and summarise `.cdrf` files.
 
     cdrf check F      every problem, one per line; exit 1 if any
-    cdrf hash F       the space hash, and whether each robot names it
+    cdrf hash F       the space hash, and whether each robot names it; a partial hash when a schema is not known here
     cdrf files F      write the present hash of every file the space uses into its table
     cdrf inspect F    a plain-text summary
 """
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from .core import Model
-from .files import read, space_hash, update_files
+from .files import partial_hash, read, space_hash, update_files
 from .problems import Missing, NeedsRobot, Unavailable, ValidationError
 
 
@@ -33,7 +33,13 @@ def _hash(args) -> int:
     raw = json.loads(args.file.read_text(encoding="utf-8"))
     if "space" not in raw:
         raise ValueError(f"{args.file} holds no space")
-    h = space_hash(raw["space"], base=args.file.resolve().parent)
+    base = args.file.resolve().parent
+    if partial := partial_hash(raw["space"], base=base):
+        print(partial)
+        for name in raw.get("robots") or {}:
+            print(f"robot {name}: not checked")
+        return 0
+    h = space_hash(raw["space"], base=base)
     print(h)
     bad = 0
     for name, g in (raw.get("robots") or {}).items():
@@ -53,10 +59,7 @@ def _files(args) -> int:
 
 def _inspect(args) -> int:
     m = read(args.file)
-    try:
-        print(f"space {m.space.id} {m.space_hash}")
-    except Unavailable as e:
-        print(f"space {m.space.id} ({e})")
+    print(f"space {m.space.id} {m.partial_hash or m.space_hash}")
     print("schemas: " + ", ".join(f"{s.name} {'.'.join(map(str, s.version))}" for s in m.schemas.values()))
     for n in m.notes:
         print(f"note: {n}")

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from . import expr as X
-from .hashing import space_hash
+from .hashing import PartialHash, partial_hash, space_hash
 from .problems import WHOLE as LARGEST
 from .problems import Bad, Missing, NeedsRobot, NoFolder, Problem, Unavailable, ValidationError, pointer, table, unusable
 from .schemas import NAME, Reading, Schema, Type
@@ -684,6 +684,11 @@ class Model:
         if self._hash is None:
             self._hash = space_hash(self.space.raw, self.reading)
         return self._hash
+
+    @property
+    def partial_hash(self) -> Optional[PartialHash]:
+        """What there is instead when `space_hash` is unavailable, marked as partial; else `None`."""
+        return partial_hash(self.space.raw, self.reading)
 
     def plain(self, el: Element, schema: Schema, f: str) -> bool:
         """Whether a field of a type is the same in every robot: it holds no expression, nothing changes it, and it points
