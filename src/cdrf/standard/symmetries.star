@@ -94,7 +94,7 @@ def _closes(lines):
         if line["order"] > main["order"]:
             main = line
     turns, found = [_turn(line) for line in lines], [[0, 0, 0, 1]]
-    for i in range(MOST):
+    for i in range(MOST + 1):
         if i == len(found):
             return True
         for turn in turns:

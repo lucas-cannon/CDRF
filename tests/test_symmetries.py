@@ -105,6 +105,12 @@ def test_round_parts(turns, round):
     assert problems(part(turns, round)) == ""
 
 
+def test_how_fine_half_turns_may_be():
+    at = lambda degrees: [turn(X, 2), turn([math.cos(math.radians(degrees)), math.sin(math.radians(degrees)), 0], 2)]
+    assert problems(part(at(1.5))) == "" and "never come back" in problems(part(at(1)))
+    assert problems(part([turn(X, 2), turn(Z, 360)])) == "", "the same part, written with the turn of high order"
+
+
 def test_axes_written_to_six_digits_fit_together():
     r = [0.57735, 0.57735, 0.577351]
     assert problems(part([{"axis": r, "order": 3}, {"axis": [0.707107, 0.707107, 0], "order": 2}, {"axis": Z, "order": 4}])) == ""
