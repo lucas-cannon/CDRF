@@ -11,8 +11,7 @@ Plain-words versions: [[Collision]], [[Constraints]].
 
 ### 9.1 Collision
 
-> **Format 4.0.** This section describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This section describes the format before it was split into schemas. Rigid shapes now have `collision` (§21).
 <!-- wiki -->
 What this is → [[Collision]]
 <!-- /wiki -->

@@ -1,0 +1,47 @@
+{
+  "schema": "shapes",
+  "version": "1.0",
+  "description": "The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name.",
+  "builds_on": {"graph": "1.0", "frames": "1.0"},
+  "starlark": "shapes.star",
+  "value_types": {
+    "Box": {"class": {
+      "size": {"type": "real[3]", "unit": "m", "description": "full lengths along x, y and z"}
+    }},
+    "Sphere": {"class": {
+      "radius": {"type": "real", "unit": "m"}
+    }},
+    "Cylinder": {"class": {
+      "radius": {"type": "real", "unit": "m"},
+      "length": {"type": "real", "unit": "m", "description": "along z"}
+    }},
+    "Capsule": {"class": {
+      "radius": {"type": "real", "unit": "m"},
+      "length": {"type": "real", "unit": "m", "description": "along z, without the two round caps"}
+    }},
+    "Ellipsoid": {"class": {
+      "radii": {"type": "real[3]", "unit": "m", "description": "half lengths along x, y and z"}
+    }},
+    "Mesh": {"class": {
+      "file": {"type": "file", "description": "a triangle mesh, in metres"},
+      "scale": {"type": "real[3]", "default": [1, 1, 1], "description": "along the mesh's own axes; a negative one mirrors it"}
+    }},
+    "Shape": {
+      "class": {
+        "pose": {"type": "frames.Pose", "default": {}, "description": "the shape's frame in the node's"},
+        "box": {"type": "Box", "optional": true},
+        "sphere": {"type": "Sphere", "optional": true},
+        "cylinder": {"type": "Cylinder", "optional": true},
+        "capsule": {"type": "Capsule", "optional": true},
+        "ellipsoid": {"type": "Ellipsoid", "optional": true},
+        "mesh": {"type": "Mesh", "optional": true}
+      },
+      "check": "one_solid"
+    }
+  },
+  "on": {
+    "graph.node_types": {
+      "geometry": {"type": "map<Shape>", "names": "shape", "default": {}, "description": "shape name → the shape"}
+    }
+  }
+}

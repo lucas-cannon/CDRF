@@ -14,8 +14,8 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16–18 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4) |
+| §1–5, §9.2, §10, §12, §14, §16–25 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); and §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1) |
 
 Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 
@@ -217,8 +217,6 @@ A field on a type is one of three:
 "nodes": {"l0": {"type": "Knee", "mass": {"total": 0.04}}}
 ```
 
-(`mass` is an example, not a schema that exists yet.)
-
 1. `$free` holds `default` **req**, `min`, `max`, `values`, `unit` and `description`, with the rules of §3.3. The field's own bounds
    hold as well.
 2. Only a single number, bool, string or enum can be left free, not an entry inside a list, map or class. To vary one of those,
@@ -306,8 +304,8 @@ A parameter is a knob of the whole space, declared as a feature is (§3.3). A ro
 
 ## 6. Node types
 
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This page describes the format before it was split into schemas. Rigid bodies (§6.3) are now
+> `shapes`, `visual`, `collision`, `mass` and `rigid_body` (§19–22, §25). For the rest see the table in the introduction.
 
 ```json
 "node_types": {"Effector/Knee": {"features": {…}, "ports": {…}, "sites": {…}, "body": {…}, "drives": {…}}}
@@ -491,8 +489,8 @@ node floats) or an anchor:
 
 ## 7. Materials and edge types
 
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This page describes the format before it was split into schemas. `materials` (§23) and `contact` (§24)
+> replace §7.1, all but `elastic` and the settings for one simulator. For the rest see the table in the introduction.
 
 ### 7.1 Materials **E**
 
@@ -694,8 +692,7 @@ A hyperedge spans several nodes or edges, each bound to a **role**:
 
 ### 9.1 Collision
 
-> **Format 4.0.** This section describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This section describes the format before it was split into schemas. Rigid shapes now have `collision` (§21).
 
 ```json
 "collision": {"groups": {"palm": {"collides_with": ["world"]}, "finger": {"collides_with": ["world", "finger"]}},
@@ -1095,7 +1092,8 @@ A schema has up to three pieces:
 | a Starlark file | rules, and functions that expressions call | yes |
 | installed Python | derived values, and changes to other schemas' values | no: it only computes |
 
-Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` (§17).
+Schemas that come with `cdrf`: `graph` (§10), `components` (§17), `frames` (§18), `shapes` (§19), `visual` (§20), `collision` (§21),
+`mass` (§22), `materials` (§23), `contact` (§24) and `rigid_body` (§25).
 
 ### 14.1 The definition
 
@@ -1164,6 +1162,7 @@ A field is a type (§14.3) written as a string, or an object:
 |---|---|
 | `real`, `integer`, `bool`, `string` | one value |
 | `enum<a\|b>` | one of these strings |
+| `file` | the path of a file in the space's files table (§4.2) |
 | `list<T>`, `T[3]` | a list of any length, or of exactly 3 |
 | `map<T>` | name → `T`; names as in §2.3 |
 | `map<K,T>` | the same, with keys of type `K`, such as `item<end>` |
@@ -1201,7 +1200,8 @@ code to run.
 | `changes` | `f(value, x, at)` | the value to use instead, or `None` to leave it; `at` is its place in the file |
 
 `x` has the members of §16, with `x.type`, `x.robot` and `x.space` as attributes, and the same limit: a schema reads
-only what it builds on.
+only what it builds on. It also has `x.file(path)`: the contents of a file in the space's files table. A value that needs them is
+unavailable when the JSON was read without its folder.
 
 1. **Changes are named by value type.** `"changes": {"frames.Pose": "scale"}` runs `scale` on every value of that type,
    wherever a schema uses it, before anybody reads it. Expressions, rules and programs all see the changed value.
@@ -1350,11 +1350,13 @@ the element, robot or space it is about. `x` has the same members whatever it st
 | `x.parameter(name)` | the value of a parameter (§5) in this robot, or its default outside one |
 | `x.field("schema.field")` | the value of a schema's field (below) |
 | `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`: instances in file order, types by name. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
-| `x.element(section, id)` | one of them |
+| `x.element(section, id)` | one of them. On any element: the one that a pointer in its data means (rule 2) |
 
 1. **Values read as written, worked out.** A number, string or bool is itself; an expression is its result; a list is a
    list; a class or a map is a dictionary, a map's entries in order of name, with `None` for an optional entry of a class that was left out.
-2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it.
+2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it, and so does
+   `x.element("nodes", end["node"])`. In a robot, either gives a type of a kind without instances, such as a material, with that robot's
+   parameters. Through `x.space()` it has their defaults.
 3. `x.field` on an instance reads the instance's own field, else the field of its type, as `x.type().field` would. Where
    a schema gives both a field of that name, `x.type()` reaches the type's.
 4. **A missing value fails**, unless a fallback is given: `x.field("mass.com", default=[0, 0, 0])`. A value is missing when
@@ -1522,3 +1524,255 @@ Expressions and constraints call these as `frames.<name>(…)`. All of them need
 
 A pose that reads one of these depends on itself, and is refused. Each call reads the whole layout, so a constraint that calls
 one for every node of a robot with hundreds of them may meet the reader's time limit (§3.1).
+
+---
+
+## 19. Shapes
+
+`shapes` is a standard schema (§14), version 1.0. It builds on `graph` and `frames`. It says what a part's geometry is, and
+nothing of what it is for: a shape on its own is neither drawn, nor collides, nor weighs anything.
+
+### 19.1 Fields
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `shapes.geometry` | name → shape | `{}` | the part's shapes |
+| `shapes.geometry.*.pose` | pose (§18.1) | `{}` | the shape's frame, in the node frame |
+| `shapes.geometry.*.`*kind* **req** | one of §19.2 | — | what shape it is |
+
+```json
+"Knee": {"shapes": {"geometry": {"link": {
+  "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+  "capsule": {"radius": "${knee_radius}", "length": "${length}"}}}},
+  "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}},
+  "collision": {"shapes": {"link": {}}}}
+```
+
+1. A shape has exactly one kind.
+2. A shape is stated once, however many schemas use it. When what is drawn differs from what collides, they are two
+   shapes.
+3. The type of a shape is `shapes.Shape`, for other schemas to use. They point at a part's shapes with
+   `item<shapes.shape>` (§14.3).
+
+### 19.2 Kinds
+
+Each is given in the shape's own frame:
+
+| Kind | Fields, all **req** but `scale` | Meaning |
+|---|---|---|
+| `box` | `size` | full lengths along x, y and z; centred |
+| `sphere` | `radius` | centred |
+| `cylinder` | `radius`, `length` | axis along z; centred |
+| `capsule` | `radius`, `length` | axis along z; centred; `length` leaves out the two round caps |
+| `ellipsoid` | `radii` | half lengths along x, y and z; centred |
+| `mesh` | `file`, `scale` | a triangle mesh |
+
+1. Lengths are in metres, and **must** be more than 0.
+2. A mesh's `file` is a path in the space's files table (§4.2). Its unit is the metre.
+3. A mesh's `scale` has three numbers, along the mesh's own axes, applied before the shape's `pose`. It is `[1, 1, 1]` by
+   default. None is 0, and a negative one mirrors the mesh. (Format 4.0 had one scale for a whole body, along the node's axes.)
+
+---
+
+## 20. Visual
+
+`visual` is a standard schema (§14), version 1.0. It builds on `graph` and `shapes`. On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `visual.shapes` | shape name (§19) → look | `{}` | the shapes that are drawn |
+| `visual.shapes.*.color` | 4 numbers in 0 … 1 | the program's choice | red, green, blue and opacity |
+| `visual.shapes.*.texture` | path in the files table (§4.2) | none | an image on its surface |
+
+```json
+"visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}}
+```
+
+1. A node type with `visual` data draws the shapes it lists and no others, so `{}` draws nothing.
+2. A node type without it says nothing of how it looks. A program that draws it **may** show the shapes that collide
+   (§21), if there are any.
+
+---
+
+## 21. Collision
+
+`collision` is a standard schema (§14), version 1.0. It builds on `graph` and `shapes`. It says what can touch what. What happens
+when they do is said by `contact` (§24).
+
+### 21.1 Shapes that collide
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `collision.shapes` | shape name (§19) → collider | `{}` | the shapes that collide |
+| `collision.shapes.*.group` | text | `"default"` | the group it is in (§21.2) |
+| `collision.shapes.*.convex` | `hull`, `decompose`, `exact` | `"hull"` | a mesh only: collide its convex hull, convex pieces that make it up, or the mesh as it is |
+
+A program that can't do what `convex` asks **must** say so.
+
+### 21.2 What is left out
+
+| Field | On | Value | Default | Meaning |
+|---|---|---|---|---|
+| `collision.collide` | an edge type | bool | `false` | whether the two nodes it joins collide with each other |
+| `collision.exclude` | the space | list of `{"node_types": [patterns, patterns]}` (§3.4) | `[]` | no node of the first collides with one of the second |
+| `collision.groups` | the space | name → `{"collides_with": [group, …]}` | `{}` | groups of shapes, and the groups each collides with |
+| `collision.exclude` | a robot | list of `{"nodes": [node id, node id]}` | `[]` | these two nodes don't collide with each other |
+
+```json
+"space": {"collision": {"exclude": [{"node_types": [["Palm"], ["re:Finger/.*"]]}]}, …},
+"graphs": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
+```
+
+1. `collides_with` lists groups of the space, `default` and `world`; it is required. `world` is everything outside the robot.
+2. `default` and `world` are always there, and **must not** be defined. `default` collides with everything.
+3. A robot's own `exclude` is not in the space hash: robots of one space may differ in it.
+
+### 21.3 Pairs of nodes
+
+Two different nodes of a robot can collide when all of these hold:
+
+1. each has at least one shape that collides;
+2. no edge joins them, except of a type with `collide: true`;
+3. no `exclude`, of the space or of the robot, has the pair, in either order;
+4. some shape of one and some shape of the other are in groups that collide: one of the two groups is `default`, or either lists the other.
+
+Two shapes collide when their nodes can, and their groups do. The shapes of one node never collide with each other. So any set of pairs of
+nodes that are not joined can be asked for, by leaving the others out in the robot's `exclude`.
+
+---
+
+## 22. Mass
+
+`mass` is a standard schema (§14), version 1.0. It builds on `graph` and `frames`. On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `mass.total` **req** | ≥ 0, kg | — | the part's mass |
+| `mass.com` | point (§18.1) | `[0, 0, 0]` | its centre of mass, in the node frame |
+| `mass.inertia` | `ixx`, `iyy`, `izz` **req**; `ixy`, `ixz`, `iyz`, default `0`; kg·m² | none: a point mass | its inertia about the centre of mass, along the node's axes |
+
+```json
+"mass": {"total": 0.023, "com": [0, 0, 0.015], "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}}
+```
+
+1. `ixy`, `ixz` and `iyz` are the entries of the inertia matrix, signs included.
+2. An inertia that no real body has is refused: no principal moment may be more than the other two together. A part in
+   100,000 of the mean of the three is allowed for rounding.
+3. A part whose size varies states its mass in expressions. (Format 4.0's `scaling` is gone.) Or it states none, and `rigid_body`
+   works one out from its shapes (§25).
+4. A node type without `mass` data doesn't state a mass, which is not the same as having none.
+
+---
+
+## 23. Materials
+
+`materials` is a standard schema (§14), version 1.0. It builds on `graph` and `shapes`. It declares a kind, `material`, with a section of types
+in the space, `material_types`, and no instances.
+
+| Field | On | Value | Default | Meaning |
+|---|---|---|---|---|
+| `materials.density` | a material | ≥ 0, kg/m³ | none: not known | mass per volume |
+| `materials.shapes` | a node type | shape name (§19) → `{"material": name}` | `{}` | what each shape is made of |
+
+```json
+"material_types": {"plastic": {"materials": {"density": 1000}}},
+"node_types": {"Knee": {"materials": {"shapes": {"link": {"material": "plastic"}}}}}
+```
+
+1. Other schemas put data on materials under their own names, as `contact` does (§24).
+2. An expression on a material reads the space's parameters, and in a robot that robot's values of them. Every material is
+   checked in every robot, used there or not.
+3. A shape has at most one material. One without says nothing of what it is made of.
+4. A schema that declares a kind can't be optional (§14.6).
+
+---
+
+## 24. Contact
+
+`contact` is a standard schema (§14), version 1.0. It builds on `graph`, `shapes` and `materials`. Which shapes can touch is said by
+`collision` (§21).
+
+### 24.1 Surfaces
+
+| Field | On | Value | Default | Meaning |
+|---|---|---|---|---|
+| `contact.surface` | a material (§23) | surface | `{}` | how shapes of it touch |
+| `contact.shapes` | a node type | shape name (§19) → surface | `{}` | what one shape has instead |
+
+A **surface** has:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `friction.static` | ≥ 0 | not stated * | coefficient before it slips |
+| `friction.dynamic` | ≥ 0 | not stated | coefficient while it slips |
+| `friction.torsional` | ≥ 0, m | not stated | resistance to spinning on the spot |
+| `friction.rolling` | ≥ 0, m | not stated | resistance to rolling |
+| `restitution` | 0 … 1 | not stated | bounce |
+| `stiffness` | ≥ 0, N/m | not stated | spring of a soft contact |
+| `damping` | ≥ 0, N·s/m | not stated | damper of a soft contact |
+| `margin` | ≥ 0, m | not stated | distance at which contact starts |
+
+\* What is not stated takes the simulator's own value, or its converter's, which the converter **must** report (§11.4).
+
+```json
+"material_types": {"plastic": {"contact": {"surface": {"friction": {"static": 1, "dynamic": 1}, "restitution": 0}}}},
+"node_types": {"Foot/Flat": {"contact": {"shapes": {"sole": {"friction": {"static": 1.5, "dynamic": 1.2}}}}}}
+```
+
+1. How the surfaces of two shapes that touch combine is up to the simulator.
+2. There are no settings here for one simulator only. (Format 4.0 had `mujoco` and `vsim`.)
+
+### 24.2 The surface of a shape
+
+On a node type, worked out and never written (§14.4):
+
+| Field | Value | Meaning |
+|---|---|---|
+| `contact.surfaces` | shape name → surface | each shape with a material or a surface of its own |
+
+Each of `friction`, `restitution`, `stiffness`, `damping` and `margin` is the shape's own where it states one, else its material's.
+`friction` is taken whole: a shape that states only `dynamic` drops the material's other coefficients.
+
+---
+
+## 25. Rigid body
+
+`rigid_body` is a standard schema (§14), version 1.0. It builds on `graph`, `shapes`, `visual`, `collision`, `mass` and `materials`.
+
+### 25.1 Fields
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `rigid_body.density` | ≥ 0, kg/m³ | its materials' densities | the density of the whole body |
+| `rigid_body.solid` | `collision`, `visual` | `"collision"` | which shapes are filled to work out a mass: those that collide or those that are drawn |
+
+```json
+"Foot/Flat": {"shapes": {…}, "collision": {"shapes": {"sole": {}}}, "materials": {…}, "rigid_body": {}},
+"Bracket": {"shapes": {…}, "visual": {"shapes": {"cad": {}}}, "rigid_body": {"density": 1059, "solid": "visual"}}
+```
+
+A node type with `rigid_body` data, `{}` included, is a rigid body, and **must** have a mass of more than 0, stated or worked out. One
+without it need not, even if it has shapes: a file for kinematics alone needs no masses.
+
+### 25.2 Mass
+
+On a node type, worked out and never written (§14.4):
+
+| Field | Value | Meaning |
+|---|---|---|
+| `rigid_body.inertial.mass` | kg | the body's mass |
+| `rigid_body.inertial.com` | 3 numbers, m | its centre of mass, in the node frame |
+| `rigid_body.inertial.inertia` | 3 rows of 3 numbers, kg·m² | its inertia about the centre of mass, along the node's axes |
+
+1. With `mass` data (§22), it is what that states, and `density` and `solid` do nothing.
+2. Without, it is the sum over the shapes `solid` picks, each filled evenly. Where two overlap, both count.
+3. A shape's density is `rigid_body.density`, else its material's. A shape with neither is refused. (Format 4.0 took it to
+   weigh nothing.)
+4. A mesh that collides as its `hull` (§21.1) is filled as its hull. Any other is filled as it is, and **must** be closed, with
+   its triangles facing outward. A closed piece inside out is taken away, as a cavity is.

@@ -1,0 +1,22 @@
+{
+  "schema": "materials",
+  "version": "1.0",
+  "description": "What a part's shapes are made of. A material has a density; other schemas add to it.",
+  "builds_on": {"graph": "1.0", "shapes": "1.0"},
+  "kinds": {
+    "material": {"types": "material_types", "description": "something shapes are made of"}
+  },
+  "value_types": {
+    "Made": {"class": {
+      "material": {"type": "ref<material_types>", "description": "what it is made of"}
+    }}
+  },
+  "on": {
+    "material_types": {
+      "density": {"type": "real", "min": 0, "optional": true, "unit": "kg/m^3"}
+    },
+    "graph.node_types": {
+      "shapes": {"type": "map<item<shapes.shape>,Made>", "default": {}, "description": "the material of each shape"}
+    }
+  }
+}
