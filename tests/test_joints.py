@@ -2,6 +2,7 @@
 import json
 import math
 import random
+import re
 
 import cdrf
 import mujoco
@@ -294,3 +295,24 @@ def test_a_half_turn_and_more():
     for offset in (math.pi, -math.pi, 2 * math.pi, 5.0):
         robot = walker(arm((offset, 0)))
         assert close(cdrf.layout(robot).pose["a"].R, by_hand((offset, 0), (0, 0))[:3, :3])
+
+
+# --- the Reference -----------------------------------------------------------------------------------------------------
+PAGES = sorted((ROOT / "wiki" / "content" / "Reference").glob("2[3-9] *.md"))
+
+
+@pytest.mark.parametrize("page, example", [(p.stem, b) for p in PAGES for b in re.findall(r"```json\n(.*?)```", p.read_text(), re.S)])
+def test_the_examples_in_the_reference_work(page, example):
+    """Each is put into walker: on the join of two knees, on a knee, on that join in the robot, or as a constraint."""
+    text = example.strip().replace("{…}", "null")
+    v = json.loads(text if text.startswith("{") else "{" + text + "}")
+    if "expr" in v:
+        data = edit(EXAMPLE, "space|constraints", [v])
+    else:
+        (name, block), = v.items()
+        at = {"knee_knee": KNEES, "e1": f"{E}|e1", "sensors": "space|node_types|Knee"}.get(name, KNEES)
+        data = edit(EXAMPLE, "schemas|limit_sweep", {"version": "1.0", "optional": True})
+        for s, x in (block if name in ("knee_knee", "e1") else v).items():
+            if s not in ("type", "graph"):  # those are walker's own
+                data = edit(data if s == "limit_sweep" else edit(data, f"space|schemas|{s}", {"version": "1.0"}), f"{at}|{s}", x)
+    assert problems(data) == ""

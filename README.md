@@ -7,7 +7,7 @@ join comes from **schemas**: short definitions, each holding one thing, that a f
 > **This branch is being rebuilt.** CDRF 5.0 is a thin core with schemas. So far it has the core, and the `graph`,
 > `frames` and `components` schemas: enough to say which parts there are, how they join and where they sit. It also has how
 > they move: `joints`, `joint_limits`, `joint_dynamics`, `springs`, `drives`, `sensors` and `limit_sweep`. Bodies and the MJCF
-> converter follows. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
+> converter follow. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
 
 **[Read the wiki](https://willsumerfield.github.io/CDRF/)**, or go straight to a
 [complete example](https://willsumerfield.github.io/CDRF/complete-example).
