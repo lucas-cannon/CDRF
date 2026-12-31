@@ -1156,7 +1156,7 @@ A field is a type (§14.3) written as a string, or an object:
 | `unique` | bool | `false` | no entry twice in any list in it |
 | `unit`, `description` | text | — | documentation |
 | `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
-| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind |
+| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind. The names are known before the values, which may wait for a robot (§14.7) |
 | `reads` | bool | `false` | on an instance: a map from an item of the type to a class with a pointer in it; expressions on the type read other elements by its keys (§3.2) |
 | `derive` | Python function | — | worked out, never written in a file (§14.4) |
 
@@ -1285,6 +1285,8 @@ A space names its schemas in `space.schemas`. The file names those only its robo
 
 A space is checked before any robot exists: every value on its types at the features' defaults, and the rules on them.
 What depends on a robot (an end's or role's features, `x.robot()`) can't be known then. It waits, and is checked in each robot.
+In a robot nothing waits any more: a value, rule or constraint that still needs one, because it reads the space's own types
+(`x.space()`), is refused.
 
 A program that builds robots and needs some fields beforehand **may** ask which of them wait. A strict one refuses to
 start unless there are none; a lenient one builds, and drops a robot that then fails.
@@ -1371,7 +1373,8 @@ the element, robot or space it is about. `x` has the same members whatever it st
 4. **A missing value fails**, unless a fallback is given: `x.field("mass.com", default=[0, 0, 0])`. A value is missing when
    the element has no data for that schema, or leaves out an optional field. `x.feature` takes `default` in the same way.
 5. **What needs a robot waits for one.** Outside a robot, `x.robot()`, and any value that depends on it, is not known
-   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot.
+   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot. One that still can't be
+   worked out there is refused (§14.7).
 6. **A schema reads what it builds on.** In a schema's Starlark file, the first argument of `field`, `elements` and `element`
    **must** be written out as a string, and **must** name a field or section of that schema or of one in its `builds_on`. So
    that this can be checked, `getattr` is refused, and those three are always called where they are named. The same holds for
