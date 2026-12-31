@@ -21,7 +21,8 @@ A schema has up to three pieces:
 | a Starlark file | rules, and functions that expressions call | yes |
 | installed Python | derived values, and changes to other schemas' values | no: it only computes |
 
-Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` (§17).
+Schemas that come with `cdrf`: `graph` (§10), `frames` (§18), `components` (§17), `joints` (§26), `joint_limits` (§27),
+`joint_dynamics` (§28), `springs` (§29), `drives` (§30), `sensors` (§31) and `limit_sweep` (§32).
 
 ### 14.1 The definition
 
@@ -212,6 +213,6 @@ In Python this is `cdrf.needs_robot(model, ["graph.ends"])`.
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
-- [[Reference/08 Graph|§10 Graph]] · [[Reference/15 Frames|§18 Frames]] · [[Reference/14 Components|§17 Components]]: the schemas there are
+- [[Reference/08 Graph|§10 Graph]] · [[Reference/15 Frames|§18 Frames]] · [[Reference/14 Components|§17 Components]] · [[Reference/23 Joints|§26 Joints]]: some of the schemas there are
 - [[Expressions are not code]]: why Starlark
 <!-- /wiki -->

@@ -33,6 +33,9 @@ Plain-words versions: [[Glossary]], [[Frames and units]].
 | **Root** | a node that one piece of a robot is laid out from (§18) |
 | **At rest** | with every joint at zero (§18) |
 | **Component** | a named group of parts on a robot (§17) |
+| **Joint** | one way two joined parts, or a part and the world, can move against each other (§26) |
+| **Zero offset** | how far a joint has moved from the pose its ends are written in when it reads 0 (§26) |
+| **Drive** | what drives a joint, such as a motor (§30) |
 | **Converter** | a program that writes a robot as a simulator file |
 
 ---
