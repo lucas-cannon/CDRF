@@ -111,8 +111,7 @@ def step(conv, doc, torque=(), start=(), ctrl=(), seconds=0.4, coast=0.0):
 
     - `torque`, `start`: joint name → the torque (or force) held on it, its first position.
     - `ctrl`: actuator name → the control held on it.
-    - `coast`: seconds to step on afterwards without `torque`. URDF holds no stiffness for a coupling, and MuJoCo's
-      default one lags while a torque acts.
+    - `coast`: seconds to step on afterwards without `torque`: a coupling may lag while a torque acts.
     """
     import mujoco
     m = mujoco.MjModel.from_xml_string(conv.convert(doc).xml)

@@ -1,14 +1,13 @@
 """What the tree converters report (SPEC §11.4), and the contact and collisions they write."""
-import hashlib
 import xml.etree.ElementTree as ET
 
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
+from cdrf.convert import mjcf
 from cdrf_testutil import arm_graph, arm_space, make
 
-ALL = pytest.mark.parametrize("conv", [vsim, mjcf, urdf], ids=lambda c: c.TARGET)
+ALL = pytest.mark.parametrize("conv", [mjcf], ids=lambda c: c.TARGET)
 WELD = {"anchor": {"type": "anchor", "value": "weld", "values": {"weld": {"joints": []}}}}
 
 
@@ -70,11 +69,7 @@ def test_unstated_contact_numbers_are_reported_as_defaults(conv):
 def test_contact_with_one_field_converts(conv):
     b = conv.convert(_arm(shape={"contact": {"stiffness": 100}}))
     assert "contact damping" in _notes(b, SHAPE, "default")
-    if conv is mjcf:
-        assert "solref" not in b.xml and "stiffness" in _notes(b, SHAPE)
-    if conv is urdf:
-        gz = ET.fromstring(b.xml).find("gazebo[@reference='a']")
-        assert gz.find("kp").text == "100.0" and gz.find("kd") is None
+    assert "solref" not in b.xml and "stiffness" in _notes(b, SHAPE)
 
 
 @ALL
@@ -104,45 +99,12 @@ def test_a_part_merged_into_a_joined_link_is_reported(conv):
     assert _notes(conv.convert(make(s, arm_graph("Tip"))), "collision/a-a") == "collisions between a and e"
 
 
-def test_vsim_reports_effort_and_velocity_on_a_joint_with_no_limit():
-    b = vsim.convert(_arm(edge={"joints": [{"type": "continuous", "driver": "child"}]}))
-    what = _notes(b, "joints/a/0")
-    assert "effort" in what and "velocity" in what
-    assert not _notes(vsim.convert(_arm()), "joints/a/0")
-
-
 @pytest.mark.parametrize("friction, want", [
     ({"torsional": 0.01}, "1.0 0.01 0.0001"), ({"rolling": 0.002}, "1.0 0.005 0.002"),
     ({"static": 0.7}, "0.7 0.005 0.0001"), ({"dynamic": 0.5, "torsional": 0, "rolling": 0}, "0.5 0.0 0.0")])
 def test_mjcf_writes_any_stated_friction(friction, want):
     g = ET.fromstring(mjcf.convert(_arm(shape={"friction": friction})).xml).find(".//geom[@name='a.collision0']")
     assert g.get("friction") == want
-
-
-def test_urdf_reports_the_friction_gazebo_cannot_hold():
-    fr = {"static": 0.6, "dynamic": 0.5, "torsional": 0.01, "rolling": 0.001}
-    what = _notes(urdf.convert(_arm(shape={"friction": fr})), SHAPE)
-    assert "torsional" in what and "rolling" in what and "dynamic" in what
-    assert not _notes(urdf.convert(_arm(shape={"friction": {"static": 0.5, "dynamic": 0.5}})), SHAPE)
-
-
-def test_urdf_reports_a_shape_that_takes_anothers_friction():
-    s = arm_space()
-    col = s["node_types"]["Arm"]["body"]["collision"]
-    col.append({"sphere": {"radius": 0.01}, "density": 500, "friction": {"static": 0.7}})
-    b = urdf.convert(make(s, arm_graph("Tip")))
-    assert "friction differs" in _notes(b, "links/a", "emulated")
-    assert ET.fromstring(b.xml).find("gazebo[@reference='a']/mu1").text == "0.7"
-
-
-def test_urdf_reports_a_meshs_convex(tmp_path):
-    trimesh = pytest.importorskip("trimesh")
-    trimesh.creation.box((0.02, 0.02, 0.02)).export(tmp_path / "cube.stl")
-    s = arm_space()
-    s["node_types"]["Pad"]["body"]["collision"] = [{"mesh": {"path": "cube.stl"}, "density": 500}]
-    s["assets"] = {"cube.stl": "sha256:" + hashlib.sha256((tmp_path / "cube.stl").read_bytes()).hexdigest()}
-    b = urdf.convert(make(s, arm_graph("Pad"), base=tmp_path))
-    assert "mesh convex 'hull'" in _notes(b, "nodes/e/body/collision/0")
 
 
 @pytest.mark.parametrize("weld", [False, True])

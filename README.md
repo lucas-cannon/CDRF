@@ -3,7 +3,7 @@
 **CDRF** (Co-Design Robot Format) is a JSON format for co-designed robots. A **space** describes the parts a
 robot may be built from and how they may join: node, edge and hyperedge types, their features, materials, drives,
 sensors, collision rules and constraints. A **graph** is one robot drawn from a space. Converters write a graph as a
-simulator file (VSim, MJCF, URDF).
+simulator file (MJCF).
 
 **[Read the wiki](https://willsumerfield.github.io/CDRF/)**, or go straight to a
 [complete example](https://willsumerfield.github.io/CDRF/complete-example).
@@ -29,10 +29,9 @@ r.nodes["l0"].body.mass, r.edges["e0"].joints[0].axis
 r.layout().base, r.layout().pose["f0"]       # SPEC §11.2 tree layout for converters
 ```
 
-**Status:** core (read, write, validate, hash, resolve, layout) implements CDRF 4.0, with converters to VSim
-(`cdrf.convert.vsim`), MJCF (`cdrf.convert.mjcf`) and URDF (`cdrf.convert.urdf`): `convert(doc)` then
-`save(body, path)`, which writes the file and its sidecar (SPEC §11); MJCF and URDF also copy
-meshes beside it.
+**Status:** core (read, write, validate, hash, resolve, layout) implements CDRF 4.0, with a converter to MJCF
+(`cdrf.convert.mjcf`): `convert(doc)` then `save(body, path)`, which writes the file and its sidecar (SPEC §11) and
+copies meshes beside it. The VSim and URDF converters and the importers are off this branch until later.
 
 The `cdrf` command does the same without Python:
 

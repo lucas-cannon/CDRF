@@ -2,7 +2,7 @@
 
 Every tree converter writes the same links: a node may join its tree parent's link across a rigid edge when
 `merge_rigid` allows it, unless it has a body and a sensor site (a contact reading is per link, SPEC §11.5).
-Every link's frame is parallel to the base node's. So a body is the same in VSim, MJCF and URDF, link by link.
+Every link's frame is parallel to the base node's. So a body is the same in every target, link by link.
 """
 from __future__ import annotations
 
@@ -82,9 +82,8 @@ class Tree:
     - `pose`: each node's frame in the base node's frame, every joint at 0.
     - `link_of`: node id → the link it is in.
     - `links`: link → its node ids, head first, in tree order (the base first).
-    - `frames`: link → its frame in the base node's frame (parallel to it, unless laid out `rotated`).
+    - `frames`: link → its frame in the base node's frame (parallel to it).
     - `tree_link`: link (not the base) → `(edge id, parent link)`, the edge it hangs on.
-    - `rotated`: links take their parent port's rotation (see `tree`).
     """
     base: str
     pose: dict[str, Tf]
@@ -92,7 +91,6 @@ class Tree:
     links: dict[str, list[str]]
     frames: dict[str, Tf]
     tree_link: dict[str, tuple[str, str]]
-    rotated: bool = False
 
     def members(self, link: str) -> list[tuple[str, Tf]]:
         """`(node id, node frame in the link frame)` for each node of `link`."""
@@ -116,8 +114,7 @@ class Tree:
         return (self.pose[e.parent] * r.nodes[e.parent].ports[e.parent_port]).R
 
 
-def tree(r: Resolved, target: str, out: Out, writes: tuple[str, ...] = ("coupling",), keep: bool = False,
-         rotated: bool = False) -> Tree:
+def tree(r: Resolved, target: str, out: Out, writes: tuple[str, ...] = ("coupling",), keep: bool = False) -> Tree:
     """Lay `r` out as links, refusing what no tree converter builds: several components, a cycle, an anchored node
     besides the base, a jointed edge entered from its child. What none of them writes (compliance, joint
     start positions, drives that act on their own node) is reported dropped.
@@ -126,8 +123,7 @@ def tree(r: Resolved, target: str, out: Out, writes: tuple[str, ...] = ("couplin
     - `keep`: every node with a body is its own link, even across a rigid edge.
     - A node with resolved `merge_rigid=False` keeps its own link, with or without a body. Allowing merging
       never overrides `keep` or a bodied sensor node's separate link.
-    - `rotated`: a link that hangs on an edge takes the parent port's whole frame, rotation included; else it is
-      parallel to the base, at the parent port (jointed edge) or its node's origin (rigid edge).
+    - A link is parallel to the base, at the parent port (jointed edge) or its node's origin (rigid edge).
     """
     lay = r.layout()
     if len(lay.bases) > 1:
@@ -176,14 +172,12 @@ def tree(r: Resolved, target: str, out: Out, writes: tuple[str, ...] = ("couplin
         link_of[n], links[n] = n, [n]
         tree_link[n] = (eid, link_of[parent])
         port = pose[e.parent] * r.nodes[e.parent].ports[e.parent_port]
-        if rotated:
-            frames[n] = port
-        elif e.joints:  # the link sits at the joints, at the parent port
+        if e.joints:  # the link sits at the joints, at the parent port
             frames[n] = Tf([row[:] for row in I3], port.p)
         else:
             frames[n] = Tf([row[:] for row in I3], pose[n].p)
     out.check()
-    return Tree(lay.base, pose, link_of, links, frames, tree_link, rotated)
+    return Tree(lay.base, pose, link_of, links, frames, tree_link)
 
 
 def followers(r: Resolved, out: Out) -> dict[str, tuple[str, RHyperedge]]:
@@ -230,15 +224,6 @@ def followers(r: Resolved, out: Out) -> dict[str, tuple[str, RHyperedge]]:
     return led
 
 
-def mimic(led: dict[str, tuple[str, RHyperedge]], name: str) -> str:
-    """Joint `name`'s `<mimic>` element, the same in URDF and VSim.
-
-    - `led`: from `followers`, where `name` is a follower.
-    """
-    leader, h = led[name]
-    return f'<mimic joint="{leader}" multiplier="{f(h.ratio)}" offset="{f(h.offset)}"/>'
-
-
 def lost_collisions(r: Resolved, t: Tree, skips: Callable[[str, str], bool], out: Out) -> None:
     """Report the node pairs that should collide (SPEC §9.1) but can't: their links are one, or a pair that never
     collides. Parts that can't move relative to each other count only across an edge with `collide: true`.
@@ -281,7 +266,7 @@ def contact_defaults(friction: Optional[dict], restitution: Optional[float], con
 
 
 def sidecar(r: Resolved, target: str, version: str, out: Out) -> dict:
-    """The sidecar (SPEC §11.4); nothing is `applied` by the MJCF and URDF converters."""
+    """The sidecar (SPEC §11.4); nothing is `applied` by the MJCF converter."""
     user = {k: x.user for group in (r.nodes, r.edges, r.hyperedges) for k, x in group.items() if x.user}
     result = {"cdrf": version, "target": target, "space": {"name": r.space[0], "hash": r.space[1]},
               "applied": {}, "user_features": user, "report": out.report}

@@ -4,7 +4,7 @@ import copy
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
+from cdrf.convert import mjcf
 from cdrf.model import encode
 from cdrf_testutil import coupled, make, messages
 
@@ -164,8 +164,7 @@ def test_imported_tags_survive_all_resolved_kinds_and_cannot_be_retagged_by_impo
     assert resolved.nodes["l0"].tags == {"vendor.motor", "vendor.sensor"}
     assert resolved.edges["e0"].tags == {"vendor.joint"}
     assert resolved.hyperedges["h0"].tags == {"vendor.coupling"}
-    for converter in (mjcf, urdf, vsim):
-        assert converter.convert(resolved).sidecar["tags"]["nodes"]["l0"] == ["vendor.motor", "vendor.sensor"]
+    assert mjcf.convert(resolved).sidecar["tags"]["nodes"]["l0"] == ["vendor.motor", "vendor.sensor"]
     with pytest.raises(cdrf.ValidationError, match="cannot override imported"):
         cdrf.derive(doc, "bad", [{"target": "node_types", "select": "#vendor.motor", "set": {"tags": []}}])
     with pytest.raises(cdrf.ValidationError, match="tags select types"):
@@ -191,7 +190,7 @@ def test_graph_elements_cannot_override_tags(kind):
         document(data)
 
 
-@pytest.mark.parametrize("converter", [mjcf, urdf, vsim], ids=lambda module: module.TARGET)
+@pytest.mark.parametrize("converter", [mjcf], ids=lambda module: module.TARGET)
 def test_sidecars_separate_kind_collisions_and_preserve_merged_nodes(converter, tmp_path):
     data = tagged_data()
     graph = data["graphs"]["g"]
@@ -214,9 +213,6 @@ def test_sidecars_separate_kind_collisions_and_preserve_merged_nodes(converter, 
     assert metadata["edges"]["same"] == ["joint"]
     assert metadata["hyperedges"]["same"] == ["coupling"]
     assert metadata["nodes"]["tip"] == ["fingertip"]
-    if converter is vsim:
-        renamed = converter.convert(document(data), names=lambda kind, name: "export_" + name)
-        assert renamed.sidecar["tags"] == metadata
     path = converter.save(tagged, tmp_path / (converter.TARGET + ".xml"))
     import json
     assert json.loads(path.with_suffix(path.suffix + ".json").read_text())["tags"] == metadata
@@ -228,7 +224,7 @@ def test_sidecars_separate_kind_collisions_and_preserve_merged_nodes(converter, 
     assert "tags" not in untagged.sidecar
 
 
-@pytest.mark.parametrize("converter", [mjcf, urdf, vsim], ids=lambda module: module.TARGET)
+@pytest.mark.parametrize("converter", [mjcf], ids=lambda module: module.TARGET)
 def test_tags_are_preserved_in_strict_conversion(converter):
     data = tagged_data()
     for edge in data["space"]["edge_types"].values():

@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
+from cdrf.convert import mjcf
 from cdrf_testutil import ROOT, coupled, step
 
 mujoco = pytest.importorskip("mujoco")
@@ -187,13 +187,6 @@ def test_a_drive_mjcf_cannot_write_is_dropped_whole(case):
     assert ET.fromstring(b.xml).find("actuator") is None and b.drivers == {} and b.gears == {}
     with pytest.raises(cdrf.ValidationError, match=want):
         mjcf.convert(doc, strict=True)
-
-
-@pytest.mark.parametrize("drive", [POSITION, VELOCITY], ids=lambda d: d["control"])
-@pytest.mark.parametrize("conv", [vsim, urdf], ids=lambda c: c.TARGET)
-def test_vsim_and_urdf_drop_and_report_servos(conv, drive):
-    b = conv.convert(_doc(**drive))
-    assert b.drivers == {} and any(w.startswith(f"a {drive['control']} drive") for w in _report(b))
 
 
 def test_the_gripper_drives_its_anchor_joints():
