@@ -132,7 +132,7 @@ with floating-point numbers and the `struct` extension, plus the library below.
 
 Use `True`/`False`, `and`/`or`/`not`, and `a if condition else b`. Exponentiation is `pow(a, b)`; `**`, `&&`, `||`, `!` and
 `?:` are not supported. Integers remain integers and `/` performs floating-point division. A numeric field refuses a
-bool. A `real` value always reads as a floating-point number and an `integer` as an integer, whether written `3` or `3.0`. Division by zero, math domain errors, results that are not finite, and type errors are failures.
+bool. A `real` value always reads as a floating-point number and an `integer` as an integer, whether written `3` or `3.0`, and `-0.0` reads as `0.0`. Division by zero, math domain errors, results that are not finite, and type errors are failures.
 
 The library is `pi`, the standard Starlark built-ins (`len`, `all`, `any`, `min`, `max`, `sorted` and others), and `sin`, `cos`,
 `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `floor`, `ceil`, `exp`, `log`, `pow`, `clamp`, `sum`, `distinct` and `average`.
@@ -1125,7 +1125,7 @@ Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` 
 | `value_types` | name → value type (§14.3) | `{}` | types of its own, for its fields and for schemas that build on it |
 | `on` | target → field name → field (§14.2) | `{}` | the fields it puts on elements |
 | `starlark` | file name | none | its Starlark file, beside this one |
-| `rules` | list of `{on, check}` | `[]` | a target, and the function that checks it (§14.5) |
+| `rules` | list of `{on, check, always}` | `[]` | a target, the function that checks it, and whether it runs on elements without the schema's data (§14.5) |
 | `functions` | list of names | `[]` | the functions expressions may call (§14.5) |
 | `changes` | value type → Python function | `{}` | the values of other schemas it changes (§14.4) |
 
@@ -1187,7 +1187,7 @@ list of messages, empty when all is well.
 3. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
    Entries can then be added beside it later.
 4. A `check` runs on every value of the type, wherever a schema uses it, as the value is read, and again after a change (§14.4).
-   It gets the value alone. A check that needs more is a rule (§14.5).
+   It gets the value alone, in the form of §16: a class as a dictionary, with `None` for an optional entry left out. A check that needs more is a rule (§14.5).
 
 ### 14.4 Python: derived values and changes
 
@@ -1208,7 +1208,8 @@ only what it builds on.
 2. A schema changes only types of schemas it builds on, never its own.
 3. Two schemas that change the same value on the same element is an error. No order between them is implied. They may change
    different parts of a value when the parts are value types of their own.
-4. The result **must** be a value of the type. It is not changed again.
+4. The result **must** be a value of the type, where `None` for an optional entry leaves it out. It is not changed again. Nor is
+   a derived value, or anything in it: it is worked out from values already changed.
 5. A schema that changes values is always required (§14.6): without it, the others' values would be wrong.
 6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file. What it is given
    is a copy.
@@ -1233,7 +1234,8 @@ def cables(x):
 ```
 
 1. **A rule** gets one element (§16) and returns a list of messages: empty when all is well. It runs on every element of
-   its target that has the schema's data, itself or through its type. A rule on `robot` or `space` always runs.
+   its target that has the schema's data, itself or through its type, or on all of them with `"always": true`. A rule on `robot` or
+   `space` always runs.
 2. Rules run once every value has been checked against its type, so they can rely on that.
 3. A rule on a type runs on it in the space, and in each robot on the type as each instance has it.
 4. **A function** in `functions` is called in expressions as `wiring.cables()`. The core passes the element the expression is
@@ -1433,7 +1435,8 @@ A **pose** has:
 1. A pose of frame A given *in* frame B takes a point's coordinates `p` in A to `R·p + xyz` in B.
 2. `{}` is the pose of a frame that coincides with the one it is given in.
 3. A direction that is not of length 1 is refused, not scaled. A program may rely on its length.
-4. `rpy` is the one way to write a rotation. A quaternion is refused.
+4. `rpy` is the one way to write a rotation. A quaternion is refused. (Format 4.0 also took `quat`, as `[x, y, z, w]`; the
+   sections still on it show that.)
 
 ### 18.2 Ports, joins and anchors
 
@@ -1459,7 +1462,7 @@ On an edge type:
 ```
 
 1. In a space that names `frames`, every port of every node type **must** have a pose, `{}` included, so that a
-   forgotten one is found.
+   forgotten one is found. A type with a pose that waits for a robot (§14.7) is checked there.
 2. An end that is left out has its port on the join frame. With both left out, the two ports coincide, axes and all.
 3. Neither end comes first. The two poses say how the ports sit *at rest*: with every joint, if a schema gives the edge any,
    at zero. How a joint moves them is that schema's to say.
@@ -1498,8 +1501,7 @@ On a robot, worked out and never written (§14.4):
 1. It is the robot at rest, with every joint at zero.
 2. It does not check that a loop closes, nor that a second anchor in a piece is where its node ends up. Either may be meant:
    joints can make up the difference.
-3. It is worked out from poses as other schemas have changed them. `position` and `rotation` are not of a type that a
-   schema can change, so no change is made twice.
+3. It is worked out from poses as other schemas have changed them, and is not itself changed (§14.4).
 
 ### 18.5 Functions
 
@@ -1518,4 +1520,5 @@ Expressions and constraints call these as `frames.<name>(…)`. All of them need
 {"expr": "len(frames.roots()) == 2", "description": "two fingers, not joined to each other"}
 ```
 
-A pose that reads one of these depends on itself, and is refused.
+A pose that reads one of these depends on itself, and is refused. Each call reads the whole layout, so a constraint that calls
+one for every node of a robot with hundreds of them may meet the reader's time limit (§3.1).
