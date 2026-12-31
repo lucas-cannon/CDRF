@@ -14,8 +14,8 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16, §17 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them |
+| §1–5, §9.2, §10, §12, §14, §16–18 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4) |
 
 Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 
@@ -42,6 +42,10 @@ Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cd
 | **Role** / **member** | a named place in a hyperedge type / the node or edge that fills it in a hyperedge (§10) |
 | **Feature** | a named knob on a type, which each instance may set (§3.3) |
 | **Parameter** | a named knob of the whole space, which each robot may set (§5) |
+| **Anchor** | where a node is held to the world (§18) |
+| **Join frame** | an edge's own frame, in which the ports at its two ends sit (§18) |
+| **Root** | a node that one piece of a robot is laid out from (§18) |
+| **At rest** | with every joint at zero (§18) |
 | **Component** | a named group of parts on a robot (§17) |
 | **Converter** | a program that writes a robot as a simulator file |
 
@@ -95,15 +99,7 @@ An **instance** has:
 
 ### 2.2 Frames
 
-A frame is an object. No schema uses one yet; the `frames` schema will.
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `xyz` | 3 numbers, m | `[0, 0, 0]` | origin |
-| `rpy` | 3 numbers, rad | identity | fixed-axis X then Y then Z (URDF): `R = Rz(yaw)·Ry(pitch)·Rx(roll)` |
-| `quat` | `[x, y, z, w]`, unit norm within 1e-6 | identity | rotation; instead of `rpy` |
-
-A frame given *in* frame F maps coordinates in the new frame to coordinates in F.
+The core has no geometry. Positions, rotations and frames are the `frames` schema's (§18).
 
 ### 2.3 Identifiers
 
@@ -767,7 +763,7 @@ On a node type:
 "Knee": {"graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}}
 ```
 
-1. A port has a name and nothing about where it is.
+1. A port has a name and nothing about where it is: that is in `frames.ports` (§18).
 2. A port's `type` has no rule attached: ports of different types join wherever an edge type says so.
 
 ### 10.2 Ends
@@ -1099,7 +1095,7 @@ A schema has up to three pieces:
 | a Starlark file | rules, and functions that expressions call | yes |
 | installed Python | derived values, and changes to other schemas' values | no: it only computes |
 
-Schemas that come with `cdrf`: `graph` (§10) and `components` (§17).
+Schemas that come with `cdrf`: `graph` (§10), `frames` (§18) and `components` (§17).
 
 ### 14.1 The definition
 
@@ -1183,15 +1179,21 @@ A **value type** is an entry in `value_types`:
   is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
+Either form **may** also have `check`: a function in the schema's Starlark file that gets a value of the type and returns a
+list of messages, empty when all is well.
+
 1. A value type **must not** hold itself by a required entry or a default, since its values would never end.
 2. Give a value type a name when other schemas should be able to use it or change it.
 3. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
    Entries can then be added beside it later.
+4. A `check` runs on every value of the type, wherever a schema uses it, as the value is read, and again after a change (§14.4).
+   It gets the value alone. A check that needs more is a rule (§14.5).
 
 ### 14.4 Python: derived values and changes
 
 A schema's Python is installed as a package. Its entry point in the group `cdrf.schemas`, under the schema's name, is a
-module with the functions the definition names. A file never says which code to run.
+module with the functions the definition names. That of a schema that comes with `cdrf` comes with it. A file never says which
+code to run.
 
 | Named by | Called as | Gives |
 |---|---|---|
@@ -1399,3 +1401,121 @@ argument. It **must not** remove one or change what one gives without a new majo
 2. The parts of a component need not be joined to each other, and a component may be empty.
 3. Its data is on robots only, so it is not in the space hash. A file normally names it beside the space, as optional:
    nothing else in a robot depends on it.
+
+---
+
+## 18. Frames
+
+`frames` is a standard schema (§14), version 1.0. It builds on `graph` only. The core has no geometry, so the types that
+other schemas use for positions and rotations are defined here.
+
+A **frame** is a place and an orientation. Three sorts matter:
+
+- the **node frame**: each node's own;
+- the **join frame**: each edge's own, in which both of its ports sit;
+- the **world frame**: the robot's. Where the world frame itself is put, in a simulator or a room, is not part of CDRF.
+
+### 18.1 Geometric types
+
+| Type | Value | Meaning |
+|---|---|---|
+| `frames.Point` | 3 numbers, m | a position |
+| `frames.Direction` | 3 numbers | a direction, of length 1 within 1e-6 |
+| `frames.Pose` | the object below | a frame, given in another frame |
+
+A **pose** has:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `xyz` | point | `[0, 0, 0]` | the frame's origin |
+| `rpy` | 3 numbers, rad | `[0, 0, 0]` | its turns about the fixed x, y and z axes, in that order (URDF): `R = Rz(yaw)·Ry(pitch)·Rx(roll)` |
+
+1. A pose of frame A given *in* frame B takes a point's coordinates `p` in A to `R·p + xyz` in B.
+2. `{}` is the pose of a frame that coincides with the one it is given in.
+3. A direction that is not of length 1 is refused, not scaled. A program may rely on its length.
+4. `rpy` is the one way to write a rotation. A quaternion is refused.
+
+### 18.2 Ports, joins and anchors
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `frames.ports` | port name → pose | `{}` | each port, in the node frame |
+| `frames.anchor` | pose | none: not held | where the node is held to the world: its node frame, in the world frame. Settable (§3.5) |
+
+On an edge type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `frames.ends` | end name → pose | `{}` | the port at each end, in the join frame |
+
+```json
+"Knee": {"graph": {"ports": {"in": {}, "out": {}}},
+         "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}},
+"bent": {"graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+         "frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}},
+"torso": {"type": "Torso", "frames": {"anchor": {"xyz": [0, 0, 0.5]}}}
+```
+
+1. In a space that names `frames`, every port of every node type **must** have a pose, `{}` included, so that a
+   forgotten one is found.
+2. An end that is left out has its port on the join frame. With both left out, the two ports coincide, axes and all.
+3. Neither end comes first. The two poses say how the ports sit *at rest*: with every joint, if a schema gives the edge any,
+   at zero. How a joint moves them is that schema's to say.
+4. Any node **may** have an anchor, and any number of them. A node's own comes before its type's. A node of a type with an
+   anchor can't be let go again, so an anchor that some robots do without goes on their nodes.
+5. An anchor says where a node is held, and no more. Unless another schema gives it joints to the world, it can't move.
+6. The type of `frames.ends` is `frames.Ends`. A schema that turns a join at rest, as a joint's offset does, changes that
+   type (§14.4). It then works for an end with no pose written, but not for an edge type without `frames` data.
+
+### 18.3 Roots
+
+A robot is laid out from its **roots**, one for each separate piece:
+
+1. A piece's root is its first anchored node, in the order of `nodes`; without one, its first node.
+2. An anchored root is at its anchor. A root that is not anchored is at the world's origin, unturned: a robot does not say where a
+   loose piece starts.
+3. From each root the edges are followed breadth first, in the order of `edges`, from either end. The edges used make a tree;
+   an edge left over closes a loop.
+4. Pieces with an anchored root come before the others, each group in the order of `nodes`.
+
+The choice of root changes no node's place relative to the others in its piece, unless a loop does not close at rest.
+
+### 18.4 The layout
+
+On a robot, worked out and never written (§14.4):
+
+| Field | Value | Meaning |
+|---|---|---|
+| `frames.layout` | list, in the order of §18.3 | every node once, each after the one it was reached from |
+| `frames.layout.*.node` | node id | the node |
+| `frames.layout.*.parent` | node id | the node it was reached from; none for a root |
+| `frames.layout.*.edge` | edge id | the edge it was reached by; none for a root |
+| `frames.layout.*.position` | 3 numbers, m | its node frame's origin in the world |
+| `frames.layout.*.rotation` | 3 rows of 3 numbers | its rotation in the world: `rotation·p + position` is the point `p` in the world |
+
+1. It is the robot at rest, with every joint at zero.
+2. It does not check that a loop closes, nor that a second anchor in a piece is where its node ends up. Either may be meant:
+   joints can make up the difference.
+3. It is worked out from poses as other schemas have changed them. `position` and `rotation` are not of a type that a
+   schema can change, so no change is made twice.
+
+### 18.5 Functions
+
+Expressions and constraints call these as `frames.<name>(…)`. All of them need a robot.
+
+| Function | Gives |
+|---|---|
+| `roots()` | the roots, each as §16 describes |
+| `parent(id)` | the node that one was reached from; `None` for a root |
+| `children(id)` | the nodes reached from it |
+| `subtree(id)` | the node and all that hangs from it |
+| `depth()`, `depth(id)` | the number of edges from a node to its root; without an id, the most of any node |
+| `position(id, point=[0, 0, 0])` | where a point given in a node's frame is in the world, at rest |
+
+```json
+{"expr": "len(frames.roots()) == 2", "description": "two fingers, not joined to each other"}
+```
+
+A pose that reads one of these depends on itself, and is refused.
