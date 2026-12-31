@@ -30,7 +30,7 @@ version of `cdrf`:
 | §1–5, §9.2, §10, §12, §14, §16–33 | format 5.0 |
 | §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
 
-Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
+Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cdrf` is in 4.0, and so is `old/walker.cdrf`, the same walker.
 <!-- wiki -->
 
 ## Contains

@@ -7,7 +7,7 @@ tags: [node]
 
 ## Summary
 What each part of a CDRF file is. Every page starts in plain words with an example, usually from
-the walker (`examples/walker.cdrf`), then gets technical, then lists the rules and what simulators do with it. The field tables
+the walker (`old/walker.cdrf`), then gets technical, then lists the rules and what simulators do with it. The field tables
 live in [[Reference/index|Reference]].
 
 ## Details

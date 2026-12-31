@@ -7,7 +7,7 @@ cssclasses: [wrap-code]
 > [[Reference/index|Reference]].
 
 ## Summary
-One whole CDRF file, `examples/walker.cdrf`: a small kit of walker parts, and one two-legged robot built from it. Start
+One whole CDRF file in format 4.0, `old/walker.cdrf`: a small kit of walker parts, and one two-legged robot built from it. Start
 with the picture, then hover over the file to see what each section does. The table below it has the same notes.
 
 ## Details
@@ -191,7 +191,8 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `graphs.walker.edges.e3.initial` | This hinge starts at −0.5 rad instead of the edge type's 0.5. There is one entry per joint. | [[Edges]] |
 
 ### Try it
-Run these in the folder that holds `examples/`:
+These read format 4.0, so they need the last version that did (see `old/README.md`), where the file is
+`examples/walker.cdrf`:
 
 ```bash
 cdrf check examples/walker.cdrf      # a valid file prints nothing

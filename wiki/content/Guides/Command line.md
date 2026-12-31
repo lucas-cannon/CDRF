@@ -7,8 +7,8 @@ The `cdrf` command checks, fingerprints and summarises CDRF files without writin
 the package: see [[Python API]] to install it.
 
 ```
-cdrf check examples/walker5.cdrf
-cdrf inspect examples/walker5.cdrf
+cdrf check examples/walker.cdrf
+cdrf inspect examples/walker.cdrf
 ```
 
 ## Details

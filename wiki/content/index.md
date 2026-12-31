@@ -24,7 +24,7 @@ A CDRF file has two halves, and may hold either or both:
 A design search works inside one space and produces graphs. Each graph names the space it came from by name and a
 fingerprint (the [[Space hash]]), so it can't be mixed up with a different version of the catalogue.
 
-Most examples in this wiki come from `examples/walker.cdrf` ([[Complete example|shown in full]]): a torso with two leg slots, knees, and flat or ball
+Most examples in this wiki come from `old/walker.cdrf` ([[Complete example|shown in full]]): a torso with two leg slots, knees, and flat or ball
 feet. Tendons, couplings and collision groups come from `examples/gripper.cdrf`; anything from neither says so.
 
 ### What's in a space
