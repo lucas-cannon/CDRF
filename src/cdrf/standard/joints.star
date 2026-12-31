@@ -15,6 +15,8 @@ def an_offset_has_frames_to_turn(x):
 
 def all(x, type=None):
     """Every joint of the robot, optionally of one type: those between parts, then those between the world and an anchored node."""
+    if type not in (None, "revolute", "prismatic"):
+        fail("there is no type of joint '%s'" % type)
     robot, found = x.robot(), []
     held = [n for n in robot.elements("nodes") if n.field("frames.anchor", default=None) != None]
     for e in robot.elements("edges") + held:

@@ -261,6 +261,8 @@ class Element:
             if not self._applies(schema) or spec.optional:
                 raise Missing(f"{at} is not stated")
             if not spec.has_default:
+                if self.instance and schema.name not in self.raw:
+                    raise Bad(self.instance.where + pointer(schema.name), f"its type '{self.id}' has no {schema.name} data")
                 raise Bad(at, "required, but missing")
             raw, literal = spec.default, True
         v = self._read(spec.type, raw, at, [spec.raw], literal)

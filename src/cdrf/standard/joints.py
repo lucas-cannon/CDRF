@@ -1,4 +1,4 @@
-"""How joints move the parts of a robot (SPEC §26.3): a join's pose at its zero, and every part's at any joint values."""
+"""How joints move the parts of a robot (SPEC §26.2): a join's pose at its zero, and every part's at any joint values."""
 from __future__ import annotations
 
 import math
@@ -18,7 +18,7 @@ def _move(joint: dict, value: float) -> Tf:
     """What one joint does at `value`: a turn about its axis through the origin, or a slide along it."""
     if joint["type"] == "prismatic":
         return Tf(p=tuple(value * a for a in joint["axis"]))
-    s = math.sin(value / 2)
+    s = math.sin(value / 2) / math.hypot(*joint["axis"])  # a direction's length is 1 only to within 1e-6
     return Tf(quat_matrix(*(s * a for a in joint["axis"]), math.cos(value / 2)))
 
 
@@ -119,5 +119,5 @@ def poses(robot, values: Mapping[tuple[str, str, str], float]) -> dict[str, Tf]:
             step = join * (move.inverse() if name == e.type.field("joints.moves") else move) * join.inverse() * step
         out[n] = out[parent] * step
     if unknown := set(values) - used:
-        raise ValueError(f"no joint of the layout's tree is called {sorted(unknown)[0]}")
+        raise ValueError(f"no joint of the layout's tree is called {min(unknown, key=str)}")
     return out

@@ -3,6 +3,7 @@ import json
 import math
 import random
 import re
+from types import SimpleNamespace
 
 import cdrf
 import mujoco
@@ -11,7 +12,7 @@ import pytest
 from cdrf.frames import Tf
 from scipy.spatial.transform import Rotation
 
-from newform import EXAMPLE, ROOT, edit, pinned, problems, read
+from newform import EXAMPLE, ROOT, edit, pinned, problems, read, schema, using
 
 REFERENCE = json.loads((ROOT / "tests" / "fixtures" / "reference" / "joints.json").read_text())
 TOLERANCE = 1e-12  # metres, radians, and entries of a rotation matrix
@@ -152,13 +153,41 @@ def test_the_second_joint_turns_about_where_the_first_took_it():
 def test_a_node_without_an_anchor_has_no_joints_to_the_world():
     loose = edit(edit(EXAMPLE, f"{N}|torso|frames"), "space|constraints", [{"expr": "len(joints.all()) == 5"}])
     assert {j.section for j in cdrf.robot_joints(walker(loose))} == {"edges"}
-    held = edit(EXAMPLE, "space|constraints", [{"expr": "len(joints.all()) == 8 and len(joints.all(type='prismatic')) == 2"}])
+    held = edit(EXAMPLE, "space|constraints", [{"expr": "[j['joint'] for j in joints.all()][5:] == ['x', 'z', 'pitch'] and len(joints.all(type='prismatic')) == 2"}])
     assert len(cdrf.robot_joints(walker(held))) == 8
 
 
 def test_a_value_for_a_joint_there_is_not():
     with pytest.raises(ValueError, match="no joint of the layout's tree is called"):
-        cdrf.poses(walker(), {("edges", "e9", "hinge"): 0.1})
+        cdrf.poses(walker(), {("edges", "e9", "hinge"): 0.1, "hinge": 1})
+    second = edit(EXAMPLE, "space|node_types|Foot/Flat|joints", {"joints": {"slide": {"type": "prismatic", "axis": [1, 0, 0]}}})
+    second = walker(edit(second, f"{N}|f0|frames", {"anchor": {}}))
+    assert len(cdrf.robot_joints(second)) == 9
+    with pytest.raises(ValueError, match="is called .*f0"):  # anchored, but not the root: it closes a loop
+        cdrf.poses(second, {("nodes", "f0", "slide"): 0.1})
+
+
+def test_joints_to_the_world_are_in_the_anchors_frame():
+    anchor = {"xyz": [1, 2, 3], "rpy": [0, 0, math.pi / 2]}
+    robot = walker(edit(EXAMPLE, f"{N}|torso|frames", {"anchor": anchor}))
+    torso = cdrf.poses(robot, {("nodes", "torso", "x"): 0.5, ("nodes", "torso", "pitch"): 0.2})["torso"]
+    assert close(torso.p, (1, 2.5, 3)), "along the anchor's x, which is the world's y"
+    assert close(torso.R, (Rotation.from_euler("z", math.pi / 2) * Rotation.from_euler("y", 0.2)).as_matrix())
+    loose = walker(edit(EXAMPLE, f"{N}|torso|frames"))
+    with pytest.raises(ValueError):
+        cdrf.poses(loose, {("nodes", "torso", "x"): 0.5})
+
+
+def test_a_robot_can_not_set_joints_its_type_has_not():
+    rigid = edit(EXAMPLE, KNEES, {"graph": EXAMPLE["space"]["edge_types"]["knee_knee"]["graph"]})
+    assert problems(rigid) == ""
+    assert problems(edit(rigid, f"{E}|e1|joints", {"initial": {}})) == "/graphs/walker/edges/e1/joints: its type 'knee_knee' has no joints data"
+
+
+def test_an_axis_nearly_of_length_1_still_gives_a_rotation():
+    data = edit(EXAMPLE, f"{KNEES}|joints|joints|hinge|axis", [0.57735, 0.57735, 0.57735])
+    R = np.array(cdrf.poses(walker(data), {("edges", "e1", "hinge"): 3})["l1"].R)
+    assert close(R @ R.T, np.eye(3))
 
 
 HINGE = {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}
@@ -182,6 +211,13 @@ TWO = {**HINGE, "twist": {"type": "revolute", "axis": [1, 0, 0]}}
     (f"{KNEES}|joint_limits|effort", {"hinge": -1}, "is outside 0"),
     (f"{E}|e1|joint_limits", {"range": {"hinge": [2, 3]}}, "/graphs/walker/edges/e1: joint 'hinge' has no value it may take: its range and its stops do not meet"),
     (f"{E}|e1|joint_limits", {"stops": {"hinge": [0, 1]}}, "is fixed by the type"),
+    (f"{E}|e1|joints", {"initial": {"hinge": 1.6}}, "/graphs/walker/edges/e1: joint 'hinge' starts at 1.6, outside its limits -1.5 to 1.5"),
+    (f"{KNEES}|joints|initial", {"hinge": 99}, "starts at 99"),
+    (f"{E}|e0|joint_limits", {"range": {"hinge": [-1, 0]}}, "starts at 0.5, outside its limits -1"),
+    ("space|node_types|Torso|joints|order", ["x", "z"], "joints.order must list every joint once (pitch, x, z), and it has x, z"),
+    ("space|node_types|Torso|joint_limits|stops", {"x": [200, 300]}, "its range and its stops do not meet"),
+    ("space|node_types|Torso|joints|initial", {"x": 200}, "starts at 200"),
+    ("space|constraints", [{"expr": "joints.all(type='revolut') == []"}], "there is no type of joint 'revolut'"),
     (f"{KNEES}|joint_dynamics|damping", {"hinge": -1}, "is outside 0"),
     ("space|schemas|joints", {"version": "1.0", "optional": True}, "changes other schemas' values, so it cannot be optional"),
 ])
@@ -206,6 +242,7 @@ def test_stops_stay_where_they_are_and_a_range_moves_with_the_zero():
     assert limits_of(limited(0.5, range={"hinge": [-1.5, 1.5]})) == [-1.5, 1.5]
     assert limits_of(limited(0.5, stops={"hinge": [-1.5, 1.5]}, range={"hinge": [-1.2, 1.2]})) == [-1.2, 1.0]
     assert limits_of(limited(0.5)) is None
+    assert limits_of(limited(0.1, stops={"hinge": [0, 0.3]}, range={"hinge": [0.2, 0.5]})) == [pytest.approx(0.2)] * 2, "they meet in one value"
     robots = limited(0, stops={"hinge": [-1.5, 1.5]})
     assert limits_of(edit(robots, f"{E}|e1|features", {"zero_offset": -0.25})) == [-1.25, 1.75], "each robot has its own offset"
 
@@ -288,6 +325,26 @@ def test_the_core_keeps_its_shortcut_for_values_no_schema_changes():
     frames = file.schemas["frames"]
     assert file.plain(torso, file.schemas["graph"], "ports") and not file.plain(join, frames, "ends"), "joints changes frames.Ends"
     assert not file.plain(torso, frames, "ports"), "its poses hold expressions"
+
+
+def test_a_changed_value_is_worked_out_for_each_robot():
+    """The shortcut must not hold for a type that is changed, however deep in a field it is."""
+    flip = schema("flip", builds_on={"frames": "1.0"}, changes={"frames.Direction": "f"},
+                  code=SimpleNamespace(f=lambda v, x, at: [-a for a in v] if x.parameter("scale") > 1 else None))
+    data = edit(using(EXAMPLE, flip), f"{G}|parameters|scale", 1.5)
+    robot = read(data, (flip,)).robots["walker"]
+    assert robot.element("edges", "e1").field("joints.joints")["hinge"]["axis"] == [0, -1, 0]
+
+
+@pytest.mark.parametrize("type", ["frames.Direction", "Arrow", "list<Arrow>", "map<Arrow>"])
+def test_which_fields_keep_the_shortcut(type):
+    arrows = schema("arrows", builds_on={"graph": "1.0", "frames": "1.0"}, value_types={"Arrow": {"class": {"along": "frames.Direction"}}},
+                    on={"graph.node_types": {"arrow": {"type": type, "optional": True}, "length": {"type": "real", "default": 1}}})
+    flip = schema("flip", builds_on={"frames": "1.0"}, changes={"frames.Direction": "f"}, code=SimpleNamespace(f=lambda v, x, at: None))
+    for others, kept in ((), True), ((flip,), False):
+        file = read(using(EXAMPLE, arrows, *others), (arrows, *others))
+        torso = file.space.element("node_types", "Torso")
+        assert file.plain(torso, arrows, "arrow") is kept and file.plain(torso, arrows, "length")
 
 
 def test_a_half_turn_and_more():

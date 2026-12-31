@@ -25,6 +25,8 @@
   },
   "rules": [
     {"on": "graph.edge_types", "check": "stops_and_range_meet"},
-    {"on": "graph.node_types", "check": "stops_and_range_meet"}
+    {"on": "graph.node_types", "check": "stops_and_range_meet"},
+    {"on": "graph.edge_types", "check": "starts_within_its_limits"},
+    {"on": "graph.node_types", "check": "starts_within_its_limits"}
   ]
 }

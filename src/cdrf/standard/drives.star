@@ -23,6 +23,8 @@ def one_drive_a_joint(x):
 
 def all(x, control=None):
     """Every drive of the robot, optionally with one sort of control, in the order of joints.all."""
+    if control not in (None, "torque", "position", "velocity"):
+        fail("there is no control '%s'" % control)
     robot, found = x.robot(), []
     for j in joints(x):
         e = robot.element("nodes", j["node"]) if j["edge"] == None else robot.element("edges", j["edge"])

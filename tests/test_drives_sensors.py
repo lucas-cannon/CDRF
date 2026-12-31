@@ -50,6 +50,8 @@ def test_walkers_sensors_are_those_of_format_4():
     (f"{DRIVE}|effort", 3, "Drive has no entry 'effort'"),
     (f"{KNEES}|drives|drives|second", {"joint": "hinge"}, "drives 'motor' and 'second' both drive joint 'hinge'"),
     ("space|node_types|Torso|drives", {"drives": {"push": {"joint": "x", "end": "torso"}}}, "there is no end 'torso'"),
+    ("space|node_types|Torso|drives", {"drives": {"a": {"joint": "x"}, "b": {"joint": "x"}}}, "drives 'a' and 'b' both drive joint 'x'"),
+    ("space|constraints", [{"expr": "drives.all(control='postion') == []"}], "there is no control 'postion'"),
     (f"{TIP}|kind", "camera", "a sensor has 'camera' settings when it is a camera"),
     (f"{TIP}|camera", {"fov": 1, "resolution": [64, 48]}, "a sensor has 'camera' settings when it is a camera"),
     (f"{TIP}|max_range", 1, "only a rangefinder has a max_range"),
