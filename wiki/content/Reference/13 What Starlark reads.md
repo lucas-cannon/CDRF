@@ -22,11 +22,11 @@ the element, robot or space it is about. `x` has the same members whatever it st
 | `x.feature(name)` | the value of a feature (§3.3) |
 | `x.parameter(name)` | the value of a parameter (§5) in this robot, or its default outside one |
 | `x.field("schema.field")` | the value of a schema's field (below) |
-| `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`, in file order. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
+| `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`: instances in file order, types by name. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
 | `x.element(section, id)` | one of them |
 
 1. **Values read as written, worked out.** A number, string or bool is itself; an expression is its result; a list is a
-   list; a class or a map is a dictionary, with `None` for an optional entry of a class that was left out.
+   list; a class or a map is a dictionary, a map's entries in order of name, with `None` for an optional entry of a class that was left out.
 2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it.
 3. `x.field` on an instance reads the instance's own field, else the field of its type, as `x.type().field` would. Where
    a schema gives both a field of that name, `x.type()` reaches the type's.
@@ -35,7 +35,8 @@ the element, robot or space it is about. `x` has the same members whatever it st
 5. **What needs a robot waits for one.** Outside a robot, `x.robot()`, and any value that depends on it, is not known
    yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot.
 6. **A schema reads what it builds on.** In a schema's Starlark file, the first argument of `field`, `elements` and `element`
-   **must** be written out as a string, and **must** name that schema or one in its `builds_on`. The same holds for
+   **must** be written out as a string, and **must** name a field or section of that schema or of one in its `builds_on`. So
+   that this can be checked, `getattr` is refused, and those three are always called where they are named. The same holds for
    `load("schema", "function")`, which loads another schema's function; `load("cdrf", …)` is always allowed.
 7. Everything is read-only, and values are worked out when they are asked for. A value that depends on itself is refused.
 

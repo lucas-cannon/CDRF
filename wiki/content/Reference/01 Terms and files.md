@@ -48,9 +48,10 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 1. At least one of `space` and `graphs` **must** be present, and `graphs` alone **must not** be empty.
 2. Every robot in a file is from the same space. In a file without a `space`, every robot **must** give the same
    `space.path`.
-3. An unknown key is refused everywhere.
-4. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
-5. A reader **must** report every problem it can find, each with its place in the file as a JSON Pointer (RFC 6901). It
+3. An unknown key is refused everywhere, and so is a name given twice in one object.
+4. A whole number is at most 2^53 − 1 in size, and any other number is finite. Text holds no NUL.
+5. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
+6. A reader **must** report every problem it can find, each with its place in the file as a JSON Pointer (RFC 6901). It
    **may** stop where the rest can't be judged: a space that is wrong stops it before the robots.
 
 ### 2.1 Robots

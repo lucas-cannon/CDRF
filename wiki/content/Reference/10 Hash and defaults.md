@@ -26,7 +26,7 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
    brings is in `files`, so its content counts.
 4. A file enters through its hash in `files`.
 5. Numbers are compared as RFC 8785 writes them: `1` and `1.0` are the same. The order of a map's entries does not count; that
-   of a list's does.
+   of a list's does. So neither may change what a file means: §3.1 and §16 fix how numbers and maps read.
 6. Nothing in a robot, in `meta`, or in the schemas named beside the space is in it.
 7. Defaults can only be left out by who knows them. A reader with no definition of a schema the space names, which it may
    lack when the schema is optional, **must** say that the hash can't be worked out, and not give another.

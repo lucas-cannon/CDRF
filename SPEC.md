@@ -62,9 +62,10 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 1. At least one of `space` and `graphs` **must** be present, and `graphs` alone **must not** be empty.
 2. Every robot in a file is from the same space. In a file without a `space`, every robot **must** give the same
    `space.path`.
-3. An unknown key is refused everywhere.
-4. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
-5. A reader **must** report every problem it can find, each with its place in the file as a JSON Pointer (RFC 6901). It
+3. An unknown key is refused everywhere, and so is a name given twice in one object.
+4. A whole number is at most 2^53 − 1 in size, and any other number is finite. Text holds no NUL.
+5. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
+6. A reader **must** report every problem it can find, each with its place in the file as a JSON Pointer (RFC 6901). It
    **may** stop where the rest can't be judged: a space that is wrong stops it before the robots.
 
 ### 2.1 Robots
@@ -135,7 +136,7 @@ with floating-point numbers and the `struct` extension, plus the library below.
 
 Use `True`/`False`, `and`/`or`/`not`, and `a if condition else b`. Exponentiation is `pow(a, b)`; `**`, `&&`, `||`, `!` and
 `?:` are not supported. Integers remain integers and `/` performs floating-point division. A numeric field refuses a
-bool. Division by zero, math domain errors, results that are not finite, and type errors are failures.
+bool. A `real` value always reads as a floating-point number and an `integer` as an integer, whether written `3` or `3.0`. Division by zero, math domain errors, results that are not finite, and type errors are failures.
 
 The library is `pi`, the standard Starlark built-ins (`len`, `all`, `any`, `min`, `max`, `sorted` and others), and `sin`, `cos`,
 `tan`, `asin`, `acos`, `atan`, `atan2`, `sqrt`, `floor`, `ceil`, `exp`, `log`, `pow`, `clamp`, `sum`, `distinct` and `average`.
@@ -1050,7 +1051,7 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
    brings is in `files`, so its content counts.
 4. A file enters through its hash in `files`.
 5. Numbers are compared as RFC 8785 writes them: `1` and `1.0` are the same. The order of a map's entries does not count; that
-   of a list's does.
+   of a list's does. So neither may change what a file means: §3.1 and §16 fix how numbers and maps read.
 6. Nothing in a robot, in `meta`, or in the schemas named beside the space is in it.
 7. Defaults can only be left out by who knows them. A reader with no definition of a schema the space names, which it may
    lack when the schema is optional, **must** say that the hash can't be worked out, and not give another.
@@ -1134,7 +1135,8 @@ Schemas that come with `cdrf`: `graph` (§10) and `components` (§17).
 
 1. A **target** is a section (`graph.node_types`), `robot` or `space`.
 2. Another schema's section or value type is written `schema.name`, and that schema **must** be in `builds_on`.
-3. A schema **must not** have a name the core uses, and a section **must not** have a schema's name or another section's.
+3. A schema **must not** have a name the core uses. A section **must not** have a schema's name, and no two schemas in a
+   file may declare the same section or kind.
 4. **Versions.** A new minor version only adds. Anything that would change the meaning of a file that was valid, a
    default included, is a new major version.
 
@@ -1151,7 +1153,7 @@ A field is a type (§14.3) written as a string, or an object:
 | `unique` | bool | `false` | no entry twice in any list in it |
 | `unit`, `description` | text | — | documentation |
 | `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
-| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at |
+| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind |
 | `reads` | bool | `false` | on an instance: a map from an item of the type to a class with a pointer in it; expressions on the type read other elements by its keys (§3.2) |
 | `derive` | Python function | — | worked out, never written in a file (§14.4) |
 
@@ -1181,8 +1183,9 @@ A **value type** is an entry in `value_types`:
   is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
-1. Give a value type a name when other schemas should be able to use it or change it.
-2. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
+1. A value type **must not** hold itself by a required entry or a default, since its values would never end.
+2. Give a value type a name when other schemas should be able to use it or change it.
+3. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
    Entries can then be added beside it later.
 
 ### 14.4 Python: derived values and changes
@@ -1201,10 +1204,12 @@ only what it builds on.
 1. **Changes are named by value type.** `"changes": {"frames.Pose": "scale"}` runs `scale` on every value of that type,
    wherever a schema uses it, before anybody reads it. Expressions, rules and programs all see the changed value.
 2. A schema changes only types of schemas it builds on, never its own.
-3. Two schemas that change the same value on the same element is an error. No order between them is implied.
+3. Two schemas that change the same value on the same element is an error. No order between them is implied. They may change
+   different parts of a value when the parts are value types of their own.
 4. The result **must** be a value of the type. It is not changed again.
 5. A schema that changes values is always required (§14.6): without it, the others' values would be wrong.
-6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file.
+6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file. What it is given
+   is a copy.
 
 ### 14.5 Starlark: rules and functions
 
@@ -1340,11 +1345,11 @@ the element, robot or space it is about. `x` has the same members whatever it st
 | `x.feature(name)` | the value of a feature (§3.3) |
 | `x.parameter(name)` | the value of a parameter (§5) in this robot, or its default outside one |
 | `x.field("schema.field")` | the value of a schema's field (below) |
-| `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`, in file order. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
+| `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`: instances in file order, types by name. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
 | `x.element(section, id)` | one of them |
 
 1. **Values read as written, worked out.** A number, string or bool is itself; an expression is its result; a list is a
-   list; a class or a map is a dictionary, with `None` for an optional entry of a class that was left out.
+   list; a class or a map is a dictionary, a map's entries in order of name, with `None` for an optional entry of a class that was left out.
 2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it.
 3. `x.field` on an instance reads the instance's own field, else the field of its type, as `x.type().field` would. Where
    a schema gives both a field of that name, `x.type()` reaches the type's.
@@ -1353,7 +1358,8 @@ the element, robot or space it is about. `x` has the same members whatever it st
 5. **What needs a robot waits for one.** Outside a robot, `x.robot()`, and any value that depends on it, is not known
    yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot.
 6. **A schema reads what it builds on.** In a schema's Starlark file, the first argument of `field`, `elements` and `element`
-   **must** be written out as a string, and **must** name that schema or one in its `builds_on`. The same holds for
+   **must** be written out as a string, and **must** name a field or section of that schema or of one in its `builds_on`. So
+   that this can be checked, `getattr` is refused, and those three are always called where they are named. The same holds for
    `load("schema", "function")`, which loads another schema's function; `load("cdrf", …)` is always allowed.
 7. Everything is read-only, and values are worked out when they are asked for. A value that depends on itself is refused.
 

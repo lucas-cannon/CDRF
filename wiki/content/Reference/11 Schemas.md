@@ -57,7 +57,8 @@ Schemas that come with `cdrf`: `graph` (§10) and `components` (§17).
 
 1. A **target** is a section (`graph.node_types`), `robot` or `space`.
 2. Another schema's section or value type is written `schema.name`, and that schema **must** be in `builds_on`.
-3. A schema **must not** have a name the core uses, and a section **must not** have a schema's name or another section's.
+3. A schema **must not** have a name the core uses. A section **must not** have a schema's name, and no two schemas in a
+   file may declare the same section or kind.
 4. **Versions.** A new minor version only adds. Anything that would change the meaning of a file that was valid, a
    default included, is a new major version.
 
@@ -74,7 +75,7 @@ A field is a type (§14.3) written as a string, or an object:
 | `unique` | bool | `false` | no entry twice in any list in it |
 | `unit`, `description` | text | — | documentation |
 | `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
-| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at |
+| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind |
 | `reads` | bool | `false` | on an instance: a map from an item of the type to a class with a pointer in it; expressions on the type read other elements by its keys (§3.2) |
 | `derive` | Python function | — | worked out, never written in a file (§14.4) |
 
@@ -104,8 +105,9 @@ A **value type** is an entry in `value_types`:
   is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
-1. Give a value type a name when other schemas should be able to use it or change it.
-2. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
+1. A value type **must not** hold itself by a required entry or a default, since its values would never end.
+2. Give a value type a name when other schemas should be able to use it or change it.
+3. A pointer **must** be an entry with a key that says what it points at, such as `{"node": "l0"}`, not a bare id.
    Entries can then be added beside it later.
 
 ### 14.4 Python: derived values and changes
@@ -124,10 +126,12 @@ only what it builds on.
 1. **Changes are named by value type.** `"changes": {"frames.Pose": "scale"}` runs `scale` on every value of that type,
    wherever a schema uses it, before anybody reads it. Expressions, rules and programs all see the changed value.
 2. A schema changes only types of schemas it builds on, never its own.
-3. Two schemas that change the same value on the same element is an error. No order between them is implied.
+3. Two schemas that change the same value on the same element is an error. No order between them is implied. They may change
+   different parts of a value when the parts are value types of their own.
 4. The result **must** be a value of the type. It is not changed again.
 5. A schema that changes values is always required (§14.6): without it, the others' values would be wrong.
-6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file.
+6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file. What it is given
+   is a copy.
 
 ### 14.5 Starlark: rules and functions
 
