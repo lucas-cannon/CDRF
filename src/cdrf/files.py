@@ -83,6 +83,7 @@ def _reading(space: dict, beside: dict, base, schemas, extra) -> Reading:
     contents, notes = _table(space, base)
     reading = choose(space.get("schemas", {}), beside, schemas, extra, lambda path: file_schema(path, contents))
     reading.notes[:0] = notes
+    reading.files = None if notes else contents
     return reading
 
 

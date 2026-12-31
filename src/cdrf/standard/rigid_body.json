@@ -1,0 +1,24 @@
+{
+  "schema": "rigid_body",
+  "version": "1.0",
+  "description": "A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated.",
+  "builds_on": {"graph": "1.0", "shapes": "1.0", "visual": "1.0", "collision": "1.0", "mass": "1.0", "materials": "1.0"},
+  "starlark": "rigid_body.star",
+  "value_types": {
+    "Inertial": {"class": {
+      "mass": {"type": "real", "unit": "kg"},
+      "com": {"type": "real[3]", "unit": "m", "description": "the centre of mass, in the node frame"},
+      "inertia": {"type": "real[3][3]", "unit": "kg m^2", "description": "about the centre of mass, along the node's axes, a matrix by rows"}
+    }}
+  },
+  "on": {
+    "graph.node_types": {
+      "density": {"type": "real", "min": 0, "optional": true, "unit": "kg/m^3", "description": "of the whole body, instead of its materials'"},
+      "solid": {"type": "enum<collision|visual>", "default": "collision", "description": "which shapes are filled to work out a mass"},
+      "inertial": {"type": "Inertial", "derive": "inertial", "description": "as stated in mass, else worked out"}
+    }
+  },
+  "rules": [
+    {"on": "graph.node_types", "check": "has_a_mass"}
+  ]
+}

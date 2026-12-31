@@ -14,8 +14,8 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16–18, §33 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4) |
+| §1–5, §9.2, §10, §12, §14, §16–33 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
 
 Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cdrf` and `examples/gripper.cdrf` are in 4.0.
 
@@ -47,6 +47,9 @@ Examples: `examples/walker5.cdrf` (a planar walker, in 5.0). `examples/walker.cd
 | **Root** | a node that one piece of a robot is laid out from (§18) |
 | **At rest** | with every joint at zero (§18) |
 | **Component** | a named group of parts on a robot (§17) |
+| **Joint** | one way two joined parts, or a part and the world, can move against each other (§26) |
+| **Zero offset** | how far a joint has moved from the pose its ends are written in when it reads 0 (§26) |
+| **Drive** | what drives a joint, such as a motor (§30) |
 | **Converter** | a program that writes a robot as a simulator file |
 
 ---
@@ -217,8 +220,6 @@ A field on a type is one of three:
 "nodes": {"l0": {"type": "Knee", "mass": {"total": 0.04}}}
 ```
 
-(`mass` is an example, not a schema that exists yet.)
-
 1. `$free` holds `default` **req**, `min`, `max`, `values`, `unit` and `description`, with the rules of §3.3. The field's own bounds
    hold as well.
 2. Only a single number, bool, string or enum can be left free, not an entry inside a list, map or class. To vary one of those,
@@ -306,8 +307,8 @@ A parameter is a knob of the whole space, declared as a feature is (§3.3). A ro
 
 ## 6. Node types
 
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This page describes the format before it was split into schemas. Rigid bodies (§6.3) are now
+> `shapes`, `visual`, `collision`, `mass` and `rigid_body` (§19–22, §25). For the rest see the table in the introduction.
 
 ```json
 "node_types": {"Effector/Knee": {"features": {…}, "ports": {…}, "sites": {…}, "body": {…}, "drives": {…}}}
@@ -491,8 +492,8 @@ node floats) or an anchor:
 
 ## 7. Materials and edge types
 
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This page describes the format before it was split into schemas. `materials` (§23) and `contact` (§24)
+> replace §7.1, all but `elastic` and the settings for one simulator. For the rest see the table in the introduction.
 
 ### 7.1 Materials **E**
 
@@ -694,8 +695,7 @@ A hyperedge spans several nodes or edges, each bound to a **role**:
 
 ### 9.1 Collision
 
-> **Format 4.0.** This section describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This section describes the format before it was split into schemas. Rigid shapes now have `collision` (§21).
 
 ```json
 "collision": {"groups": {"palm": {"collides_with": ["world"]}, "finger": {"collides_with": ["world", "finger"]}},
@@ -1095,7 +1095,9 @@ A schema has up to three pieces:
 | a Starlark file | rules, and functions that expressions call | yes |
 | installed Python | derived values, and changes to other schemas' values | no: it only computes |
 
-Schemas that come with `cdrf`: `graph` (§10), `frames` (§18), `components` (§17) and `symmetries` (§33).
+Schemas that come with `cdrf`: `graph` (§10), `components` (§17), `frames` (§18), `shapes` (§19), `visual` (§20), `collision` (§21),
+`mass` (§22), `materials` (§23), `contact` (§24), `rigid_body` (§25), `joints` (§26), `joint_limits` (§27), `joint_dynamics` (§28),
+`springs` (§29), `drives` (§30), `sensors` (§31), `limit_sweep` (§32) and `symmetries` (§33).
 
 ### 14.1 The definition
 
@@ -1164,6 +1166,7 @@ A field is a type (§14.3) written as a string, or an object:
 |---|---|
 | `real`, `integer`, `bool`, `string` | one value |
 | `enum<a\|b>` | one of these strings |
+| `file` | the path of a file in the space's files table (§4.2) |
 | `list<T>`, `T[3]` | a list of any length, or of exactly 3 |
 | `map<T>` | name → `T`; names as in §2.3 |
 | `map<K,T>` | the same, with keys of type `K`, such as `item<end>` |
@@ -1201,7 +1204,8 @@ code to run.
 | `changes` | `f(value, x, at)` | the value to use instead, or `None` to leave it; `at` is its place in the file |
 
 `x` has the members of §16, with `x.type`, `x.robot` and `x.space` as attributes, and the same limit: a schema reads
-only what it builds on.
+only what it builds on. It also has `x.file(path)`: the contents of a file in the space's files table. A value that needs them is
+unavailable when the JSON was read without its folder.
 
 1. **Changes are named by value type.** `"changes": {"frames.Pose": "scale"}` runs `scale` on every value of that type,
    wherever a schema uses it, before anybody reads it. Expressions, rules and programs all see the changed value.
@@ -1350,11 +1354,13 @@ the element, robot or space it is about. `x` has the same members whatever it st
 | `x.parameter(name)` | the value of a parameter (§5) in this robot, or its default outside one |
 | `x.field("schema.field")` | the value of a schema's field (below) |
 | `x.elements(section)` | a robot's instances or a space's types in one section, as a list of `x`: instances in file order, types by name. `x.elements(section, types=[…])` keeps those whose type matches a pattern (§3.4) |
-| `x.element(section, id)` | one of them |
+| `x.element(section, id)` | one of them. On any element: the one that a pointer in its data means (rule 2) |
 
 1. **Values read as written, worked out.** A number, string or bool is itself; an expression is its result; a list is a
    list; a class or a map is a dictionary, a map's entries in order of name, with `None` for an optional entry of a class that was left out.
-2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it.
+2. **A pointer reads as the id it holds.** `x.robot().element("nodes", end["node"])` follows it, and so does
+   `x.element("nodes", end["node"])`. In a robot, either gives a type of a kind without instances, such as a material, with that robot's
+   parameters. Through `x.space()` it has their defaults.
 3. `x.field` on an instance reads the instance's own field, else the field of its type, as `x.type().field` would. Where
    a schema gives both a field of that name, `x.type()` reaches the type's.
 4. **A missing value fails**, unless a fallback is given: `x.field("mass.com", default=[0, 0, 0])`. A value is missing when
@@ -1465,10 +1471,10 @@ On an edge type:
    forgotten one is found. A type with a pose that waits for a robot (§14.7) is checked there.
 2. An end that is left out has its port on the join frame. With both left out, the two ports coincide, axes and all.
 3. Neither end comes first. The two poses say how the ports sit *at rest*: with every joint, if a schema gives the edge any,
-   at zero. How a joint moves them is that schema's to say.
+   at zero. How a joint moves them is that schema's to say: `joints` (§26) in the standard ones.
 4. Any node **may** have an anchor, and any number of them. A node's own comes before its type's. A node of a type with an
    anchor can't be let go again, so an anchor that some robots do without goes on their nodes.
-5. An anchor says where a node is held, and no more. Unless another schema gives it joints to the world, it can't move.
+5. An anchor says where a node is held, and no more. Unless another schema gives it joints to the world, as `joints` does (§26), it can't move.
 6. The type of `frames.ends` is `frames.Ends`. A schema that turns a join at rest, as a joint's offset does, changes that
    type (§14.4). It then works for an end with no pose written, but not for an edge type without `frames` data.
 
@@ -1522,6 +1528,482 @@ Expressions and constraints call these as `frames.<name>(…)`. All of them need
 
 A pose that reads one of these depends on itself, and is refused. Each call reads the whole layout, so a constraint that calls
 one for every node of a robot with hundreds of them may meet the reader's time limit (§3.1).
+
+---
+
+## 19. Shapes
+
+`shapes` is a standard schema (§14), version 1.0. It builds on `graph` and `frames`. It says what a part's geometry is, and
+nothing of what it is for: a shape on its own is neither drawn, nor collides, nor weighs anything.
+
+### 19.1 Fields
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `shapes.geometry` | name → shape | `{}` | the part's shapes |
+| `shapes.geometry.*.pose` | pose (§18.1) | `{}` | the shape's frame, in the node frame |
+| `shapes.geometry.*.`*kind* **req** | one of §19.2 | — | what shape it is |
+
+```json
+"Knee": {"shapes": {"geometry": {"link": {
+  "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+  "capsule": {"radius": "${knee_radius}", "length": "${length}"}}}},
+  "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}},
+  "collision": {"shapes": {"link": {}}}}
+```
+
+1. A shape has exactly one kind.
+2. A shape is stated once, however many schemas use it. When what is drawn differs from what collides, they are two
+   shapes.
+3. The type of a shape is `shapes.Shape`, for other schemas to use. They point at a part's shapes with
+   `item<shapes.shape>` (§14.3).
+
+### 19.2 Kinds
+
+Each is given in the shape's own frame:
+
+| Kind | Fields, all **req** but `scale` | Meaning |
+|---|---|---|
+| `box` | `size` | full lengths along x, y and z; centred |
+| `sphere` | `radius` | centred |
+| `cylinder` | `radius`, `length` | axis along z; centred |
+| `capsule` | `radius`, `length` | axis along z; centred; `length` leaves out the two round caps |
+| `ellipsoid` | `radii` | half lengths along x, y and z; centred |
+| `mesh` | `file`, `scale` | a triangle mesh |
+
+1. Lengths are in metres, and **must** be more than 0.
+2. A mesh's `file` is a path in the space's files table (§4.2). Its unit is the metre.
+3. A mesh's `scale` has three numbers, along the mesh's own axes, applied before the shape's `pose`. It is `[1, 1, 1]` by
+   default. None is 0, and a negative one mirrors the mesh. (Format 4.0 had one scale for a whole body, along the node's axes.)
+
+---
+
+## 20. Visual
+
+`visual` is a standard schema (§14), version 1.0. It builds on `graph` and `shapes`. On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `visual.shapes` | shape name (§19) → look | `{}` | the shapes that are drawn |
+| `visual.shapes.*.color` | 4 numbers in 0 … 1 | the program's choice | red, green, blue and opacity |
+| `visual.shapes.*.texture` | path in the files table (§4.2) | none | an image on its surface |
+
+```json
+"visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}}
+```
+
+1. A node type with `visual` data draws the shapes it lists and no others, so `{}` draws nothing.
+2. A node type without it says nothing of how it looks. A program that draws it **may** show the shapes that collide
+   (§21), if there are any.
+
+---
+
+## 21. Collision
+
+`collision` is a standard schema (§14), version 1.0. It builds on `graph` and `shapes`. It says what can touch what. What happens
+when they do is said by `contact` (§24).
+
+### 21.1 Shapes that collide
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `collision.shapes` | shape name (§19) → collider | `{}` | the shapes that collide |
+| `collision.shapes.*.group` | text | `"default"` | the group it is in (§21.2) |
+| `collision.shapes.*.convex` | `hull`, `decompose`, `exact` | `"hull"` | a mesh only: collide its convex hull, convex pieces that make it up, or the mesh as it is |
+
+A program that can't do what `convex` asks **must** say so.
+
+### 21.2 What is left out
+
+| Field | On | Value | Default | Meaning |
+|---|---|---|---|---|
+| `collision.collide` | an edge type | bool | `false` | whether the two nodes it joins collide with each other |
+| `collision.exclude` | the space | list of `{"node_types": [patterns, patterns]}` (§3.4) | `[]` | no node of the first collides with one of the second |
+| `collision.groups` | the space | name → `{"collides_with": [group, …]}` | `{}` | groups of shapes, and the groups each collides with |
+| `collision.exclude` | a robot | list of `{"nodes": [node id, node id]}` | `[]` | these two nodes don't collide with each other |
+
+```json
+"space": {"collision": {"exclude": [{"node_types": [["Palm"], ["re:Finger/.*"]]}]}, …},
+"graphs": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
+```
+
+1. `collides_with` lists groups of the space, `default` and `world`; it is required. `world` is everything outside the robot.
+2. `default` and `world` are always there, and **must not** be defined. `default` collides with everything.
+3. A robot's own `exclude` is not in the space hash: robots of one space may differ in it.
+
+### 21.3 Pairs of nodes
+
+Two different nodes of a robot can collide when all of these hold:
+
+1. each has at least one shape that collides;
+2. no edge joins them, except of a type with `collide: true`;
+3. no `exclude`, of the space or of the robot, has the pair, in either order;
+4. some shape of one and some shape of the other are in groups that collide: one of the two groups is `default`, or either lists the other.
+
+Two shapes collide when their nodes can, and their groups do. The shapes of one node never collide with each other. So any set of pairs of
+nodes that are not joined can be asked for, by leaving the others out in the robot's `exclude`.
+
+---
+
+## 22. Mass
+
+`mass` is a standard schema (§14), version 1.0. It builds on `graph` and `frames`. On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `mass.total` **req** | ≥ 0, kg | — | the part's mass |
+| `mass.com` | point (§18.1) | `[0, 0, 0]` | its centre of mass, in the node frame |
+| `mass.inertia` | `ixx`, `iyy`, `izz` **req**; `ixy`, `ixz`, `iyz`, default `0`; kg·m² | none: a point mass | its inertia about the centre of mass, along the node's axes |
+
+```json
+"mass": {"total": 0.023, "com": [0, 0, 0.015], "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}}
+```
+
+1. `ixy`, `ixz` and `iyz` are the entries of the inertia matrix, signs included.
+2. An inertia that no real body has is refused: no principal moment may be more than the other two together. A part in
+   100,000 of the mean of the three is allowed for rounding.
+3. A part whose size varies states its mass in expressions. (Format 4.0's `scaling` is gone.) Or it states none, and `rigid_body`
+   works one out from its shapes (§25).
+4. A node type without `mass` data doesn't state a mass, which is not the same as having none.
+
+---
+
+## 23. Materials
+
+`materials` is a standard schema (§14), version 1.0. It builds on `graph` and `shapes`. It declares a kind, `material`, with a section of types
+in the space, `material_types`, and no instances.
+
+| Field | On | Value | Default | Meaning |
+|---|---|---|---|---|
+| `materials.density` | a material | ≥ 0, kg/m³ | none: not known | mass per volume |
+| `materials.shapes` | a node type | shape name (§19) → `{"material": name}` | `{}` | what each shape is made of |
+
+```json
+"material_types": {"plastic": {"materials": {"density": 1000}}},
+"node_types": {"Knee": {"materials": {"shapes": {"link": {"material": "plastic"}}}}}
+```
+
+1. Other schemas put data on materials under their own names, as `contact` does (§24).
+2. An expression on a material reads the space's parameters, and in a robot that robot's values of them. Every material is
+   checked in every robot, used there or not.
+3. A shape has at most one material. One without says nothing of what it is made of.
+4. A schema that declares a kind can't be optional (§14.6).
+
+---
+
+## 24. Contact
+
+`contact` is a standard schema (§14), version 1.0. It builds on `graph`, `shapes` and `materials`. Which shapes can touch is said by
+`collision` (§21).
+
+### 24.1 Surfaces
+
+| Field | On | Value | Default | Meaning |
+|---|---|---|---|---|
+| `contact.surface` | a material (§23) | surface | `{}` | how shapes of it touch |
+| `contact.shapes` | a node type | shape name (§19) → surface | `{}` | what one shape has instead |
+
+A **surface** has:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `friction.static` | ≥ 0 | not stated * | coefficient before it slips |
+| `friction.dynamic` | ≥ 0 | not stated | coefficient while it slips |
+| `friction.torsional` | ≥ 0, m | not stated | resistance to spinning on the spot |
+| `friction.rolling` | ≥ 0, m | not stated | resistance to rolling |
+| `restitution` | 0 … 1 | not stated | bounce |
+| `stiffness` | ≥ 0, N/m | not stated | spring of a soft contact |
+| `damping` | ≥ 0, N·s/m | not stated | damper of a soft contact |
+| `margin` | ≥ 0, m | not stated | distance at which contact starts |
+
+\* What is not stated takes the simulator's own value, or its converter's, which the converter **must** report (§11.4).
+
+```json
+"material_types": {"plastic": {"contact": {"surface": {"friction": {"static": 1, "dynamic": 1}, "restitution": 0}}}},
+"node_types": {"Foot/Flat": {"contact": {"shapes": {"sole": {"friction": {"static": 1.5, "dynamic": 1.2}}}}}}
+```
+
+1. How the surfaces of two shapes that touch combine is up to the simulator.
+2. There are no settings here for one simulator only. (Format 4.0 had `mujoco` and `vsim`.)
+
+### 24.2 The surface of a shape
+
+On a node type, worked out and never written (§14.4):
+
+| Field | Value | Meaning |
+|---|---|---|
+| `contact.surfaces` | shape name → surface | each shape with a material or a surface of its own |
+
+Each of `friction`, `restitution`, `stiffness`, `damping` and `margin` is the shape's own where it states one, else its material's.
+`friction` is taken whole: a shape that states only `dynamic` drops the material's other coefficients.
+
+---
+
+## 25. Rigid body
+
+`rigid_body` is a standard schema (§14), version 1.0. It builds on `graph`, `shapes`, `visual`, `collision`, `mass` and `materials`.
+
+### 25.1 Fields
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `rigid_body.density` | ≥ 0, kg/m³ | its materials' densities | the density of the whole body |
+| `rigid_body.solid` | `collision`, `visual` | `"collision"` | which shapes are filled to work out a mass: those that collide or those that are drawn |
+
+```json
+"Foot/Flat": {"shapes": {…}, "collision": {"shapes": {"sole": {}}}, "materials": {…}, "rigid_body": {}},
+"Bracket": {"shapes": {…}, "visual": {"shapes": {"cad": {}}}, "rigid_body": {"density": 1059, "solid": "visual"}}
+```
+
+A node type with `rigid_body` data, `{}` included, is a rigid body, and **must** have a mass of more than 0, stated or worked out. One
+without it need not, even if it has shapes: a file for kinematics alone needs no masses.
+
+### 25.2 Mass
+
+On a node type, worked out and never written (§14.4):
+
+| Field | Value | Meaning |
+|---|---|---|
+| `rigid_body.inertial.mass` | kg | the body's mass |
+| `rigid_body.inertial.com` | 3 numbers, m | its centre of mass, in the node frame |
+| `rigid_body.inertial.inertia` | 3 rows of 3 numbers, kg·m² | its inertia about the centre of mass, along the node's axes |
+
+1. With `mass` data (§22), it is what that states, and `density` and `solid` do nothing.
+2. Without, it is the sum over the shapes `solid` picks, each filled evenly. Where two overlap, both count.
+3. A shape's density is `rigid_body.density`, else its material's. A shape with neither is refused. (Format 4.0 took it to
+   weigh nothing.)
+4. A mesh that collides as its `hull` (§21.1) is filled as its hull. Any other is filled as it is, and **must** be closed, with
+   its triangles facing outward. A closed piece inside out is taken away, as a cavity is.
+
+---
+
+## 26. Joints
+
+`joints` is a standard schema (§14), version 1.0. It builds on `graph` and `frames`. An edge type without its data is
+rigid. What else can be said of a joint is in schemas of its own: limits (§27), damping and friction (§28), springs (§29), drives (§30).
+
+### 26.1 Fields
+
+On an edge type, for the joints of the join; and on a node type, for those between the world and a node that is anchored (§18.2):
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `joints.joints` | name → joint | `{}` | the joints, each by a name of its own on this type |
+| `joints.joints.*.type` **req** | `revolute`, `prismatic` | — | turns about its axis, or slides along it |
+| `joints.joints.*.axis` **req** | direction (§18.1) | — | its axis, through the origin of the join frame and given in it; on a node type, of the anchor's frame |
+| `joints.order` | list of joint names | `[]` | the joints in series, the first being nearest the end that is held, or the world. With two or more it **must** list each once |
+| `joints.moves` **req** | end name; edge types only | — | the end that a positive value moves, with the other held still |
+| `joints.zero_offset` | joint name → rad or m; edge types only | `{}`: 0 for each | how far a joint has moved, from the pose the ends are written in, when it reads 0 |
+| `joints.initial` | joint name → rad or m | `{}`: 0 for each, or as near as its limits allow (§27) | where a simulation starts, as the joint reads. Settable (§3.5) |
+
+```json
+"knee_knee": {
+  "graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+  "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
+}
+```
+
+1. **Neither end is the parent.** `moves` fixes only the sign: turning `lower` by +0.1 about the axis is turning `upper` by −0.1 about it.
+   Which node is the root (§18.3) changes neither the sign nor the value.
+2. A revolute joint turns by the right-hand rule. Whether it can turn without end is said by its limits (§27).
+3. A node type's joints are there only while a node has an anchor. Without one the node is loose, and they do nothing. They have no
+   zero offset: the anchor is where the node is at rest.
+4. A ball joint can't be written yet. A universal joint is two revolute joints in series.
+5. An `initial` that a robot gives takes the place of the whole map of its type (§3.5), so for joints in series it states each.
+
+### 26.2 Motion
+
+Let `E_held` and `E_moved` be the poses of the two ends as `frames.ends` gives them **in the file**, and let joints 1 to n be in
+order, reading `q` with zero offsets `o`. The moved end's port, in the frame of the held end's port, is
+
+```
+E_held⁻¹ · J₁(q₁ + o₁) · … · Jₙ(qₙ + oₙ) · E_moved
+```
+
+where `J(v)` turns by `v` about the joint's axis or slides by `v` along it. Each axis is therefore carried along by the joints before it.
+For a node held to the world, its frame in the world is `A · J₁(q₁) · … · Jₙ(qₙ)`, with `A` its anchor.
+
+1. **At rest** means that every joint reads 0. `joints` changes `frames.Ends` (§14.4), so that `frames.ends`, `frames.layout` and all that
+   reads them have the moved end where it is at rest, `J₁(o₁) · … · Jₙ(oₙ) · E_moved`.
+2. An edge type with a zero offset therefore **must** have `frames` data, `"frames": {}` being enough.
+3. A schema that changes values is always required (§14.6), so a file can't mark `joints` optional.
+
+### 26.3 Functions
+
+Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`; a type there is not is refused. It needs a robot, and gives a list of dictionaries with
+`edge`, `node`, `joint` and `type`: the edges' joints in the order of `edges`, then those of anchored nodes. One of `edge` and `node` is `None`.
+
+```json
+{"expr": "len(joints.all()) <= 12", "description": "at most twelve joints"}
+```
+
+---
+
+## 27. Joint limits
+
+`joint_limits` is a standard schema (§14), version 1.0. It builds on `joints`, and on the `graph` whose types it is put on. It needs no drive: the limits are the joint's.
+
+On an edge type or a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `joint_limits.stops` | joint name → `[lowest, highest]`, rad or m | `{}`: none | mechanical stops, measured from the pose the ends are written in |
+| `joint_limits.range` | joint name → `[lowest, highest]`, rad or m | `{}`: any value | the values the joint may take, as it reads. Settable (§3.5) |
+| `joint_limits.effort` | joint name → ≥ 0, N·m or N | `{}`: unlimited | the most torque or force that may drive the joint, either way |
+| `joint_limits.velocity` | joint name → ≥ 0, rad/s or m/s | `{}`: unlimited | its highest speed, either way |
+| `joint_limits.limits` | joint name → `[lowest, highest]`, rad or m | worked out | stops and range together, as the joint reads |
+
+```json
+"joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}}
+```
+
+1. **Stops and range.** A joint's zero offset `o` (§26.1) turns the robot's zero, not its parts. So stops stay where they are on the parts and
+   read `[lowest − o, highest − o]`, while a range is in the joint's own reading and does not depend on `o`. A joint that hits
+   something has stops; a joint that could turn on, but is kept to a window by its controller, has only a range.
+2. `limits` holds each joint with either: the values that both allow. A joint that isn't in it has no limit, and a revolute one then turns
+   without end. This is the field to read for a joint's limits.
+3. Stops and range that share no value are refused, and so is a pair whose first number is the higher.
+4. An `initial` (§26.1) outside the joint's limits is refused, whether the robot or the type states it. A joint with none starts at 0, or where 0 is not
+   allowed, at the nearest value that is.
+5. **A robot's own range** is written on its edge or node. It takes the place of the type's whole `range` map (§3.5), so for joints
+   in series it states each. The type's stops still hold. Nothing checks that it is tighter than the type's range.
+6. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
+
+```json
+"e1": {"type": "knee_knee", "graph": {"ends": {…}}, "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}}
+```
+
+---
+
+## 28. Joint dynamics
+
+`joint_dynamics` is a standard schema (§14), version 1.0. It builds on `joints`, and on the `graph` whose types it is put on. On an edge type or a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `joint_dynamics.damping` | joint name → ≥ 0, N·m·s/rad or N·s/m | `{}`: 0 for each | resistance in proportion to speed |
+| `joint_dynamics.friction` | joint name → ≥ 0, N·m or N | `{}`: 0 for each | dry friction: resistance of the same size at any speed |
+| `joint_dynamics.armature` | joint name → ≥ 0, kg·m² or kg | `{}`: 0 for each | inertia of what turns with the joint inside its drive, as felt at the joint |
+
+```json
+"joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}}
+```
+
+---
+
+## 29. Springs
+
+`springs` is a standard schema (§14), version 1.0. It builds on `joints`, and on the `graph` whose types it is put on. On an edge type or a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `springs.joints` | joint name → spring | `{}`: none | the joints with a spring |
+| `springs.joints.*.stiffness` **req** | ≥ 0, N·m/rad or N/m | — | torque or force for each unit from `rest` |
+| `springs.joints.*.rest` | rad or m | `0` | the value it pulls towards, as the joint reads |
+
+```json
+"springs": {"joints": {"hinge": {"stiffness": 0.2, "rest": 0.1}}}
+```
+
+1. A spring's damper is the joint's `damping` (§28).
+2. `rest` is in the joint's own reading, so a zero offset (§26.1) moves it along.
+
+---
+
+## 30. Drives
+
+`drives` is a standard schema (§14), version 1.0. It builds on `joints`, and on the `graph` whose types it is put on. On an edge type, for the joints of the join, or a node type, for those
+to the world:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `drives.drives` | name → drive | `{}` | the drives |
+| `drives.drives.*.joint` **req** | joint name, on the same type | — | the joint it drives |
+| `drives.drives.*.end` | end name; edge types only | not stated | the end whose part it is mounted in |
+| `drives.drives.*.control` | `torque`, `position`, `velocity` | not stated | what an action asks for |
+| `drives.drives.*.gear` | number | `1` | torque or force at the joint for an action of 1, under `torque` control |
+| `drives.drives.*.action_range` | `[lowest, highest]` | unlimited | an action is clipped to it |
+| `drives.drives.*.time_constant` | ≥ 0, s | `0` | lag of the first order from action to torque or force |
+| `drives.drives.*.gains` | `kp`, `ki`, `kd`, each ≥ 0 | not stated | for `position` and `velocity` control, where the action is the target |
+
+```json
+"drives": {"drives": {"motor": {"joint": "hinge", "end": "upper", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
+```
+
+1. A joint that no drive points at is passive.
+2. Two drives **must not** point at one joint.
+3. A drive has no axis, limits or damping of its own: they are the joint's (§26–28). Its torque or force is held to `joint_limits.effort`.
+4. `control` left out says that the joint is driven, and not how. A program that needs to know **must** ask for it, not guess.
+5. `gains` need `position` or `velocity` control. A target is in the joint's own reading.
+6. `end` changes nothing in how the joint moves. It is for what depends on where the motor is.
+
+Expressions and constraints call `drives.all()`, or `drives.all(control="torque")`; a control there is not is refused. It needs a robot, and gives a list of dictionaries with
+`edge`, `node`, `drive`, `joint` and `control`, in the order of `joints.all()` (§26.3).
+
+```json
+{"expr": "len(drives.all()) <= 8", "description": "at most eight motors"}
+```
+
+---
+
+## 31. Sensors
+
+`sensors` is a standard schema (§14), version 1.0. It builds on `frames`, and on the `graph` whose node types it is put on. On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `sensors.sensors` | name → sensor | `{}` | the sensors |
+| `sensors.sensors.*.kind` **req** | below | — | what it reads |
+| `sensors.sensors.*.pose` | pose (§18.1) | `{}` | the sensor's frame, in the node frame |
+| `sensors.sensors.*.noise` | ≥ 0 | `0` | standard deviation of the Gaussian noise added to each reading, in the reading's unit |
+| `sensors.sensors.*.camera.fov` **req** | ≥ 0, rad | — | field of view, up and down |
+| `sensors.sensors.*.camera.resolution` **req** | 2 integers ≥ 1 | — | width and height, in pixels |
+| `sensors.sensors.*.max_range` | ≥ 0, m | unlimited | the furthest a rangefinder reads |
+
+| `kind` | Reads |
+|---|---|
+| `force`, `torque` | the load that the node passes on towards the root of its piece (§18.3), in the sensor's frame |
+| `imu` | acceleration and turning speed |
+| `touch` | the normal force on the node's shapes near the sensor |
+| `camera` | an image, looking along the sensor's +x |
+| `rangefinder` | the distance along +x |
+| `magnetometer` | the magnetic field |
+| `velocimeter` | the linear velocity of the sensor's frame |
+| `frame` | the pose of the sensor's frame |
+
+```json
+"sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
+```
+
+1. A sensor has `camera` when its kind is `camera`, and only then. Only a `rangefinder` **may** have `max_range`.
+2. A joint's position, speed and effort can always be observed, and need no sensor.
+
+---
+
+## 32. Limit sweep
+
+`limit_sweep` is a standard schema (§14), version 1.0. It builds on `joint_limits`, and on the `graph` whose edges it is put on. On an edge:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `limit_sweep.swept_step` | ≥ 0, rad or m | not stated | how far the joint was moved between two checks for touching parts |
+| `limit_sweep.swept_accuracy` | ≥ 0, rad or m | not stated | how closely the value where parts touch was then found |
+
+```json
+"e1": {"type": "knee_knee", "graph": {"ends": {…}},
+       "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}, "limit_sweep": {"swept_step": 0.01, "swept_accuracy": 0.0005}}
+```
+
+1. The limits themselves are the edge's `joint_limits.range` (§27). An edge without `limit_sweep` data was not swept.
+2. For a join with several joints, both numbers hold for every one of them.
+3. Its data is on robots only, so it is not in the space hash. A file normally names it beside the space, as optional: no other
+   value depends on it.
 
 ---
 
