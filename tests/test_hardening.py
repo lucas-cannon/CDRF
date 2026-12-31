@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import cdrf
-from newform import BOARDS, NO_GRAPH, WALKER, edit, pinned, problems, read, schema, using
+from newform import BOARDS, EXAMPLE, NO_GRAPH, WALKER, edit, pinned, problems, read, schema, using
 
 K, N = "space|node_types|Knee", "robots|walker|nodes"
 
@@ -28,6 +28,38 @@ def test_a_types_item_is_checked_against_the_items_an_instance_sets():
     data = edit(using(WALKER, s), f"{K}|s", {"holes": {"a": 1}, "main": "a"})
     assert problems(data, (s,)) == ""
     assert "there is no hole 'a' (there is b)" in problems(edit(data, f"{N}|l0|s", {"holes": {"b": 1}}), (s,))
+
+
+PORTS, LOWER = f"{K}|graph|ports", "robots|walker|edges|e1|graph|ends|lower"
+
+
+@pytest.mark.parametrize("data", [WALKER, EXAMPLE], ids=["graph", "example"])
+@pytest.mark.parametrize("type", ["leg", "${str(graph.is_tree())}", "${str(len(graph.nodes()))}"])
+def test_a_wrong_join_is_refused_whatever_a_ports_type_reads(data, type):
+    """The names of a type's ports are known before the ports' own values, which may wait for a robot."""
+    data = edit(data, f"{PORTS}|in|type", type)
+    assert problems(data) == ""
+    said = problems(edit(data, f"{LOWER}|port", "out"))
+    assert "/robots/walker/edges/e1: end 'lower' takes port in, not 'out'" in said
+    assert "/robots/walker: port l1.out is used twice: by e1 and e2" in said
+    assert "pattern 'side' matches no port" in problems(edit(data, "space|edge_types|knee_knee|graph|ends|lower|port", ["side"]))
+
+
+def test_a_ports_type_reads_the_robot():
+    data = edit(EXAMPLE, f"{PORTS}|in|type", "${'%d joins deep, %d parts' % (frames.depth(), len(graph.nodes()))}")
+    assert read(data).robots["walker"].element("nodes", "l0").field("graph.ports")["in"]["type"] == "3 joins deep, 6 parts"
+
+
+def test_what_still_needs_a_robot_inside_one_is_refused():
+    """A value read from the space's own types never gets a robot, so what depends on it would never be checked."""
+    data = edit(WALKER, f"{PORTS}|in|type", "${str(graph.is_tree())}")
+    ask = "x.space().element('node_types', 'Knee').field('graph.ports')"
+    rule = on_knees("r", f"def f(x):\n    return [] if {ask} else []", rules=[{"on": "robot", "check": "f"}])
+    assert "/robots/walker: rule r.f could not be checked" in problems(using(data, rule), (rule,))
+    count = on_knees("c", "def f(x):\n    return len(%s)" % ask, functions=["f"], on={"graph.node_types": {"n": "integer"}})
+    data = using(data, count)
+    assert "/space/node_types/Knee/c/n: could not be worked out" in problems(edit(data, f"{K}|c", {"n": "${c.f()}"}), (count,))
+    assert "/space/constraints/0/expr: could not be worked out" in problems(edit(data, "space|constraints", [{"expr": "c.f() == 2"}]), (count,))
 
 
 SPOTS = on_knees("spots", value_types={"Spot": {"class": {"x": {"type": "real", "max": 5}, "y": {"type": "real", "optional": True}}}},
