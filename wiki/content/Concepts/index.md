@@ -2,6 +2,9 @@
 title: Concepts
 tags: [node]
 ---
+> **Format 4.0.** The pages here still describe format 4.0. Format 5.0 is being built around schemas, and its pages so far are in
+> [[Reference/index|Reference]].
+
 ## Summary
 What each part of a CDRF file is. Every page starts in plain words with an example, usually from
 the walker (`examples/walker.cdrf`), then gets technical, then lists the rules and what simulators do with it. The field tables
@@ -17,7 +20,7 @@ A CDRF file holds a **space**, a **graph**, or both.
 
 Some ideas cut across both: [[Features]] (the knobs on every element), [[Expressions]] (numbers that depend on
 features), [[Patterns]] (naming many types at once), and [[Frames and units]].
-New words are defined in the [[Glossary]].
+New words, those of format 5.0 included, are defined in the [[Glossary]].
 
 ## Contains
 - [[Concepts/Space/index|Space]]: the catalogue of parts and joins

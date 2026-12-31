@@ -5,7 +5,7 @@ tags: [leaf]
 > **Lives in:** the [[Concepts/Graph/index|graph]]. Its type, the permission, lives in the space.
 
 ## Summary
-An edge is one join in a robot: this knee hangs off that slot of the torso. It names the
+An edge is one join in a robot, between two ports: this knee hangs off that slot of the torso. It names the
 [[Concepts/Space/Edge types/index|edge type]] that allows it, the two nodes, and which ports:
 
 ```json

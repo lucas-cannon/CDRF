@@ -6,7 +6,7 @@ tags: [leaf]
 > [[Edges|edge]] names the ports it uses.
 
 ## Summary
-A port is a socket on a part: a place, and a direction, where another part plugs in. The walker's knee has two,
+A port is a named place on a part where another part plugs in. Format 4.0 also says there which way it faces. The walker's knee has two,
 `in` at its base and `out` at its tip, so knees stack end to end:
 
 ```json

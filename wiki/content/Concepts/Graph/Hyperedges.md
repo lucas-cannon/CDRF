@@ -5,7 +5,7 @@ tags: [leaf]
 > **Lives in:** the [[Concepts/Graph/index|graph]]. Its type lives in the space.
 
 ## Summary
-A hyperedge is one coupling, tendon or linkage in a robot, bound to particular parts. The gripper has a curl
+A hyperedge is one relation in a robot over several parts or joins, such as a coupling or tendon. The gripper has a curl
 coupling on each finger and a flexor tendon on one:
 
 ```json
