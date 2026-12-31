@@ -22,7 +22,8 @@ in the space, `material_types`, and no instances.
 ```
 
 1. Other schemas put data on materials under their own names, as `contact` does (§24).
-2. An expression on a material reads the space's parameters, and in a robot that robot's values of them.
+2. An expression on a material reads the space's parameters, and in a robot that robot's values of them. Every material is
+   checked in every robot, used there or not.
 3. A shape has at most one material. One without says nothing of what it is made of.
 4. A schema that declares a kind can't be optional (§14.6).
 <!-- wiki -->

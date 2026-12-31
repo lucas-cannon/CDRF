@@ -42,7 +42,8 @@ On a node type, worked out and never written (§14.4):
 2. Without, it is the sum over the shapes `solid` picks, each filled evenly. Where two overlap, both count.
 3. A shape's density is `rigid_body.density`, else its material's. A shape with neither is refused. (Format 4.0 took it to
    weigh nothing.)
-4. A mesh that collides as its `hull` (§21.1) is filled as its hull. Any other is filled as it is, and **must** be closed.
+4. A mesh that collides as its `hull` (§21.1) is filled as its hull. Any other is filled as it is, and **must** be closed, with
+   its triangles facing outward. A closed piece inside out is taken away, as a cavity is.
 <!-- wiki -->
 
 ## Relates To

@@ -22,7 +22,7 @@ The `mass` schema: a part's mass, centre of mass and inertia, as stated by the a
 
 1. `ixy`, `ixz` and `iyz` are the entries of the inertia matrix, signs included.
 2. An inertia that no real body has is refused: no principal moment may be more than the other two together. A part in
-   100,000 is allowed for rounding.
+   100,000 of the mean of the three is allowed for rounding.
 3. A part whose size varies states its mass in expressions. (Format 4.0's `scaling` is gone.) Or it states none, and `rigid_body`
    works one out from its shapes (§25).
 4. A node type without `mass` data doesn't state a mass, which is not the same as having none.
