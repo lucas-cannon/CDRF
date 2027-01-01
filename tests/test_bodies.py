@@ -193,7 +193,7 @@ def test_an_inertia_some_real_body_has(inertia, fine):
 
 
 def test_a_mass_with_no_shape_and_a_point_mass():
-    data = edit(EXAMPLE, FLAT, {"graph": {"ports": {"in": {}}}, "frames": {"ports": {"in": {}}}, "mass": {"total": 0.3, "com": [0, 0, 1]},
+    data = edit(EXAMPLE, FLAT, {"graph": {"ports": {"in": {"type": "foot_in"}}}, "frames": {"ports": {"in": {}}}, "mass": {"total": 0.3, "com": [0, 0, 1]},
                                 "rigid_body": {}})
     foot = read(data).robots["walker"].element("nodes", "f0")
     assert foot.field("rigid_body.inertial") == {"mass": 0.3, "com": [0, 0, 1], "inertia": [[0, 0, 0]] * 3}

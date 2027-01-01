@@ -71,11 +71,8 @@
         "features": {"turn": {"type": "integer", "values": [0, 1, 2, 3], "default": 0, "description": "quarter turns"}},
         "graph": {
           "ends": {
-            "socket": {"node": ["Hub"], "port": ["socket"]},
-            "stud": {
-              "node": ["Block", "Plate", "Clamp", "Cube", "Rod"],
-              "port": ["under", "re:arm_.*", "up", "down", "east", "west", "north", "south", "near", "far"]
-            }
+            "socket": {"port_type": ["socket"]},
+            "stud": {"port_type": ["stud"]}
           }
         },
         "frames": {"ends": {"stud": {"rpy": ["${pi}", 0, "${turn*pi/2}"]}}}

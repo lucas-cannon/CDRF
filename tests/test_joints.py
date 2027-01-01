@@ -81,11 +81,11 @@ def arm(offsets, moves="lower", **more):
     ends = {"upper": {}, "lower": a["mate"]} if moves == "lower" else {"upper": a["mate"], "lower": {}}
     return {"cdrf": "5.0", "space": {
         "name": "t/arm", "schemas": {s: {"version": "1.0"} for s in ("graph", "frames", "joints", "joint_limits")},
-        "node_types": {t: {"graph": {"ports": {"p": {}}}, "frames": {"ports": {"p": a[port]}}}
+        "node_types": {t: {"graph": {"ports": {"p": {"type": t}}}, "frames": {"ports": {"p": a[port]}}}
                        for t, port in (("Torso", "parent_port"), ("Arm", "child_port"))},
         "edge_types": {"shoulder": {
-            "graph": {"ends": {"upper": {"node": ["Torso" if moves == "lower" else "Arm"], "port": ["p"]},
-                               "lower": {"node": ["Arm" if moves == "lower" else "Torso"], "port": ["p"]}}},
+            "graph": {"ends": {"upper": {"port_type": ["Torso" if moves == "lower" else "Arm"]},
+                               "lower": {"port_type": ["Arm" if moves == "lower" else "Torso"]}}},
             "frames": {"ends": ends},
             "joints": {"joints": {j: {"type": "revolute", "axis": axis} for j, axis in zip("ba", a["axes"])}, "order": ["b", "a"],
                        "moves": moves, "zero_offset": dict(zip("ba", offsets)), **more}}}},
