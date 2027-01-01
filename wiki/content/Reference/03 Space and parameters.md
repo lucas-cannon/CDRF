@@ -44,7 +44,7 @@ Everything else that can be said of a type comes from a schema, under that schem
 
 ```json
 "Knee": {"features": {"length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}},
-         "graph": {"ports": {"in": {}, "out": {}}}}
+         "graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
 ### 4.2 Files table

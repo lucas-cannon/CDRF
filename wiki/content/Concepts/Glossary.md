@@ -45,6 +45,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Pattern** | space | a way to name many types at once. See [[Patterns]] |
 | **Point** | both | a position: three numbers, in metres. See [[Reference/15 Frames\|§18 Frames]] |
 | **Port** | space | a named place on a node type where an edge attaches. See [[Ports]] |
+| **Port type** | space | what sort of port it is, in plain text: each end of an edge type lists the port types it takes. See [[Reference/08 Graph\|§10 Graph]] |
 | **Pose** | both | a frame given in another: an origin and a rotation. See [[Reference/15 Frames\|§18 Frames]] |
 | **Range** | both | the values a joint may take, as it reads; a robot may set its own. See [[Reference/24 Joint limits\|§27 Joint limits]] |
 | **Relation** | both | what a hyperedge is: something that holds between several nodes or edges, each with a role. See [[Hyperedges]] |

@@ -28,7 +28,7 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 
 ```json
 "knee_knee": {
-  "graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+  "graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
   "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
 }
 ```
