@@ -114,6 +114,58 @@ def test_the_html_has_no_blank_line():
     assert not re.search(r"\n\s*\n", schema_map.draw(cdrf.standard_schemas()))
 
 
+# --- single fields ----------------------------------------------------------------------------------------------------
+def test_what_a_field_points_at_is_read_from_its_type():
+    known = cdrf.standard_schemas()
+    assert schema_map.points_at(known["joints"])["edge_types", "moves"] == [("item", "graph", "end")]
+    assert schema_map.points_at(known["joint_limits"])["node_types", "stops"] == [("item", "joints", "joint")]
+    assert schema_map.points_at(known["mass"])["node_types", "com"] == [("value", "frames", "Point")]
+    assert schema_map.points_at(known["mass"])["node_types", "total"] == []
+    # through value types of its own: a drive is a class with a joint and an end
+    assert schema_map.points_at(known["drives"])["edge_types", "drives"] == [("item", "graph", "end"), ("item", "joints", "joint")]
+    # an item beside another entry, and a part of the file; `graph` has both, and they are its own
+    assert not any(schema_map.points_at(known["graph"]).values())
+
+
+def test_a_value_type_that_holds_itself_ends():
+    s = schema("tree", builds_on={"graph": "1.0"}, value_types={
+        "Branch": {"class": {"node": {"type": "ref<graph.nodes>"}, "below": {"type": "list<Branch>"}}}},
+        on={"robot": {"trees": {"type": "list<Branch>", "default": []}}})
+    assert schema_map.points_at(s)["robot", "trees"] == [("section", "graph", "nodes")]
+
+
+def fields(text, name):
+    """The picture of one schema's fields: what it says, in order, and how many arrows it has."""
+    part = re.search(f'<svg class="sm-links" data-fields="{name}".*?</svg>', text, re.S)[0]
+    return re.findall(r"<text[^>]*>([^<]*)<", part), part.count('class="sm-link ')
+
+
+def test_each_schema_has_a_picture_of_its_fields_and_what_they_join():
+    text = schema_map.draw(cdrf.standard_schemas())
+    assert {a["data-fields"] for a in Page(text).having("data-fields")} == set(cdrf.standard_schemas())
+    words, arrows = fields(text, "joint_limits")
+    assert words[:2] == ["joints", "joints"] and words[2:4] == ["joint_limits", "stops"]  # the schema, its field; then the picked one
+    assert arrows == 5, "the same field on edge types and on node types is one"
+    assert fields(text, "solver") == (["solver", "timestep", "integrator", "iterations", "stage"], 0)
+
+
+def test_a_new_schemas_fields_show_up_in_the_pictures_of_those_it_points_at():
+    plug = schema("plugs", builds_on={"graph": "1.0", "wiring": "1.0"}, on={
+        "graph.node_types": {"plugged": {"type": "map<item<wiring.socket>,select<wiring.cable_types>>", "default": {}}}})
+    wiring = schema("wiring", builds_on={"graph": "1.0"}, kinds={"cable": {"types": "cable_types"}}, on={
+        "graph.node_types": {"sockets": {"type": "map<string,real>", "names": "socket", "default": {}}}})
+    words, arrows = fields(schema_map.draw({"graph": cdrf.standard_schemas()["graph"], "wiring": wiring, "plugs": plug}), "wiring")
+    assert words == ["wiring", "sockets", "cable types", "plugs", "plugged"] and arrows == 2
+
+
+def test_what_needs_a_schema_without_pointing_at_it_is_said():
+    text = schema_map.draw(cdrf.standard_schemas())
+    card = text[text.index('data-card="rigid_body"'):].partition("</section>")[0]
+    line = re.search(r"no field of its own points at them:(.*?)</p>", card)[1]
+    assert re.findall('data-pick="([^"]*)"', line) == ["collision", "mass", "materials", "shapes", "visual"]
+    assert 'data-pick="graph"' not in line, "its fields are on node types, so that one is used"
+
+
 # --- schemas that do not come with cdrf -------------------------------------------------------------------------------
 OWN = {"schema": "wiring", "version": "1.0", "description": "Cables.", "builds_on": {"graph": "1.0"},
        "on": {"graph.edge_types": {"cables": {"type": "integer", "default": 1}}}}

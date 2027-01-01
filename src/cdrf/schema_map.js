@@ -42,13 +42,17 @@
       show(to === shown ? null : to);
     });
     map.addEventListener("keydown", (event) => {
-      const box = event.target.closest("[data-schema]");
+      const box = event.target.closest("[data-schema]") ?? boxes.get(event.target.closest("g[data-pick]")?.dataset.pick);
       if (event.key === "Escape") show(null);
       else if (box && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault(); // a space would scroll the page
         show(box === shown ? null : box);
       }
     });
+    // The single fields of the schema picked; the tick stays as set from one schema to the next. It is a button because the
+    // wiki rewrites an <input> and keeps its state by itself.
+    const tick = map.querySelector(".sm-tick");
+    tick.addEventListener("click", () => tick.setAttribute("aria-checked", String(map.classList.toggle("fields"))));
     map.classList.add("ready");
   }
   document.addEventListener("nav", setup); // the wiki changes pages without loading them again

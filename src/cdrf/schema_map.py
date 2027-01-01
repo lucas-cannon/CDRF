@@ -5,8 +5,8 @@
 writes a page that stands alone, with the schemas that come with `cdrf` and those of each FILE: a `.cdrf` file, or a
 schema's own JSON file. `wiki/build_schema_map.py` puts the same picture in the wiki.
 
-`schema_map.js` lights up what a click is about, and `schema_map.css` has the colours; without them all of it is still there
-to read.
+`schema_map.js` lights up what a click is about, and `schema_map.css` has the colours; without the first all of it is still
+there to read, but for the pictures of single fields, which a tick box shows.
 """
 from __future__ import annotations
 
@@ -18,11 +18,12 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from .problems import loads
-from .schemas import Schema, SchemaError, choose, named_sets, schema_from_file, standard_schemas
+from .schemas import Schema, SchemaError, Type, choose, named_sets, schema_from_file, standard_schemas
 
 HERE = Path(__file__).parent
 HEIGHT, GAP, BETWEEN, EDGE = 32, 14, 46, 8  # of a box; between boxes of a column; between columns; round the picture
-LETTER = 7.6  # the width to allow for a letter in a box
+LETTER, SMALL = 7.6, 6.2  # the width to allow for a letter in a box, and for one of the small text beside a field
+ROW, ACROSS = 22, 90  # of a picture of fields: the height of a field, and the room for the arrows
 
 
 # --- what builds on what ---------------------------------------------------------------------------------------------
@@ -136,6 +137,113 @@ def _picture(schemas: Mapping[str, Schema], own: Iterable[str]) -> list[str]:
     return [*out, "</svg>"]
 
 
+# --- single fields ---------------------------------------------------------------------------------------------------
+def points_at(s: Schema) -> dict[tuple[str, str], list[tuple[str, str, str]]]:
+    """Each field, as `(section, field)` → what its type names in other schemas, as `(what, schema, name)`.
+
+    `what` is "value" (a value type), "item" (a named part, such as a joint) or "section" (a part of the file). A value type
+    of the schema's own is looked into: a drive is a class, and its entry `joint` names an item of `joints`.
+    """
+    def named(t: Type, inside: tuple):
+        for inner in (t.of, t.key):
+            if inner:
+                yield from named(inner, inside)
+        if t.kind == "value" and t.owner == s.name:
+            if t.name not in inside:
+                held = s.value_types[t.name]
+                for spec in held["class"].values() if "class" in held else (held["is"],):
+                    yield from named(spec.type, (*inside, t.name))
+        elif t.owner and t.owner != s.name:
+            yield {"value": "value", "item": "item", "pick": "item"}.get(t.kind, "section"), t.owner, t.name
+    return {(sec, f): sorted(set(named(spec.type, ()))) for sec, fs in s.on.items() for f, spec in fs.items()}
+
+
+def _rows(s: Schema) -> dict[tuple[str, str], tuple[str, str, list]]:
+    """A line for each field, `(field, where it sits)` → what it is, the items it names, and what it points at. One that is
+    the same on several parts of the file (`stops`, on edge types and on node types) is one line."""
+    same: dict = {}
+    for (sec, f), to in points_at(s).items():
+        spec = s.on[sec][f]
+        same.setdefault((f, spec.raw["type"], spec.names, *to), []).append(sec)
+    return {(f, ", ".join(map(_said, secs))): (s.on[secs[0]][f].raw.get("description", ""), names, to)
+            for (f, _, names, *to), secs in same.items()}
+
+
+def _joined(a: Schema, b: Schema) -> list[tuple]:
+    """Each line of `a` with the line of `b` it points at. An item is the field that names it, and the rest, which no field
+    of `b` stands for, gets a line of its own."""
+    out = []
+    for line, (_, _, to) in _rows(a).items():
+        for what, owner, name in to:
+            if owner == b.name:
+                if what == "item":
+                    ends = [o for o, (_, names, _) in _rows(b).items() if names == name] or [(name, "item")]
+                else:
+                    ends = [(name, "value type") if what == "value" else (_said(name), "part of the file")]
+                out += [(line, end) for end in ends]
+    return out
+
+
+def _fields(s: Schema, schemas: Mapping[str, Schema]) -> list[str]:
+    """The fields of one schema, with what they point at in others on the left and what points at them on the right."""
+    down = {n: pairs for n in sorted(schemas) if n != s.name and (pairs := _joined(s, schemas[n]))}
+    up = {n: pairs for n in sorted(schemas) if n != s.name and (pairs := _joined(schemas[n], s))}
+    lines = list(_rows(s))
+    lines += sorted({end for pairs in up.values() for _, end in pairs} - set(lines), key=lambda e: (e[1], e[0]))
+
+    def side(groups: Mapping[str, list], far: int) -> list[tuple[str, list]]:
+        """The boxes of one side, each level with what it is joined to as far as can be, and their lines in the same way."""
+        out = []
+        for n, pairs in groups.items():
+            near: dict = {}
+            for pair in pairs:
+                near.setdefault(pair[far], []).append(lines.index(pair[1 - far]))
+            out.append((sum(map(sum, near.values())) / len(pairs), n, sorted(near, key=lambda e: (sum(near[e]) / len(near[e]), e))))
+        return [(n, held) for _, n, held in sorted(out)]
+
+    columns = [c for c in (("needs", side(down, 1)), ("picked", [(s.name, lines)]), ("needed", side(up, 0))) if c[1]]
+    tall = {k: sum((len(held) + 1) * ROW + GAP for _, held in boxes) - GAP for k, boxes in columns}
+    high, x, out, spot = max(tall.values()) + 2 * EDGE, EDGE, [], {}
+    for k, boxes in columns:
+        width = round(max(len(n) * LETTER for n, _ in boxes) + 20)
+        width = max([width, *(round(len(f) * LETTER + len(at) * SMALL) + 28 for _, held in boxes for f, at in held)])
+        y = (high - tall[k]) // 2
+        for n, held in boxes:
+            pick = f' data-pick="{n}" role="button" tabindex="0" aria-label="{n}"' if k != "picked" else ""
+            out += [f'<g class="sm-fields {k}"><rect x="{x}" y="{y}" width="{width}" height="{(len(held) + 1) * ROW}" rx="6" fill="none" stroke="currentColor"/>',
+                    f'<g class="sm-name"{pick}><rect x="{x}" y="{y}" width="{width}" height="{ROW}" rx="6" fill="none"/>'
+                    f'<text x="{x + 10}" y="{y + ROW // 2}" dominant-baseline="central" fill="currentColor">{n}</text></g>']
+            about = {line: said for line, (said, _, _) in _rows(schemas[n]).items()}
+            for f, at in held:
+                y += ROW
+                spot[k, n, (f, at)] = x, x + width, y + ROW // 2
+                out.append(f'<g><title>{escape(about.get((f, at)) or f)}</title><text x="{x + 10}" y="{y + ROW // 2}" dominant-baseline="central" '
+                           f'fill="currentColor">{escape(f)}<tspan class="sm-where" dx="8">{escape(at)}</tspan></text></g>')
+            y += ROW + GAP
+            out.append("</g>")
+        x += width + ACROSS
+    ends = [("needs", ("picked", s.name, a), ("needs", n, b)) for n, pairs in down.items() for a, b in pairs]
+    ends += [("needed", ("needed", n, a), ("picked", s.name, b)) for n, pairs in up.items() for a, b in pairs]
+    for k, a, b in ends:
+        (x1, _, y1), (_, x2, y2) = spot[a], spot[b]
+        out.append(f'<path class="sm-link {k}" fill="none" stroke="currentColor" d="M{x1} {y1}C{x1 - ACROSS // 2} {y1} {x2 + ACROSS // 2} {y2} {x2} {y2}'
+                   f'M{x2 + 7} {y2 - 4}L{x2} {y2}L{x2 + 7} {y2 + 4}"/>')
+    wide = x - ACROSS + EDGE
+
+    def sits(a: Schema, b: Schema) -> bool:
+        return any(a.owner_of.get(sec) == b.name for sec in a.on)
+    said = []
+    for text, names in (
+            ("It builds on these, and no field of its own points at them:", [n for n in s.builds_on if n not in down and not sits(s, schemas[n])]),
+            ("These put fields on its parts of the file:", [n for n, o in schemas.items() if n != s.name and sits(o, s)]),
+            ("These build on it, and no field of theirs points at it:", [n for n, o in schemas.items() if s.name in o.builds_on and n not in up and not sits(o, s)])):
+        if names:
+            said.append(f"<p>{text} {_picks(names)}</p>")
+    return ['<div class="sm-single"><div class="sm-scroll">',
+            f'<svg class="sm-links" data-fields="{s.name}" viewBox="0 0 {wide} {high}" width="{wide}" style="min-width:{min(wide, 620)}px" role="group" aria-label="The fields of {s.name}, and those they are joined to">',
+            *out, "</svg>", "</div>", *said, "</div>"]
+
+
 # --- the words -------------------------------------------------------------------------------------------------------
 def _said(section: str) -> str:
     return section.replace("_", " ")
@@ -168,11 +276,12 @@ def _items(title: str, items: Iterable[str]) -> list[str]:
     return [f"<dt>{title}</dt>", *(f"<dd>{i}</dd>" for i in items)] if items else []
 
 
-def _card(s: Schema, schemas: Mapping[str, Schema], sets: Iterable[str], link: str) -> list[str]:
-    def picks(names) -> list[str]:
-        return [" ".join(f'<button type="button" data-pick="{n}">{n}</button>' for n in sorted(names))] if names else []
+def _picks(names: Iterable[str]) -> str:
+    return " ".join(f'<button type="button" data-pick="{n}">{n}</button>' for n in sorted(names))
 
-    docs = _docs(s)
+
+def _card(s: Schema, schemas: Mapping[str, Schema], sets: Iterable[str], link: str) -> list[str]:
+    docs, needed = _docs(s), [n for n, o in schemas.items() if s.name in o.builds_on]
     types = []
     for n, d in s.raw.get("value_types", {}).items():
         holds = ", ".join(f"<code>{escape(e)}</code>" for e in d["class"]) if "class" in d else f"<code>{escape(d['is'])}</code>"
@@ -181,9 +290,10 @@ def _card(s: Schema, schemas: Mapping[str, Schema], sets: Iterable[str], link: s
         f'<section class="sm-card" data-card="{s.name}">',
         f'<p><strong>{s.name}</strong> {s.raw["version"]}' + (f' · <a href="{escape(link)}">Reference</a>' if link else "")
         + f'<br>{escape(s.raw.get("description", ""))}</p>',
+        *_fields(s, schemas),
         "<dl>",
-        *_items("Builds on", picks(s.builds_on)),
-        *_items("Needed by", picks([n for n, o in schemas.items() if s.name in o.builds_on])),
+        *_items("Builds on", [_picks(s.builds_on)] if s.builds_on else []),
+        *_items("Needed by", [_picks(needed)] if needed else []),
         *_items("In the sets", [", ".join(sets)] if sets else []),
         *_items("Declares", [f"{_said(k)}: " + " and ".join(_said(v[w]) for w in ("types", "instances") if w in v) for k, v in s.kinds.items()]),
         *(line for t, fs in s.on.items() for line in _items(f"On {_said(t)}", [f"<code>{escape(f)}</code> {_about(spec.raw)}" for f, spec in fs.items()])),
@@ -224,6 +334,7 @@ def draw(schemas: Mapping[str, Schema], groups: Mapping[str, Iterable[str]] = {}
                 f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false">{escape(name)}</button>' for name, held in buttons.items()) + "</p>")
     out += ['<div class="sm-scroll">', *_picture(schemas, set(own)), "</div>",
             '<p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span>'
+            ' <button type="button" class="sm-tick" role="checkbox" aria-checked="false">Show fields</button>'
             + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>"]
     for n in order:
         out += _card(schemas[n], schemas, [s for s, held in sets.items() if n in held], links.get(n, ""))
