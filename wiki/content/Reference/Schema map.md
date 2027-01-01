@@ -69,40 +69,40 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="graph">
 <p><strong>graph</strong> 1.0 · <a href="08-Graph">Reference</a><br>Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="graph" viewBox="0 0 519 358" width="519" style="min-width:519px" role="group" aria-label="The fields of graph, and those they are joined to">
+<svg class="sm-links" data-fields="graph" viewBox="0 0 538 358" width="538" style="min-width:538px" role="group" aria-label="The fields of graph, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="80" width="203" height="198" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="8" y="80" width="203" height="22" rx="6" fill="none"/><text x="18" y="91" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ports</title><text x="18" y="113" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>ends</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edge types</tspan></text></g>
-<g><title>ends</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edges</tspan></text></g>
-<g><title>roles</title><text x="18" y="179" dominant-baseline="central" fill="currentColor">roles<tspan class="sm-where" dx="8">hyperedge types</tspan></text></g>
-<g><title>members</title><text x="18" y="201" dominant-baseline="central" fill="currentColor">members<tspan class="sm-where" dx="8">hyperedges</tspan></text></g>
+<g><title>ports</title><text x="18" y="113" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>ends</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>ends</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edges</tspan></text></g>
+<g><title>roles</title><text x="18" y="179" dominant-baseline="central" fill="currentColor">roles<tspan class="sm-where" dx="8">on hyperedge types</tspan></text></g>
+<g><title>members</title><text x="18" y="201" dominant-baseline="central" fill="currentColor">members<tspan class="sm-where" dx="8">on hyperedges</tspan></text></g>
 <g><title>edges</title><text x="18" y="223" dominant-baseline="central" fill="currentColor">edges<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>node types</title><text x="18" y="245" dominant-baseline="central" fill="currentColor">node types<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>nodes</title><text x="18" y="267" dominant-baseline="central" fill="currentColor">nodes<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="301" y="8" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="drives" role="button" tabindex="0" aria-label="drives"><rect x="301" y="8" width="210" height="22" rx="6" fill="none"/><text x="311" y="19" dominant-baseline="central" fill="currentColor">drives</text></g>
-<g><title>drives</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="301" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="drives" role="button" tabindex="0" aria-label="drives"><rect x="301" y="8" width="229" height="22" rx="6" fill="none"/><text x="311" y="19" dominant-baseline="central" fill="currentColor">drives</text></g>
+<g><title>drives</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="301" y="66" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="301" y="66" width="210" height="22" rx="6" fill="none"/><text x="311" y="77" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>the end a positive value moves along or about the axis, the other held still</title><text x="311" y="99" dominant-baseline="central" fill="currentColor">moves<tspan class="sm-where" dx="8">edge types</tspan></text></g>
+<g class="sm-fields needed"><rect x="301" y="66" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="301" y="66" width="229" height="22" rx="6" fill="none"/><text x="311" y="77" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>the end a positive value moves along or about the axis, the other held still</title><text x="311" y="99" dominant-baseline="central" fill="currentColor">moves<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="301" y="124" width="210" height="88" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="301" y="124" width="210" height="22" rx="6" fill="none"/><text x="311" y="135" dominant-baseline="central" fill="currentColor">frames</text></g>
-<g><title>each port in the node&#x27;s frame</title><text x="311" y="157" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>ends</title><text x="311" y="179" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edge types</tspan></text></g>
-<g><title>every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</title><text x="311" y="201" dominant-baseline="central" fill="currentColor">layout<tspan class="sm-where" dx="8">robot</tspan></text></g>
+<g class="sm-fields needed"><rect x="301" y="124" width="229" height="88" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="301" y="124" width="229" height="22" rx="6" fill="none"/><text x="311" y="135" dominant-baseline="central" fill="currentColor">frames</text></g>
+<g><title>each port in the node&#x27;s frame</title><text x="311" y="157" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>ends</title><text x="311" y="179" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</title><text x="311" y="201" dominant-baseline="central" fill="currentColor">layout<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="301" y="226" width="210" height="66" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="collision" role="button" tabindex="0" aria-label="collision"><rect x="301" y="226" width="210" height="22" rx="6" fill="none"/><text x="311" y="237" dominant-baseline="central" fill="currentColor">collision</text></g>
-<g><title>types whose nodes never collide with each other</title><text x="311" y="259" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">space</tspan></text></g>
-<g><title>nodes of this robot that never collide with each other</title><text x="311" y="281" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">robot</tspan></text></g>
+<g class="sm-fields needed"><rect x="301" y="226" width="229" height="66" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="collision" role="button" tabindex="0" aria-label="collision"><rect x="301" y="226" width="229" height="22" rx="6" fill="none"/><text x="311" y="237" dominant-baseline="central" fill="currentColor">collision</text></g>
+<g><title>types whose nodes never collide with each other</title><text x="311" y="259" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>nodes of this robot that never collide with each other</title><text x="311" y="281" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="301" y="306" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="components" role="button" tabindex="0" aria-label="components"><rect x="301" y="306" width="210" height="22" rx="6" fill="none"/><text x="311" y="317" dominant-baseline="central" fill="currentColor">components</text></g>
-<g><title>component name → its parts</title><text x="311" y="339" dominant-baseline="central" fill="currentColor">parts<tspan class="sm-where" dx="8">robot</tspan></text></g>
+<g class="sm-fields needed"><rect x="301" y="306" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="components" role="button" tabindex="0" aria-label="components"><rect x="301" y="306" width="229" height="22" rx="6" fill="none"/><text x="311" y="317" dominant-baseline="central" fill="currentColor">components</text></g>
+<g><title>component name → its parts</title><text x="311" y="339" dominant-baseline="central" fill="currentColor">parts<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
 <path class="sm-link needed" fill="none" stroke="currentColor" d="M301 259C256 259 256 245 211 245M218 241L211 245L218 249"/>
 <path class="sm-link needed" fill="none" stroke="currentColor" d="M301 281C256 281 256 267 211 267M218 263L211 267L218 271"/>
@@ -115,6 +115,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <path class="sm-link needed" fill="none" stroke="currentColor" d="M301 99C256 99 256 135 211 135M218 131L211 135L218 139"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These put fields on its parts of the file: <button type="button" data-pick="collision">collision</button> <button type="button" data-pick="contact">contact</button> <button type="button" data-pick="drives">drives</button> <button type="button" data-pick="frames">frames</button> <button type="button" data-pick="joint_dynamics">joint_dynamics</button> <button type="button" data-pick="joint_limits">joint_limits</button> <button type="button" data-pick="joints">joints</button> <button type="button" data-pick="limit_sweep">limit_sweep</button> <button type="button" data-pick="mass">mass</button> <button type="button" data-pick="materials">materials</button> <button type="button" data-pick="rigid_body">rigid_body</button> <button type="button" data-pick="rigid_merging">rigid_merging</button> <button type="button" data-pick="sensors">sensors</button> <button type="button" data-pick="shapes">shapes</button> <button type="button" data-pick="springs">springs</button> <button type="button" data-pick="symmetries">symmetries</button> <button type="button" data-pick="visual">visual</button></p>
 </div>
 <dl>
@@ -161,16 +162,17 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="solver">
 <p><strong>solver</strong> 1.0 · <a href="32-Solver">Reference</a><br>How a simulator should step this robot, in terms that simulators share.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="solver" viewBox="0 0 151 126" width="151" style="min-width:151px" role="group" aria-label="The fields of solver, and those they are joined to">
-<g class="sm-fields picked"><rect x="8" y="8" width="135" height="110" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="8" y="8" width="135" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">solver</text></g>
-<g><title>the time between two steps</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">timestep<tspan class="sm-where" dx="8">space</tspan></text></g>
-<g><title>how speeds and positions are carried over a step</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">integrator<tspan class="sm-where" dx="8">space</tspan></text></g>
-<g><title>the most rounds the constraint solver takes in a step</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">iterations<tspan class="sm-where" dx="8">space</tspan></text></g>
-<g><title>what a body weighs that a converter adds, or that has no mass of its own</title><text x="18" y="107" dominant-baseline="central" fill="currentColor">stage<tspan class="sm-where" dx="8">space</tspan></text></g>
+<svg class="sm-links" data-fields="solver" viewBox="0 0 170 126" width="170" style="min-width:170px" role="group" aria-label="The fields of solver, and those they are joined to">
+<g class="sm-fields picked"><rect x="8" y="8" width="154" height="110" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="8" y="8" width="154" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">solver</text></g>
+<g><title>the time between two steps</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">timestep<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>how speeds and positions are carried over a step</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">integrator<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>the most rounds the constraint solver takes in a step</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">iterations<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>what a body weighs that a converter adds, or that has no mass of its own</title><text x="18" y="107" dominant-baseline="central" fill="currentColor">stage<tspan class="sm-where" dx="8">on space</tspan></text></g>
 </g>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>In the sets</dt>
@@ -188,18 +190,19 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="components">
 <p><strong>components</strong> 1.0 · <a href="14-Components">Reference</a><br>Named groups of parts on a robot, such as its fingers.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="components" viewBox="0 0 368 60" width="368" style="min-width:368px" role="group" aria-label="The fields of components, and those they are joined to">
+<svg class="sm-links" data-fields="components" viewBox="0 0 387 60" width="387" style="min-width:387px" role="group" aria-label="The fields of components, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="165" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="8" width="165" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">graph</text></g>
 <g><title>nodes</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">nodes<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="263" y="8" width="97" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="263" y="8" width="97" height="22" rx="6" fill="none"/><text x="273" y="19" dominant-baseline="central" fill="currentColor">components</text></g>
-<g><title>component name → its parts</title><text x="273" y="41" dominant-baseline="central" fill="currentColor">parts<tspan class="sm-where" dx="8">robot</tspan></text></g>
+<g class="sm-fields picked"><rect x="263" y="8" width="116" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="263" y="8" width="116" height="22" rx="6" fill="none"/><text x="273" y="19" dominant-baseline="central" fill="currentColor">components</text></g>
+<g><title>component name → its parts</title><text x="273" y="41" dominant-baseline="central" fill="currentColor">parts<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M263 41C218 41 218 41 173 41M180 37L173 41L180 45"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -213,45 +216,45 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="frames">
 <p><strong>frames</strong> 1.0 · <a href="15-Frames">Reference</a><br>Where things are: the pose of each port, how the two ports of a join sit, and which parts are held to the world.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="frames" viewBox="0 0 729 314" width="729" style="min-width:620px" role="group" aria-label="The fields of frames, and those they are joined to">
+<svg class="sm-links" data-fields="frames" viewBox="0 0 748 314" width="748" style="min-width:620px" role="group" aria-label="The fields of frames, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="102" width="165" height="110" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="102" width="165" height="22" rx="6" fill="none"/><text x="18" y="113" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ports</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>ends</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edge types</tspan></text></g>
+<g><title>ports</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>ends</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 <g><title>edges</title><text x="18" y="179" dominant-baseline="central" fill="currentColor">edges<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>nodes</title><text x="18" y="201" dominant-baseline="central" fill="currentColor">nodes<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 </g>
 <g class="sm-fields picked"><rect x="263" y="58" width="158" height="198" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="263" y="58" width="158" height="22" rx="6" fill="none"/><text x="273" y="69" dominant-baseline="central" fill="currentColor">frames</text></g>
-<g><title>each port in the node&#x27;s frame</title><text x="273" y="91" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>where the node is held to the world</title><text x="273" y="113" dominant-baseline="central" fill="currentColor">anchor<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>whether its piece of the robot is laid out from this node</title><text x="273" y="135" dominant-baseline="central" fill="currentColor">root<tspan class="sm-where" dx="8">nodes</tspan></text></g>
-<g><title>ends</title><text x="273" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edge types</tspan></text></g>
-<g><title>every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</title><text x="273" y="179" dominant-baseline="central" fill="currentColor">layout<tspan class="sm-where" dx="8">robot</tspan></text></g>
+<g><title>each port in the node&#x27;s frame</title><text x="273" y="91" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>where the node is held to the world</title><text x="273" y="113" dominant-baseline="central" fill="currentColor">anchor<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>whether its piece of the robot is laid out from this node</title><text x="273" y="135" dominant-baseline="central" fill="currentColor">root<tspan class="sm-where" dx="8">on nodes</tspan></text></g>
+<g><title>ends</title><text x="273" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</title><text x="273" y="179" dominant-baseline="central" fill="currentColor">layout<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 <g><title>Direction</title><text x="273" y="201" dominant-baseline="central" fill="currentColor">Direction<tspan class="sm-where" dx="8">value type</tspan></text></g>
 <g><title>Point</title><text x="273" y="223" dominant-baseline="central" fill="currentColor">Point<tspan class="sm-where" dx="8">value type</tspan></text></g>
 <g><title>Pose</title><text x="273" y="245" dominant-baseline="central" fill="currentColor">Pose<tspan class="sm-where" dx="8">value type</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="511" y="8" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="511" y="8" width="210" height="22" rx="6" fill="none"/><text x="521" y="19" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="521" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="511" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="511" y="8" width="229" height="22" rx="6" fill="none"/><text x="521" y="19" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>joints</title><text x="521" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="511" y="66" width="210" height="66" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="symmetries" role="button" tabindex="0" aria-label="symmetries"><rect x="511" y="66" width="210" height="22" rx="6" fill="none"/><text x="521" y="77" dominant-baseline="central" fill="currentColor">symmetries</text></g>
-<g><title>the part is the same after any turn</title><text x="521" y="99" dominant-baseline="central" fill="currentColor">round<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>the part is the same after 1/order of a turn</title><text x="521" y="121" dominant-baseline="central" fill="currentColor">turns<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="511" y="66" width="229" height="66" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="symmetries" role="button" tabindex="0" aria-label="symmetries"><rect x="511" y="66" width="229" height="22" rx="6" fill="none"/><text x="521" y="77" dominant-baseline="central" fill="currentColor">symmetries</text></g>
+<g><title>the part is the same after any turn</title><text x="521" y="99" dominant-baseline="central" fill="currentColor">round<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>the part is the same after 1/order of a turn</title><text x="521" y="121" dominant-baseline="central" fill="currentColor">turns<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="511" y="146" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="mass" role="button" tabindex="0" aria-label="mass"><rect x="511" y="146" width="210" height="22" rx="6" fill="none"/><text x="521" y="157" dominant-baseline="central" fill="currentColor">mass</text></g>
-<g><title>the centre of mass, in the node frame</title><text x="521" y="179" dominant-baseline="central" fill="currentColor">com<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="511" y="146" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="mass" role="button" tabindex="0" aria-label="mass"><rect x="511" y="146" width="229" height="22" rx="6" fill="none"/><text x="521" y="157" dominant-baseline="central" fill="currentColor">mass</text></g>
+<g><title>the centre of mass, in the node frame</title><text x="521" y="179" dominant-baseline="central" fill="currentColor">com<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="511" y="204" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="sensors" role="button" tabindex="0" aria-label="sensors"><rect x="511" y="204" width="210" height="22" rx="6" fill="none"/><text x="521" y="215" dominant-baseline="central" fill="currentColor">sensors</text></g>
-<g><title>sensors</title><text x="521" y="237" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="511" y="204" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="sensors" role="button" tabindex="0" aria-label="sensors"><rect x="511" y="204" width="229" height="22" rx="6" fill="none"/><text x="521" y="215" dominant-baseline="central" fill="currentColor">sensors</text></g>
+<g><title>sensors</title><text x="521" y="237" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="511" y="262" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="511" y="262" width="210" height="22" rx="6" fill="none"/><text x="521" y="273" dominant-baseline="central" fill="currentColor">shapes</text></g>
-<g><title>shape name → the shape</title><text x="521" y="295" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="511" y="262" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="511" y="262" width="229" height="22" rx="6" fill="none"/><text x="521" y="273" dominant-baseline="central" fill="currentColor">shapes</text></g>
+<g><title>shape name → the shape</title><text x="521" y="295" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M263 91C218 91 218 135 173 135M180 131L173 135L180 139"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M263 157C218 157 218 157 173 157M180 153L173 157L180 161"/>
@@ -267,6 +270,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <path class="sm-link needed" fill="none" stroke="currentColor" d="M511 99C466 99 466 223 421 223M428 219L421 223L428 227"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -305,13 +309,14 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="rigid_merging">
 <p><strong>rigid_merging</strong> 1.0 · <a href="31-Rigid-merging">Reference</a><br>Which parts a simulator may merge into one body with the part they are rigidly joined to.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="rigid_merging" viewBox="0 0 187 60" width="187" style="min-width:187px" role="group" aria-label="The fields of rigid_merging, and those they are joined to">
-<g class="sm-fields picked"><rect x="8" y="8" width="171" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="8" y="8" width="171" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">rigid_merging</text></g>
-<g><title>for the parts whose own data and type say nothing</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">merge<tspan class="sm-where" dx="8">space, node types</tspan></text></g>
+<svg class="sm-links" data-fields="rigid_merging" viewBox="0 0 206 60" width="206" style="min-width:206px" role="group" aria-label="The fields of rigid_merging, and those they are joined to">
+<g class="sm-fields picked"><rect x="8" y="8" width="190" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="8" y="8" width="190" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">rigid_merging</text></g>
+<g><title>for the parts whose own data and type say nothing</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">merge<tspan class="sm-where" dx="8">on space, node types</tspan></text></g>
 </g>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -327,18 +332,19 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="sensors">
 <p><strong>sensors</strong> 1.0 · <a href="28-Sensors">Reference</a><br>Sensors on a part, and where on it they are.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="sensors" viewBox="0 0 369 60" width="369" style="min-width:369px" role="group" aria-label="The fields of sensors, and those they are joined to">
+<svg class="sm-links" data-fields="sensors" viewBox="0 0 388 60" width="388" style="min-width:388px" role="group" aria-label="The fields of sensors, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="120" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="8" y="8" width="120" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">frames</text></g>
 <g><title>Pose</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">Pose<tspan class="sm-where" dx="8">value type</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="218" y="8" width="143" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="218" y="8" width="143" height="22" rx="6" fill="none"/><text x="228" y="19" dominant-baseline="central" fill="currentColor">sensors</text></g>
-<g><title>sensors</title><text x="228" y="41" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="218" y="8" width="162" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="218" y="8" width="162" height="22" rx="6" fill="none"/><text x="228" y="19" dominant-baseline="central" fill="currentColor">sensors</text></g>
+<g><title>sensors</title><text x="228" y="41" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M218 41C173 41 173 41 128 41M135 37L128 41L135 45"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -355,59 +361,60 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="joints">
 <p><strong>joints</strong> 1.0 · <a href="23-Joints">Reference</a><br>How the two parts of a join can move against each other, and how a part held to the world can move against it.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="joints" viewBox="0 0 797 366" width="797" style="min-width:620px" role="group" aria-label="The fields of joints, and those they are joined to">
+<svg class="sm-links" data-fields="joints" viewBox="0 0 834 366" width="834" style="min-width:620px" role="group" aria-label="The fields of joints, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="132" width="158" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="8" y="132" width="158" height="22" rx="6" fill="none"/><text x="18" y="143" dominant-baseline="central" fill="currentColor">frames</text></g>
 <g><title>Direction</title><text x="18" y="165" dominant-baseline="central" fill="currentColor">Direction<tspan class="sm-where" dx="8">value type</tspan></text></g>
 </g>
 <g class="sm-fields needs"><rect x="8" y="190" width="158" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="190" width="158" height="22" rx="6" fill="none"/><text x="18" y="201" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ends</title><text x="18" y="223" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edge types</tspan></text></g>
+<g><title>ends</title><text x="18" y="223" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="256" y="117" width="218" height="132" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="256" y="117" width="218" height="22" rx="6" fill="none"/><text x="266" y="128" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="266" y="150" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the joints in series, from the end that is held to the end that moves</title><text x="266" y="172" dominant-baseline="central" fill="currentColor">order<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the end a positive value moves along or about the axis, the other held still</title><text x="266" y="194" dominant-baseline="central" fill="currentColor">moves<tspan class="sm-where" dx="8">edge types</tspan></text></g>
-<g><title>how far a joint has moved from the pose the ends are written in when it reads 0</title><text x="266" y="216" dominant-baseline="central" fill="currentColor">zero_offset<tspan class="sm-where" dx="8">edge types</tspan></text></g>
-<g><title>where a simulation starts</title><text x="266" y="238" dominant-baseline="central" fill="currentColor">initial<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="256" y="117" width="236" height="132" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="256" y="117" width="236" height="22" rx="6" fill="none"/><text x="266" y="128" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>joints</title><text x="266" y="150" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints in series, from the end that is held to the end that moves</title><text x="266" y="172" dominant-baseline="central" fill="currentColor">order<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the end a positive value moves along or about the axis, the other held still</title><text x="266" y="194" dominant-baseline="central" fill="currentColor">moves<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>how far a joint has moved from the pose the ends are written in when it reads 0</title><text x="266" y="216" dominant-baseline="central" fill="currentColor">zero_offset<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>where a simulation starts</title><text x="266" y="238" dominant-baseline="central" fill="currentColor">initial<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="564" y="8" width="225" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="drives" role="button" tabindex="0" aria-label="drives"><rect x="564" y="8" width="225" height="22" rx="6" fill="none"/><text x="574" y="19" dominant-baseline="central" fill="currentColor">drives</text></g>
-<g><title>drives</title><text x="574" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="582" y="8" width="244" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="drives" role="button" tabindex="0" aria-label="drives"><rect x="582" y="8" width="244" height="22" rx="6" fill="none"/><text x="592" y="19" dominant-baseline="central" fill="currentColor">drives</text></g>
+<g><title>drives</title><text x="592" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="564" y="66" width="225" height="88" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joint_dynamics" role="button" tabindex="0" aria-label="joint_dynamics"><rect x="564" y="66" width="225" height="22" rx="6" fill="none"/><text x="574" y="77" dominant-baseline="central" fill="currentColor">joint_dynamics</text></g>
-<g><title>inertia of what turns with the joint inside its drive</title><text x="574" y="99" dominant-baseline="central" fill="currentColor">armature<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>resistance that grows with speed</title><text x="574" y="121" dominant-baseline="central" fill="currentColor">damping<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>dry friction: resistance that doesn&#x27;t</title><text x="574" y="143" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="582" y="66" width="244" height="88" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joint_dynamics" role="button" tabindex="0" aria-label="joint_dynamics"><rect x="582" y="66" width="244" height="22" rx="6" fill="none"/><text x="592" y="77" dominant-baseline="central" fill="currentColor">joint_dynamics</text></g>
+<g><title>inertia of what turns with the joint inside its drive</title><text x="592" y="99" dominant-baseline="central" fill="currentColor">armature<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>resistance that grows with speed</title><text x="592" y="121" dominant-baseline="central" fill="currentColor">damping<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>dry friction: resistance that doesn&#x27;t</title><text x="592" y="143" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="564" y="168" width="225" height="132" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joint_limits" role="button" tabindex="0" aria-label="joint_limits"><rect x="564" y="168" width="225" height="22" rx="6" fill="none"/><text x="574" y="179" dominant-baseline="central" fill="currentColor">joint_limits</text></g>
-<g><title>the most its drives may put on a joint, either way</title><text x="574" y="201" dominant-baseline="central" fill="currentColor">effort<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>stops and range together, as the joint reads</title><text x="574" y="223" dominant-baseline="central" fill="currentColor">limits<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the values a joint may take, as it reads: a zero offset moves them along</title><text x="574" y="245" dominant-baseline="central" fill="currentColor">range<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>mechanical stops, from the pose the ends are written in: a zero offset doesn&#x27;t move them</title><text x="574" y="267" dominant-baseline="central" fill="currentColor">stops<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the highest speed, either way</title><text x="574" y="289" dominant-baseline="central" fill="currentColor">velocity<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="582" y="168" width="244" height="132" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joint_limits" role="button" tabindex="0" aria-label="joint_limits"><rect x="582" y="168" width="244" height="22" rx="6" fill="none"/><text x="592" y="179" dominant-baseline="central" fill="currentColor">joint_limits</text></g>
+<g><title>the most its drives may put on a joint, either way</title><text x="592" y="201" dominant-baseline="central" fill="currentColor">effort<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>stops and range together, as the joint reads</title><text x="592" y="223" dominant-baseline="central" fill="currentColor">limits<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the values a joint may take, as it reads: a zero offset moves them along</title><text x="592" y="245" dominant-baseline="central" fill="currentColor">range<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>mechanical stops, from the pose the ends are written in: a zero offset doesn&#x27;t move them</title><text x="592" y="267" dominant-baseline="central" fill="currentColor">stops<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the highest speed, either way</title><text x="592" y="289" dominant-baseline="central" fill="currentColor">velocity<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="564" y="314" width="225" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="springs" role="button" tabindex="0" aria-label="springs"><rect x="564" y="314" width="225" height="22" rx="6" fill="none"/><text x="574" y="325" dominant-baseline="central" fill="currentColor">springs</text></g>
-<g><title>joints</title><text x="574" y="347" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="582" y="314" width="244" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="springs" role="button" tabindex="0" aria-label="springs"><rect x="582" y="314" width="244" height="22" rx="6" fill="none"/><text x="592" y="325" dominant-baseline="central" fill="currentColor">springs</text></g>
+<g><title>joints</title><text x="592" y="347" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 150C211 150 211 165 166 165M173 161L166 165L173 169"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 194C211 194 211 223 166 223M173 219L166 223L173 227"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 41C519 41 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 121C519 121 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 143C519 143 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 99C519 99 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 267C519 267 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 245C519 245 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 201C519 201 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 289C519 289 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 223C519 223 519 150 474 150M481 146L474 150L481 154"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M564 347C519 347 519 150 474 150M481 146L474 150L481 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 41C537 41 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 121C537 121 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 143C537 143 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 99C537 99 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 267C537 267 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 245C537 245 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 201C537 201 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 289C537 289 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 223C537 223 537 150 492 150M499 146L492 150L499 154"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M582 347C537 347 537 150 492 150M499 146L492 150L499 154"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -441,20 +448,21 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="mass">
 <p><strong>mass</strong> 1.0 · <a href="19-Mass">Reference</a><br>What a part weighs: its mass, centre of mass and inertia, as stated.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="mass" viewBox="0 0 377 104" width="377" style="min-width:377px" role="group" aria-label="The fields of mass, and those they are joined to">
+<svg class="sm-links" data-fields="mass" viewBox="0 0 396 104" width="396" style="min-width:396px" role="group" aria-label="The fields of mass, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="30" width="128" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="8" y="30" width="128" height="22" rx="6" fill="none"/><text x="18" y="41" dominant-baseline="central" fill="currentColor">frames</text></g>
 <g><title>Point</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">Point<tspan class="sm-where" dx="8">value type</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="226" y="8" width="143" height="88" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="226" y="8" width="143" height="22" rx="6" fill="none"/><text x="236" y="19" dominant-baseline="central" fill="currentColor">mass</text></g>
-<g><title>total</title><text x="236" y="41" dominant-baseline="central" fill="currentColor">total<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>the centre of mass, in the node frame</title><text x="236" y="63" dominant-baseline="central" fill="currentColor">com<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>about the centre of mass, along the node&#x27;s axes; without it, a point mass</title><text x="236" y="85" dominant-baseline="central" fill="currentColor">inertia<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="226" y="8" width="162" height="88" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="226" y="8" width="162" height="22" rx="6" fill="none"/><text x="236" y="19" dominant-baseline="central" fill="currentColor">mass</text></g>
+<g><title>total</title><text x="236" y="41" dominant-baseline="central" fill="currentColor">total<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>the centre of mass, in the node frame</title><text x="236" y="63" dominant-baseline="central" fill="currentColor">com<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>about the centre of mass, along the node&#x27;s axes; without it, a point mass</title><text x="236" y="85" dominant-baseline="central" fill="currentColor">inertia<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M226 63C181 63 181 63 136 63M143 59L136 63L143 67"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These build on it, and no field of theirs points at it: <button type="button" data-pick="rigid_body">rigid_body</button></p>
 </div>
 <dl>
@@ -475,16 +483,16 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="symmetries">
 <p><strong>symmetries</strong> 1.0 · <a href="30-Symmetries">Reference</a><br>The turns that leave a part the same, so that two ways of attaching it can be known to make one robot.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="symmetries" viewBox="0 0 392 82" width="392" style="min-width:392px" role="group" aria-label="The fields of symmetries, and those they are joined to">
+<svg class="sm-links" data-fields="symmetries" viewBox="0 0 411 82" width="411" style="min-width:411px" role="group" aria-label="The fields of symmetries, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="158" height="66" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="8" y="8" width="158" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">frames</text></g>
 <g><title>Direction</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">Direction<tspan class="sm-where" dx="8">value type</tspan></text></g>
 <g><title>Point</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">Point<tspan class="sm-where" dx="8">value type</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="256" y="8" width="128" height="66" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="256" y="8" width="128" height="22" rx="6" fill="none"/><text x="266" y="19" dominant-baseline="central" fill="currentColor">symmetries</text></g>
-<g><title>the part is the same after 1/order of a turn</title><text x="266" y="41" dominant-baseline="central" fill="currentColor">turns<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>the part is the same after any turn</title><text x="266" y="63" dominant-baseline="central" fill="currentColor">round<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="256" y="8" width="147" height="66" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="256" y="8" width="147" height="22" rx="6" fill="none"/><text x="266" y="19" dominant-baseline="central" fill="currentColor">symmetries</text></g>
+<g><title>the part is the same after 1/order of a turn</title><text x="266" y="41" dominant-baseline="central" fill="currentColor">turns<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>the part is the same after any turn</title><text x="266" y="63" dominant-baseline="central" fill="currentColor">round<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 41C211 41 211 41 166 41M173 37L166 41L173 45"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 41C211 41 211 63 166 63M173 59L166 63L173 67"/>
@@ -492,6 +500,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 63C211 63 211 63 166 63M173 59L166 63L173 67"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -510,40 +519,41 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="shapes">
 <p><strong>shapes</strong> 1.0 · <a href="16-Shapes">Reference</a><br>The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="shapes" viewBox="0 0 618 256" width="618" style="min-width:618px" role="group" aria-label="The fields of shapes, and those they are joined to">
+<svg class="sm-links" data-fields="shapes" viewBox="0 0 654 256" width="654" style="min-width:620px" role="group" aria-label="The fields of shapes, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="106" width="120" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="8" y="106" width="120" height="22" rx="6" fill="none"/><text x="18" y="117" dominant-baseline="central" fill="currentColor">frames</text></g>
 <g><title>Pose</title><text x="18" y="139" dominant-baseline="central" fill="currentColor">Pose<tspan class="sm-where" dx="8">value type</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="218" y="106" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="218" y="106" width="151" height="22" rx="6" fill="none"/><text x="228" y="117" dominant-baseline="central" fill="currentColor">shapes</text></g>
-<g><title>shape name → the shape</title><text x="228" y="139" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="218" y="106" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="218" y="106" width="169" height="22" rx="6" fill="none"/><text x="228" y="117" dominant-baseline="central" fill="currentColor">shapes</text></g>
+<g><title>shape name → the shape</title><text x="228" y="139" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="459" y="8" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="collision" role="button" tabindex="0" aria-label="collision"><rect x="459" y="8" width="151" height="22" rx="6" fill="none"/><text x="469" y="19" dominant-baseline="central" fill="currentColor">collision</text></g>
-<g><title>the shapes that collide</title><text x="469" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="477" y="8" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="collision" role="button" tabindex="0" aria-label="collision"><rect x="477" y="8" width="169" height="22" rx="6" fill="none"/><text x="487" y="19" dominant-baseline="central" fill="currentColor">collision</text></g>
+<g><title>the shapes that collide</title><text x="487" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="459" y="66" width="151" height="66" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="contact" role="button" tabindex="0" aria-label="contact"><rect x="459" y="66" width="151" height="22" rx="6" fill="none"/><text x="469" y="77" dominant-baseline="central" fill="currentColor">contact</text></g>
-<g><title>what one shape has instead of its material&#x27;s</title><text x="469" y="99" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>how each shape touches, its material&#x27;s surface included</title><text x="469" y="121" dominant-baseline="central" fill="currentColor">surfaces<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="477" y="66" width="169" height="66" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="contact" role="button" tabindex="0" aria-label="contact"><rect x="477" y="66" width="169" height="22" rx="6" fill="none"/><text x="487" y="77" dominant-baseline="central" fill="currentColor">contact</text></g>
+<g><title>what one shape has instead of its material&#x27;s</title><text x="487" y="99" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>how each shape touches, its material&#x27;s surface included</title><text x="487" y="121" dominant-baseline="central" fill="currentColor">surfaces<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="459" y="146" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="materials" role="button" tabindex="0" aria-label="materials"><rect x="459" y="146" width="151" height="22" rx="6" fill="none"/><text x="469" y="157" dominant-baseline="central" fill="currentColor">materials</text></g>
-<g><title>the material of each shape</title><text x="469" y="179" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="477" y="146" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="materials" role="button" tabindex="0" aria-label="materials"><rect x="477" y="146" width="169" height="22" rx="6" fill="none"/><text x="487" y="157" dominant-baseline="central" fill="currentColor">materials</text></g>
+<g><title>the material of each shape</title><text x="487" y="179" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields needed"><rect x="459" y="204" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="visual" role="button" tabindex="0" aria-label="visual"><rect x="459" y="204" width="151" height="22" rx="6" fill="none"/><text x="469" y="215" dominant-baseline="central" fill="currentColor">visual</text></g>
-<g><title>the shapes that are drawn</title><text x="469" y="237" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields needed"><rect x="477" y="204" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="visual" role="button" tabindex="0" aria-label="visual"><rect x="477" y="204" width="169" height="22" rx="6" fill="none"/><text x="487" y="215" dominant-baseline="central" fill="currentColor">visual</text></g>
+<g><title>the shapes that are drawn</title><text x="487" y="237" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M218 139C173 139 173 139 128 139M135 135L128 139L135 143"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M459 41C414 41 414 139 369 139M376 135L369 139L376 143"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M459 99C414 99 414 139 369 139M376 135L369 139L376 143"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M459 121C414 121 414 139 369 139M376 135L369 139L376 143"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M459 179C414 179 414 139 369 139M376 135L369 139L376 143"/>
-<path class="sm-link needed" fill="none" stroke="currentColor" d="M459 237C414 237 414 139 369 139M376 135L369 139L376 143"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M477 41C432 41 432 139 387 139M394 135L387 139L394 143"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M477 99C432 99 432 139 387 139M394 135L387 139L394 143"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M477 121C432 121 432 139 387 139M394 135L387 139L394 143"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M477 179C432 179 432 139 387 139M394 135L387 139L394 143"/>
+<path class="sm-link needed" fill="none" stroke="currentColor" d="M477 237C432 237 432 139 387 139M394 135L387 139L394 143"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These build on it, and no field of theirs points at it: <button type="button" data-pick="rigid_body">rigid_body</button></p>
 </div>
 <dl>
@@ -568,23 +578,24 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="drives">
 <p><strong>drives</strong> 1.0 · <a href="27-Drives">Reference</a><br>What turns or slides the joints: motors and other actuators, each with a pointer to its joint.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="drives" viewBox="0 0 526 118" width="526" style="min-width:526px" role="group" aria-label="The fields of drives, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="8" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="8" width="210" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ends</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">edge types</tspan></text></g>
+<svg class="sm-links" data-fields="drives" viewBox="0 0 564 118" width="564" style="min-width:564px" role="group" aria-label="The fields of drives, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="8" width="229" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">graph</text></g>
+<g><title>ends</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 </g>
-<g class="sm-fields needs"><rect x="8" y="66" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="66" width="210" height="22" rx="6" fill="none"/><text x="18" y="77" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="99" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields needs"><rect x="8" y="66" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="66" width="229" height="22" rx="6" fill="none"/><text x="18" y="77" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>joints</title><text x="18" y="99" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="308" y="37" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="308" y="37" width="210" height="22" rx="6" fill="none"/><text x="318" y="48" dominant-baseline="central" fill="currentColor">drives</text></g>
-<g><title>drives</title><text x="318" y="70" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="327" y="37" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="327" y="37" width="229" height="22" rx="6" fill="none"/><text x="337" y="48" dominant-baseline="central" fill="currentColor">drives</text></g>
+<g><title>drives</title><text x="337" y="70" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 70C263 70 263 41 218 41M225 37L218 41L225 45"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 70C263 70 263 99 218 99M225 95L218 99L225 103"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 70C282 70 282 41 237 41M244 37L237 41L244 45"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 70C282 70 282 99 237 99M244 95L237 99L244 103"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -608,26 +619,27 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="joint_limits">
 <p><strong>joint_limits</strong> 1.0 · <a href="24-Joint-limits">Reference</a><br>How far, how hard and how fast a joint may go, whether or not anything drives it.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="joint_limits" viewBox="0 0 541 148" width="541" style="min-width:541px" role="group" aria-label="The fields of joint_limits, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="52" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="52" width="210" height="22" rx="6" fill="none"/><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<svg class="sm-links" data-fields="joint_limits" viewBox="0 0 579 148" width="579" style="min-width:579px" role="group" aria-label="The fields of joint_limits, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="52" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="52" width="229" height="22" rx="6" fill="none"/><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>joints</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="308" y="8" width="225" height="132" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="308" y="8" width="225" height="22" rx="6" fill="none"/><text x="318" y="19" dominant-baseline="central" fill="currentColor">joint_limits</text></g>
-<g><title>mechanical stops, from the pose the ends are written in: a zero offset doesn&#x27;t move them</title><text x="318" y="41" dominant-baseline="central" fill="currentColor">stops<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the values a joint may take, as it reads: a zero offset moves them along</title><text x="318" y="63" dominant-baseline="central" fill="currentColor">range<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the most its drives may put on a joint, either way</title><text x="318" y="85" dominant-baseline="central" fill="currentColor">effort<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>the highest speed, either way</title><text x="318" y="107" dominant-baseline="central" fill="currentColor">velocity<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>stops and range together, as the joint reads</title><text x="318" y="129" dominant-baseline="central" fill="currentColor">limits<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="327" y="8" width="244" height="132" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="327" y="8" width="244" height="22" rx="6" fill="none"/><text x="337" y="19" dominant-baseline="central" fill="currentColor">joint_limits</text></g>
+<g><title>mechanical stops, from the pose the ends are written in: a zero offset doesn&#x27;t move them</title><text x="337" y="41" dominant-baseline="central" fill="currentColor">stops<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the values a joint may take, as it reads: a zero offset moves them along</title><text x="337" y="63" dominant-baseline="central" fill="currentColor">range<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the most its drives may put on a joint, either way</title><text x="337" y="85" dominant-baseline="central" fill="currentColor">effort<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the highest speed, either way</title><text x="337" y="107" dominant-baseline="central" fill="currentColor">velocity<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>stops and range together, as the joint reads</title><text x="337" y="129" dominant-baseline="central" fill="currentColor">limits<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 41C263 41 263 85 218 85M225 81L218 85L225 89"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 63C263 63 263 85 218 85M225 81L218 85L225 89"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 85C263 85 263 85 218 85M225 81L218 85L225 89"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 107C263 107 263 85 218 85M225 81L218 85L225 89"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 129C263 129 263 85 218 85M225 81L218 85L225 89"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 41C282 41 282 85 237 85M244 81L237 85L244 89"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 63C282 63 282 85 237 85M244 81L237 85L244 89"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 85C282 85 282 85 237 85M244 81L237 85L244 89"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 107C282 107 282 85 237 85M244 81L237 85L244 89"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 129C282 129 282 85 237 85M244 81L237 85L244 89"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These build on it, and no field of theirs points at it: <button type="button" data-pick="limit_sweep">limit_sweep</button></p>
 </div>
 <dl>
@@ -661,22 +673,23 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="joint_dynamics">
 <p><strong>joint_dynamics</strong> 1.0 · <a href="25-Joint-dynamics">Reference</a><br>What resists a joint&#x27;s motion: damping, dry friction and the inertia of its rotor.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="joint_dynamics" viewBox="0 0 541 104" width="541" style="min-width:541px" role="group" aria-label="The fields of joint_dynamics, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="30" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="30" width="210" height="22" rx="6" fill="none"/><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<svg class="sm-links" data-fields="joint_dynamics" viewBox="0 0 579 104" width="579" style="min-width:579px" role="group" aria-label="The fields of joint_dynamics, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="30" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="30" width="229" height="22" rx="6" fill="none"/><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>joints</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="308" y="8" width="225" height="88" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="308" y="8" width="225" height="22" rx="6" fill="none"/><text x="318" y="19" dominant-baseline="central" fill="currentColor">joint_dynamics</text></g>
-<g><title>resistance that grows with speed</title><text x="318" y="41" dominant-baseline="central" fill="currentColor">damping<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>dry friction: resistance that doesn&#x27;t</title><text x="318" y="63" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
-<g><title>inertia of what turns with the joint inside its drive</title><text x="318" y="85" dominant-baseline="central" fill="currentColor">armature<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="327" y="8" width="244" height="88" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="327" y="8" width="244" height="22" rx="6" fill="none"/><text x="337" y="19" dominant-baseline="central" fill="currentColor">joint_dynamics</text></g>
+<g><title>resistance that grows with speed</title><text x="337" y="41" dominant-baseline="central" fill="currentColor">damping<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>dry friction: resistance that doesn&#x27;t</title><text x="337" y="63" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>inertia of what turns with the joint inside its drive</title><text x="337" y="85" dominant-baseline="central" fill="currentColor">armature<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 41C263 41 263 63 218 63M225 59L218 63L225 67"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 63C263 63 263 63 218 63M225 59L218 63L225 67"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 85C263 85 263 63 218 63M225 59L218 63L225 67"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 41C282 41 282 63 237 63M244 59L237 63L244 67"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 63C282 63 282 63 237 63M244 59L237 63L244 67"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 85C282 85 282 63 237 63M244 59L237 63L244 67"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -696,18 +709,19 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="springs">
 <p><strong>springs</strong> 1.0 · <a href="26-Springs">Reference</a><br>Springs that pull a joint towards a value.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="springs" viewBox="0 0 526 60" width="526" style="min-width:526px" role="group" aria-label="The fields of springs, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="8" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="8" width="210" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<svg class="sm-links" data-fields="springs" viewBox="0 0 564 60" width="564" style="min-width:564px" role="group" aria-label="The fields of springs, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="8" width="229" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">joints</text></g>
+<g><title>joints</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="308" y="8" width="210" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="308" y="8" width="210" height="22" rx="6" fill="none"/><text x="318" y="19" dominant-baseline="central" fill="currentColor">springs</text></g>
-<g><title>joints</title><text x="318" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">edge types, node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="327" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="327" y="8" width="229" height="22" rx="6" fill="none"/><text x="337" y="19" dominant-baseline="central" fill="currentColor">springs</text></g>
+<g><title>joints</title><text x="337" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M308 41C263 41 263 41 218 41M225 37L218 41L225 45"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M327 41C282 41 282 41 237 41M244 37L237 41L244 45"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
@@ -725,29 +739,30 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="collision">
 <p><strong>collision</strong> 1.0 · <a href="18-Collision">Reference</a><br>What can touch what: which shapes of a part collide, and which parts are never checked against each other.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="collision" viewBox="0 0 452 148" width="452" style="min-width:452px" role="group" aria-label="The fields of collision, and those they are joined to">
+<svg class="sm-links" data-fields="collision" viewBox="0 0 471 148" width="471" style="min-width:471px" role="group" aria-label="The fields of collision, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="12" width="203" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="12" width="203" height="22" rx="6" fill="none"/><text x="18" y="23" dominant-baseline="central" fill="currentColor">shapes</text></g>
-<g><title>shape name → the shape</title><text x="18" y="45" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g><title>shape name → the shape</title><text x="18" y="45" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <g class="sm-fields needs"><rect x="8" y="70" width="203" height="66" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="70" width="203" height="22" rx="6" fill="none"/><text x="18" y="81" dominant-baseline="central" fill="currentColor">graph</text></g>
 <g><title>node types</title><text x="18" y="103" dominant-baseline="central" fill="currentColor">node types<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>nodes</title><text x="18" y="125" dominant-baseline="central" fill="currentColor">nodes<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="301" y="8" width="143" height="132" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="301" y="8" width="143" height="22" rx="6" fill="none"/><text x="311" y="19" dominant-baseline="central" fill="currentColor">collision</text></g>
-<g><title>the shapes that collide</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>whether the two nodes it joins collide with each other</title><text x="311" y="63" dominant-baseline="central" fill="currentColor">collide<tspan class="sm-where" dx="8">edge types</tspan></text></g>
-<g><title>groups</title><text x="311" y="85" dominant-baseline="central" fill="currentColor">groups<tspan class="sm-where" dx="8">space</tspan></text></g>
-<g><title>types whose nodes never collide with each other</title><text x="311" y="107" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">space</tspan></text></g>
-<g><title>nodes of this robot that never collide with each other</title><text x="311" y="129" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">robot</tspan></text></g>
+<g class="sm-fields picked"><rect x="301" y="8" width="162" height="132" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="301" y="8" width="162" height="22" rx="6" fill="none"/><text x="311" y="19" dominant-baseline="central" fill="currentColor">collision</text></g>
+<g><title>the shapes that collide</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>whether the two nodes it joins collide with each other</title><text x="311" y="63" dominant-baseline="central" fill="currentColor">collide<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>groups</title><text x="311" y="85" dominant-baseline="central" fill="currentColor">groups<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>types whose nodes never collide with each other</title><text x="311" y="107" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>nodes of this robot that never collide with each other</title><text x="311" y="129" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M301 107C256 107 256 103 211 103M218 99L211 103L218 107"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M301 129C256 129 256 125 211 125M218 121L211 125L218 129"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M301 41C256 41 256 45 211 45M218 41L211 45L218 49"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These build on it, and no field of theirs points at it: <button type="button" data-pick="rigid_body">rigid_body</button></p>
 </div>
 <dl>
@@ -779,18 +794,19 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="visual">
 <p><strong>visual</strong> 1.0 · <a href="17-Visual">Reference</a><br>How a part looks: which of its shapes are drawn, and their colour or texture.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="visual" viewBox="0 0 393 60" width="393" style="min-width:393px" role="group" aria-label="The fields of visual, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="8" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="8" width="151" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">shapes</text></g>
-<g><title>shape name → the shape</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<svg class="sm-links" data-fields="visual" viewBox="0 0 429 60" width="429" style="min-width:429px" role="group" aria-label="The fields of visual, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="8" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="8" width="169" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">shapes</text></g>
+<g><title>shape name → the shape</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="249" y="8" width="136" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="249" y="8" width="136" height="22" rx="6" fill="none"/><text x="259" y="19" dominant-baseline="central" fill="currentColor">visual</text></g>
-<g><title>the shapes that are drawn</title><text x="259" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="267" y="8" width="154" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="267" y="8" width="154" height="22" rx="6" fill="none"/><text x="277" y="19" dominant-baseline="central" fill="currentColor">visual</text></g>
+<g><title>the shapes that are drawn</title><text x="277" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M249 41C204 41 204 41 159 41M166 37L159 41L166 45"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M267 41C222 41 222 41 177 41M184 37L177 41L184 45"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These build on it, and no field of theirs points at it: <button type="button" data-pick="rigid_body">rigid_body</button></p>
 </div>
 <dl>
@@ -809,19 +825,20 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="materials">
 <p><strong>materials</strong> 1.0 · <a href="20-Materials">Reference</a><br>What a part&#x27;s shapes are made of. A material has a density; other schemas add to it.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="materials" viewBox="0 0 425 82" width="425" style="min-width:425px" role="group" aria-label="The fields of materials, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="19" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="19" width="151" height="22" rx="6" fill="none"/><text x="18" y="30" dominant-baseline="central" fill="currentColor">shapes</text></g>
-<g><title>shape name → the shape</title><text x="18" y="52" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<svg class="sm-links" data-fields="materials" viewBox="0 0 462 82" width="462" style="min-width:462px" role="group" aria-label="The fields of materials, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="19" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="19" width="169" height="22" rx="6" fill="none"/><text x="18" y="30" dominant-baseline="central" fill="currentColor">shapes</text></g>
+<g><title>shape name → the shape</title><text x="18" y="52" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="249" y="8" width="168" height="66" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="249" y="8" width="168" height="22" rx="6" fill="none"/><text x="259" y="19" dominant-baseline="central" fill="currentColor">materials</text></g>
-<g><title>density</title><text x="259" y="41" dominant-baseline="central" fill="currentColor">density<tspan class="sm-where" dx="8">material types</tspan></text></g>
-<g><title>the material of each shape</title><text x="259" y="63" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="267" y="8" width="187" height="66" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="267" y="8" width="187" height="22" rx="6" fill="none"/><text x="277" y="19" dominant-baseline="central" fill="currentColor">materials</text></g>
+<g><title>density</title><text x="277" y="41" dominant-baseline="central" fill="currentColor">density<tspan class="sm-where" dx="8">on material types</tspan></text></g>
+<g><title>the material of each shape</title><text x="277" y="63" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M249 63C204 63 204 52 159 52M166 48L159 52L166 56"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M267 63C222 63 222 52 177 52M184 48L177 52L184 56"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>These put fields on its parts of the file: <button type="button" data-pick="contact">contact</button></p>
 <p>These build on it, and no field of theirs points at it: <button type="button" data-pick="rigid_body">rigid_body</button></p>
 </div>
@@ -845,14 +862,15 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="limit_sweep">
 <p><strong>limit_sweep</strong> 1.0 · <a href="29-Limit-sweep">Reference</a><br>How the limits of a join in a robot were found: by moving its joint until parts touch.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="limit_sweep" viewBox="0 0 181 82" width="181" style="min-width:181px" role="group" aria-label="The fields of limit_sweep, and those they are joined to">
-<g class="sm-fields picked"><rect x="8" y="8" width="165" height="66" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="8" y="8" width="165" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">limit_sweep</text></g>
-<g><title>how far the joint moved between two checks</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">swept_step<tspan class="sm-where" dx="8">edges</tspan></text></g>
-<g><title>how closely the value where parts touch was found</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">swept_accuracy<tspan class="sm-where" dx="8">edges</tspan></text></g>
+<svg class="sm-links" data-fields="limit_sweep" viewBox="0 0 200 82" width="200" style="min-width:200px" role="group" aria-label="The fields of limit_sweep, and those they are joined to">
+<g class="sm-fields picked"><rect x="8" y="8" width="184" height="66" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="8" y="8" width="184" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">limit_sweep</text></g>
+<g><title>how far the joint moved between two checks</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">swept_step<tspan class="sm-where" dx="8">on edges</tspan></text></g>
+<g><title>how closely the value where parts touch was found</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">swept_accuracy<tspan class="sm-where" dx="8">on edges</tspan></text></g>
 </g>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>It builds on these, and no field of its own points at them: <button type="button" data-pick="joint_limits">joint_limits</button></p>
 </div>
 <dl>
@@ -866,15 +884,16 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="rigid_body">
 <p><strong>rigid_body</strong> 1.0 · <a href="22-Rigid-body">Reference</a><br>A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="rigid_body" viewBox="0 0 167 104" width="167" style="min-width:167px" role="group" aria-label="The fields of rigid_body, and those they are joined to">
-<g class="sm-fields picked"><rect x="8" y="8" width="151" height="88" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="8" y="8" width="151" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">rigid_body</text></g>
-<g><title>of the whole body, instead of its materials&#x27;</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">density<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>which shapes are filled to work out a mass</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">solid<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>as stated in mass, else worked out</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">inertial<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<svg class="sm-links" data-fields="rigid_body" viewBox="0 0 185 104" width="185" style="min-width:185px" role="group" aria-label="The fields of rigid_body, and those they are joined to">
+<g class="sm-fields picked"><rect x="8" y="8" width="169" height="88" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="8" y="8" width="169" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">rigid_body</text></g>
+<g><title>of the whole body, instead of its materials&#x27;</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">density<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>which shapes are filled to work out a mass</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">solid<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>as stated in mass, else worked out</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">inertial<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 <p>It builds on these, and no field of its own points at them: <button type="button" data-pick="collision">collision</button> <button type="button" data-pick="mass">mass</button> <button type="button" data-pick="materials">materials</button> <button type="button" data-pick="shapes">shapes</button> <button type="button" data-pick="visual">visual</button></p>
 </div>
 <dl>
@@ -895,21 +914,22 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <section class="sm-card" data-card="contact">
 <p><strong>contact</strong> 1.0 · <a href="21-Contact">Reference</a><br>What happens where two shapes touch: friction, bounce and softness, of a material or of one shape.</p>
 <div class="sm-single"><div class="sm-scroll">
-<svg class="sm-links" data-fields="contact" viewBox="0 0 425 104" width="425" style="min-width:425px" role="group" aria-label="The fields of contact, and those they are joined to">
-<g class="sm-fields needs"><rect x="8" y="30" width="151" height="44" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="30" width="151" height="22" rx="6" fill="none"/><text x="18" y="41" dominant-baseline="central" fill="currentColor">shapes</text></g>
-<g><title>shape name → the shape</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<svg class="sm-links" data-fields="contact" viewBox="0 0 462 104" width="462" style="min-width:462px" role="group" aria-label="The fields of contact, and those they are joined to">
+<g class="sm-fields needs"><rect x="8" y="30" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="8" y="30" width="169" height="22" rx="6" fill="none"/><text x="18" y="41" dominant-baseline="central" fill="currentColor">shapes</text></g>
+<g><title>shape name → the shape</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">geometry<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<g class="sm-fields picked"><rect x="249" y="8" width="168" height="88" rx="6" fill="none" stroke="currentColor"/>
-<g class="sm-name"><rect x="249" y="8" width="168" height="22" rx="6" fill="none"/><text x="259" y="19" dominant-baseline="central" fill="currentColor">contact</text></g>
-<g><title>how shapes of this material touch</title><text x="259" y="41" dominant-baseline="central" fill="currentColor">surface<tspan class="sm-where" dx="8">material types</tspan></text></g>
-<g><title>what one shape has instead of its material&#x27;s</title><text x="259" y="63" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">node types</tspan></text></g>
-<g><title>how each shape touches, its material&#x27;s surface included</title><text x="259" y="85" dominant-baseline="central" fill="currentColor">surfaces<tspan class="sm-where" dx="8">node types</tspan></text></g>
+<g class="sm-fields picked"><rect x="267" y="8" width="187" height="88" rx="6" fill="none" stroke="currentColor"/>
+<g class="sm-name"><rect x="267" y="8" width="187" height="22" rx="6" fill="none"/><text x="277" y="19" dominant-baseline="central" fill="currentColor">contact</text></g>
+<g><title>how shapes of this material touch</title><text x="277" y="41" dominant-baseline="central" fill="currentColor">surface<tspan class="sm-where" dx="8">on material types</tspan></text></g>
+<g><title>what one shape has instead of its material&#x27;s</title><text x="277" y="63" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>how each shape touches, its material&#x27;s surface included</title><text x="277" y="85" dominant-baseline="central" fill="currentColor">surfaces<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M249 63C204 63 204 63 159 63M166 59L159 63L166 67"/>
-<path class="sm-link needs" fill="none" stroke="currentColor" d="M249 85C204 85 204 63 159 63M166 59L159 63L166 67"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M267 63C222 63 222 63 177 63M184 59L177 63L184 67"/>
+<path class="sm-link needs" fill="none" stroke="currentColor" d="M267 85C222 85 222 63 177 63M184 59L177 63L184 67"/>
 </svg>
 </div>
+<p>The small text says where in the file a field is written.</p>
 </div>
 <dl>
 <dt>Builds on</dt>
