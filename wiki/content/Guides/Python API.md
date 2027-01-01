@@ -197,4 +197,5 @@ From the folder holding the package's `pyproject.toml`:
 - [[Guides/index|Guides]]: parent
 - [[Pipeline/index|Pipeline]]: what each call does
 - [[Resolve]]: how a value is worked out
+- [[What is remembered]]: what the settings under `speed` keep
 - [[Command line]]: the same steps as commands

@@ -17,7 +17,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Collision group** | space | a name for shapes that collide only with the groups it lists. See [[Collision]] |
 | **Compliance** *(4.0)* | space | a spring and damper on the directions a join is supposed to hold. See [[Compliance]] |
 | **Component** | graph | a named group of parts on a robot, such as its left leg. See [[Reference/14 Components\|§17 Components]] |
-| **Configured type** | both | a type with one robot's settings filled in, such as a knee 0.05 m long; which node or edge has it does not matter. See [[Python API]] |
+| **Configured type** | both | a type with one robot's settings filled in, such as a knee 0.05 m long; which node or edge has it does not matter. See [[What is remembered]] |
 | **Constraint** | space | a rule a robot must keep that a range alone can't say. See [[Constraints]] |
 | **Converter** | tool | a program that writes one robot as one simulator's file, reading it through its schemas. See [[Pipeline/Converters/index\|Converters]] |
 | **Coupling** *(4.0)* | space | a hyperedge type that makes one joint (the follower) follow another (the leader) at a fixed ratio. See [[Couplings]] |

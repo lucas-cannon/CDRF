@@ -31,6 +31,7 @@ Conversion is one way at runtime: no run reads a simulator file. See [[One-way c
 
 ## Contains
 - [[Resolve]]: reading a file, and working its values out
+- [[What is remembered]]: what one robot leaves for the next, and what is always done again
 - [[Layout]]: where every part is, from the roots
 - [[Space hash]]: a space's identity
 - [[Pipeline/Converters/index|Converters]]: MJCF, and format 4.0's VSim and URDF
