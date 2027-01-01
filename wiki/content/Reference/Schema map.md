@@ -61,7 +61,7 @@ up a [[Reference/11 Schemas|named set]], or the schemas that put fields on one p
 <g class="sm-box" data-schema="visual" data-needs="frames graph shapes" role="button" tabindex="0" aria-pressed="false" aria-label="visual"><title>How a part looks: which of its shapes are drawn, and their colour or texture.</title><rect x="524" y="284" width="126" height="32" rx="6" fill="none" stroke="currentColor"/><text x="587" y="300" text-anchor="middle" dominant-baseline="central" fill="currentColor">visual</text></g>
 </svg>
 </div>
-<p class="sm-key"><span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span></p>
+<p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span></p>
 <section class="sm-card" data-card="graph">
 <p><strong>graph</strong> 1.0 · <a href="08-Graph">Reference</a><br>Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.</p>
 <dl>
