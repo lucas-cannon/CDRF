@@ -1,0 +1,22 @@
+{
+  "name": "schema-map",
+  "version": "1.0.0",
+  "description": "Colours and clicks for the schema map.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "private": true,
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "build": "node --check index.js"
+  },
+  "quartz": {
+    "name": "schema-map",
+    "displayName": "Schema map",
+    "category": "transformer",
+    "version": "1.0.0",
+    "defaultOrder": 91,
+    "defaultEnabled": true
+  }
+}
