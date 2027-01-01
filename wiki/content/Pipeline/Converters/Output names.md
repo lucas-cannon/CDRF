@@ -3,11 +3,11 @@ title: Output names
 tags: [leaf]
 ---
 ## Summary
-Every name in a converter's output comes from the graph's ids by fixed rules, so you can find a part in the
-simulator by its name in the graph. The walker's first knee is link `l0`, and the hinge above it is joint `e0/0`.
+Every name in a converter's output comes from the robot's ids by fixed rules, so you can find a part in the
+simulator by its name in the file. The walker's first knee is body `l0`, and the hinge above it is joint `e0/0`.
 
 ## Details
-In format 5.0, where MJCF is the only target ([[Reference/09 Converters#11.2 Names and bodies|§11.2]]):
+In MJCF, the only target on this branch ([[Reference/09 Converters#11.2 Names and bodies|§11.2]]):
 
 | In the robot | Name in the output |
 |---|---|
@@ -18,9 +18,13 @@ In format 5.0, where MJCF is the only target ([[Reference/09 Converters#11.2 Nam
 | number `i` of the shapes that collide, or are drawn | `n.collision<i>`, `n.visual<i>` |
 | the stage after joint `j` | `j.stage` |
 
-The result says which part each name came from, and `made.body_of["l0"]` which body a part is in.
+A part merged into another's body has no body of its own: `made.body_of["l0"]` says which body a part is in. The
+result also says which part each name came from, such as `made.joints["e0/0"]`, which is `("edges", "e0", "hinge")`.
 
-In format 4.0:
+Action and observation order are not part of CDRF: a controller maps names to indices itself.
+
+### In format 4.0
+The VSim and URDF converters, which are not on this branch, name things so:
 
 | Graph element | Name in the output |
 |---|---|
@@ -35,10 +39,7 @@ In format 4.0:
 | stage link after joint `j` | `j.stage` |
 | what pins an anchored base `n` to the world | VSim: the link `n.anchor`, when the anchor has joints. URDF: the link `world`, with a fixed joint `n.anchor` when it has none |
 
-A node merged into another's link has no link of its own. `link_of` on the converter's result says which link each
-node is in, e.g. `body.link_of["l0"]`.
-
-Action and observation order are not part of CDRF: a controller maps names to indices itself.
+Their result has `link_of` for `body_of`.
 
 ## Reference
 - [[Reference/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]]
