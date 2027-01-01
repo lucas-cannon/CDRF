@@ -1,4 +1,4 @@
-"""What converters share (SPEC §11.1 to §11.4): which schemas one reads, the report, and a robot as a tree of bodies."""
+"""What converters share (SPEC §11.1 to §11.5): which schemas one reads, the report, and a robot as a tree of bodies."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -72,7 +72,7 @@ def one_robot(source):
 
 def check_schemas(model: Model, target: str, requires: tuple[str, ...], reads: tuple[str, ...], out: Out) -> None:
     """Refuse a file that lacks a schema the converter requires, or that requires one the converter doesn't know; report
-    the optional ones it doesn't know, or that were not read (SPEC §11.2)."""
+    the optional ones it doesn't know, or that were not read (SPEC §11.1)."""
     r = model.reading
     for s in requires:
         if s in r.left_out:
@@ -99,7 +99,7 @@ def check_schemas(model: Model, target: str, requires: tuple[str, ...], reads: t
 class BodyJoint:
     """One joint of a body to its parent, or to the world.
 
-    - `name`: as in SPEC §11.1; `where`: its element in the report.
+    - `name`: as in SPEC §11.2; `where`: its element in the report.
     - `of`: the element it is on, and `joint` its name there.
     - `axis`, `origin`: in the body's axes, from the body's origin, at rest.
     """
