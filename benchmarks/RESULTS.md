@@ -1,5 +1,14 @@
 # How long the rules take on a search's robots
 
+**The last section, [Joins remembered](#joins-remembered), says how long a robot takes now.** The sections before it were each measured before the next
+change, and are kept for how the choices were made. Each says which commit or branch it is of.
+
+- **Do not compare times across sections.** The same walker took 21.7 ms in one and 15.2 ms in the last, with the same settings, because the laptop held
+  another clock. Within a table, and for a share of the time, they compare.
+- **Some of their commands are gone**: `floor` and `batch`, and the sketch in `reuse.py`, which the core now does itself. They are in the history, up to `722094a`.
+
+# Before anything was reused
+
 Measured on 2027-01-01 at commit `0e91abd` (branch `fix-starlark-memory`).
 
 **Should rule shapes be written as data? No.** Rules in Starlark are a large part of the time, but most of what they cost
@@ -288,7 +297,7 @@ milliseconds (calls), with the clocks:
   counts with the values and constraints they are in.
 - The sketch in `reuse.py` still gives the same answers as the core. On top of modules loaded once, it takes the 1,024 walkers to 19.9 ms with types remembered, and 20.2 with joins too.
 
-# Configured types remembered
+# Configured types remembered, and not yet joins
 
 Measured on 2027-01-01 on branch `speed-3-remember-types`. One process on the same laptop, held to one processor, and one run of each table.
 `Speed(remember=...)` is now in the core, and `"everything"` is the default. The sketch above called "parts remembered" did much the same.
@@ -355,3 +364,85 @@ Where the time goes, from the profiler. Self times of one walker up to joints, i
 - "Nothing" is for the walkers that all differ. Those from short lists take the same to within 0.3 ms.
 - **What is left when all types come back** is mostly about the whole robot: its two constraints (2.67 ms), two rules on it, its layout, and `graph.fits_its_type`,
   a rule on joins that takes 1.3 ms.
+
+# Joins remembered
+
+Measured on 2027-01-01 on branch `speed-4-remember-joins`, with everything of the sections above in the core. `Speed(remember_joins=...)` is new, and on by default.
+
+**No steady clock could be had**: another program was busy on the same laptop, and the processor moved between about 2.5 and 4 GHz. So in the first tables every row
+has a process of its own, held to the same processor, and the rows take turns, 64 walkers at a time. Format 4.0 takes its turns among them.
+The rows of a table compare to within a few percent. The times themselves do not compare with those of the sections above.
+
+**Run it again**: `PYTHONPATH=src taskset -c 2 python benchmarks/time_batches.py /tmp/format4` (about ten minutes; its top says how to get format 4.0), and
+`PYTHONPATH=src taskset -c 2 python benchmarks/time_rules.py series remembered` (about half an hour).
+
+**A walker whose parts are all new takes as long as format 4.0 took in a batch. One whose parts come back takes a third of that.** Means over 1,024 walkers
+of 6 nodes, in milliseconds a walker. "All different" and "from short lists" are as in the section above.
+
+| | All different, up to joints | All different, every schema | From short lists, up to joints | From short lists, every schema |
+|---|---|---|---|---|
+| The reference: modules loaded every run, nothing remembered | 32.7 | 35.5 | 32.3 | 36.2 |
+| Modules loaded once | 15.2 | 16.4 | 14.9 | 16.7 |
+| Types remembered too | 12.9 | 13.9 | 5.1 | 5.0 |
+| **Joins remembered too (the defaults)** | **12.1** | **13.1** | **4.1** | **4.2** |
+| The defaults with `remember_continuous=False` | 11.4 | 12.2 | 11.3 | 12.7 |
+| Format 4.0, read and resolved 64 at a time | 12.0 | | | |
+
+- **Format 4.0 is the 17 ms of the sections above**, measured again beside the rest. In batches of 1,024 it is 1 to 2% faster than in batches of 64. It remembers
+  nothing, so walkers whose parts come back should take it as long. Alone, and not in a batch, a walker took it 24 to 29 ms the same evening.
+- **Joins save 0.8 to 1.0 ms a walker**, most of it from `graph.fits_its_type`. They do so also where all lengths differ, since whether two ports fit does not depend on a length.
+- **When no length ever comes back, `remember_continuous=False` is the fastest**, by 0.7 to 0.9 ms: what is kept of a part is never used.
+  It still keeps joins that read only port types. When lengths do come back it is nearly three times as slow as the defaults.
+
+Megabytes that the 1,024 walkers add to one open space, each in a process of its own, up to joints:
+
+| | All different | Types kept | From short lists | Types kept | Answers about joins kept |
+|---|---|---|---|---|---|
+| The reference | 2.2 | 0 | 2.2 | 0 | 0 |
+| Modules loaded once | 2.4 | 0 | 2.4 | 0 | 0 |
+| Types remembered too | 36.8 | 5,000 | 0.4 | 22 | 0 |
+| **Joins remembered too (the defaults)** | 36.8 | 5,000 | 0.6 | 22 | 5 |
+| The defaults with `remember_continuous=False` | 1.9 | 6 | 1.9 | 6 | 5 |
+
+Joins add almost nothing here: a walker's five joins are the same five every time. A space whose joins read lengths keeps more, up to `max_remembered` answers.
+
+By size, with every schema, median of 30 robots in milliseconds a robot. Here all rows are in one process, which makes each a little slower.
+
+| All different | 6 nodes | 10 nodes | 17 nodes | 50 nodes |
+|---|---|---|---|---|
+| The reference | 35.3 | 51.8 | 84.4 | 220.0 |
+| Modules loaded once | 17.1 | 26.5 | 45.6 | 123.9 |
+| Types remembered too | 14.4 | 21.2 | 36.9 | 105.5 |
+| **Joins remembered too (the defaults)** | **13.6** | **19.7** | **34.7** | **99.0** |
+| The defaults with `remember_continuous=False` | 12.9 | 18.5 | 32.4 | 91.4 |
+
+| Seen before | 6 nodes | 10 nodes | 17 nodes | 50 nodes |
+|---|---|---|---|---|
+| The reference | 35.3 | 52.1 | 83.0 | 218.5 |
+| Modules loaded once | 17.1 | 26.6 | 44.3 | 123.9 |
+| Types remembered too | 5.4 | 7.8 | 12.5 | 33.6 |
+| **Joins remembered too (the defaults)** | **4.4** | **6.5** | **9.9** | **26.0** |
+| The defaults with `remember_continuous=False` | 12.9 | 18.9 | 32.3 | 90.0 |
+
+Where the time goes now, from the profiler. Self times of one walker up to joints, in milliseconds (calls), with the clocks. Means over 300 walkers, half of them with the clocks:
+
+| Part | Nothing remembered | The defaults, all different | The defaults, from short lists |
+|---|---|---|---|
+| rules | 4.67 (15) | 2.79 (14) | 0.74 (2) |
+| core: reading and checking values | 3.89 (319) | 2.53 (150) | 0.47 (19) |
+| core: starting Starlark runs | 2.48 (62) | 2.08 (53) | 0.28 (4) |
+| constraints | 1.95 (5) | 1.90 (5) | 1.84 (2) |
+| core: the robot's entries, and the rest | 1.35 (1) | 1.65 (1) | 0.61 (1) |
+| core: answers to Starlark | 1.07 (212) | 0.74 (129) | 0.42 (91) |
+| core: answers to installed Python | 0.56 (136) | 0.43 (94) | 0.14 (32) |
+| installed Python | 0.44 (24) | 0.34 (14) | 0.15 (1) |
+| expressions | 0.43 (23) | 0.43 (23) | 0.00 (0) |
+| checks on values | 0.25 (19) | 0.16 (11) | 0.00 (0) |
+| core: calling rules, checks, constraints, changes | 0.19 (39) | 0.17 (30) | 0.06 (4) |
+| **Sum of the parts** | 17.28 | 13.22 | 4.72 |
+| Measured, with the clocks | 17.29 | 13.24 | 4.73 |
+| Measured, without the clocks | 15.56 | 11.98 | 4.35 |
+
+**What is left when everything was seen before is about the whole robot**: the walker's own two constraints (`len(drives.all()) <= 1000` 1.33 ms, `graph.is_tree()` 0.50 ms),
+two rules on the robot (`frames.one_root_a_piece` 0.46 ms, `graph.port_once` 0.27 ms), its layout, and going over its entries. Reuse between robots cannot save
+those, as they depend on all of the robot.

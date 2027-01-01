@@ -29,18 +29,27 @@ def walkers(n: int) -> dict:
     return {"cdrf": "4.0", "space": data["space"], "graphs": out}
 
 
-end = time.monotonic() + 20  # past the first seconds, when a laptop's clock is twice as fast
-while time.monotonic() < end:
-    sum(range(10000))
+def spin() -> float:
+    """How fast the processor is now, as `time_rules.py` tells it. Times of two runs compare only when it is the same in both."""
+    t = time.perf_counter()
+    sum(range(30000))
+    return time.perf_counter() - t
 
-print("| robots at once | read, ms a robot | resolve and check, ms a robot |\n| --- | --- | --- |")
-for n, times in ((1, 40), (64, 5), (1024, 3)):
-    raw, reading, resolving = walkers(n), [], []
-    for _ in range(times):
-        t = time.perf_counter()
-        doc = cdrf.read(raw)
-        t1 = time.perf_counter()
-        cdrf.resolve_many(doc)
-        t2 = time.perf_counter()
-        reading.append((t1 - t) * 1e3 / n), resolving.append((t2 - t1) * 1e3 / n)
-    print(f"| {n} | {statistics.median(reading):.2f} | {statistics.median(resolving):.2f} |", flush=True)
+
+if __name__ == "__main__":
+    end = time.monotonic() + 20  # past the first seconds, when a laptop's clock is twice as fast
+    while time.monotonic() < end:
+        sum(range(10000))
+
+    print("| robots at once | read, ms a robot | resolve and check, ms a robot | `spin`, us |\n| --- | --- | --- | --- |")
+    for n, times in ((1, 40), (64, 5), (1024, 3)):
+        raw, reading, resolving, clock = walkers(n), [], [], []
+        for _ in range(times):
+            t = time.perf_counter()
+            doc = cdrf.read(raw)
+            t1 = time.perf_counter()
+            cdrf.resolve_many(doc)
+            t2 = time.perf_counter()
+            reading.append((t1 - t) * 1e3 / n), resolving.append((t2 - t1) * 1e3 / n)
+            clock.append(spin())
+        print(f"| {n} | {statistics.median(reading):.2f} | {statistics.median(resolving):.2f} | {statistics.median(clock) * 1e6:.0f} |", flush=True)
