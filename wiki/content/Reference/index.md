@@ -27,8 +27,8 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16–33 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
+| §1–5, §9.2, §10, §11.1–11.6, §12, §14, §16–35 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11.7–11.9 (URDF, VSim, and couplings in MJCF), §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5) and an edge type's `mate` (§7); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
 
 Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cdrf` is in 4.0, and so is `old/walker.cdrf`, the same walker.
 <!-- wiki -->
@@ -42,9 +42,9 @@ Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cd
 - [[Reference/06 Hyperedge types|§8 Hyperedge types]]: couplings, tendons, slider-cranks
 - [[Reference/07 Collision and constraints|§9 Collision and constraints]]
 - [[Reference/08 Graph|§10 Graph]]: the `graph` schema: ports, ends, roles and members
-- [[Reference/09 Converters|§11 Converters]]: names, trees, anchors, the sidecar, each target
+- [[Reference/09 Converters|§11 Converters]]: which schemas it reads, names and bodies, the sidecar, each target
 - [[Reference/10 Hash and defaults|§12–13 Hash and defaults]]
-- [[Reference/11 Schemas|§14 Schemas]]: definitions, fields, types, changes, rules, and sets
+- [[Reference/11 Schemas|§14 Schemas]]: definitions, fields, types, changes, rules, and named sets
 - [[Reference/12 Importers|§15 Importers]]: MJCF and URDF robots in
 - [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
 - [[Reference/14 Components|§17 Components]]: named groups of parts
@@ -64,6 +64,8 @@ Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cd
 - [[Reference/28 Sensors|§31 Sensors]]: what a part senses, and where
 - [[Reference/29 Limit sweep|§32 Limit sweep]]: how a robot's range was found
 - [[Reference/30 Symmetries|§33 Symmetries]]: the `symmetries` schema: the turns that leave a part the same
+- [[Reference/31 Rigid merging|§34 Rigid merging]]: which parts a simulator may make one body
+- [[Reference/32 Solver|§35 Solver]]: time step, integrator, and the mass of bodies a converter adds
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent

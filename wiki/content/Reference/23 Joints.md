@@ -76,5 +76,5 @@ joints that close a loop.
 - [[Reference/index|Reference]]: parent
 - [[Reference/15 Frames|§18 Frames]]: the join frame, the ends' poses and anchors
 - [[Reference/24 Joint limits|§27 Joint limits]] · [[Reference/25 Joint dynamics|§28 Joint dynamics]] · [[Reference/26 Springs|§29 Springs]] · [[Reference/27 Drives|§30 Drives]]: what else is said of a joint
-- [[Joints]]: the same idea in plain words, still as in format 4.0
+- [[Joints]]: the same idea in plain words
 <!-- /wiki -->

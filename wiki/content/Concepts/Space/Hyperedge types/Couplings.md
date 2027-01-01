@@ -2,12 +2,15 @@
 title: Couplings
 tags: [leaf]
 ---
+> **Format 4.0.** No schema of format 5.0 holds couplings yet: they wait for a second version, and so does
+> `examples/gripper.cdrf`. This page describes those of format 4.0. Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], a kind of
 > [[Concepts/Space/Hyperedge types/index|hyperedge type]].
 
 ## Summary
-A coupling makes one joint follow another at a fixed ratio, like gears or a mimic joint. The gripper's distal joint turns
-0.7 times as far as its proximal one (so `offset` is 0 and left out here):
+A coupling makes one joint follow another at a fixed ratio, like gears or a mimic joint. The gripper's distal joint
+turns 0.7 times as far as its proximal one (so `offset` is 0 and left out here):
 
 ```json
 "curl": {"kind": "coupling", "members": {"a": {"edge": "palm_proximal"}, "b": {"edge": "proximal_distal"}},
@@ -49,7 +52,8 @@ A coupling makes one joint follow another at a fixed ratio, like gears or a mimi
 
 ## Reference
 - [[Reference/06 Hyperedge types|§8 Hyperedge types]]
-- [[Reference/09 Converters#11.4 What the target cannot hold|§11.4 What the target cannot hold]]: offsets
+- [[Reference/09 Converters#11.8 Couplings, tendons and slider-cranks in MJCF|§11.8 Couplings, tendons and slider-cranks in MJCF]]:
+  offsets
 
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent

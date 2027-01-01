@@ -2,27 +2,32 @@
 title: Hyperedges
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Graph/index|graph]]. Its type lives in the space.
+> **Lives in:** a robot's [[Concepts/Graph/index|graph]]. Its type lives in the space.
 
 ## Summary
-A hyperedge is one relation in a robot over several parts or joins, such as a coupling or tendon. The gripper has a curl
-coupling on each finger and a flexor tendon on one:
+A hyperedge is one relation in a robot over several nodes or edges, each with a role in it. Two finger joints that
+curl together would be one. An illustration, since the walker has none:
 
 ```json
-"t0": {"type": "flexor", "members": {"base": "palm", "mid": "p0", "tip": "d0"}},
-"c0": {"type": "curl",   "members": {"a": "e0", "b": "e1"}}
+"c0": {"type": "curl", "graph": {"members": {"leader": {"edge": "e0"}, "follower": {"edge": "e1"}}}}
 ```
 
 ## Details
-- `members` maps each role of the [[Concepts/Space/Hyperedge types/index|hyperedge type]] to a node id or edge id.
-- `features` sets the type's free features.
+- `members` gives each role of the [[Concepts/Space/Hyperedge types/index|hyperedge type]] its member: a node or an
+  edge.
+- `features` sets the type's features.
+- A hyperedge says only that its members belong together. What the relation *does* is for another schema to say, and
+  no standard schema does yet: [[Couplings]], [[Tendons]] and [[Slider cranks]] are still of format 4.0.
 
 ## Rules
-- Every member must exist and match its role's pattern.
-- [[Couplings]] and [[Tendons]] have rules of their own, such as one leader per joint.
+- Every role has one member, of a type the role allows.
+- Hyperedges join nothing: a robot held together only by one is in pieces.
+
+## In simulators
+The [[MJCF converter]] drops hyperedges and reports each. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph|§10 Graph]]
+- [[Reference/08 Graph#10.3 Roles and members|§10.3 Roles and members]]
 
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent

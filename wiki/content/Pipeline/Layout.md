@@ -3,33 +3,44 @@ title: Layout
 tags: [leaf]
 ---
 ## Summary
-A CDRF graph may omit its root and may loop, but the VSim, MJCF and URDF converters all write a tree: one base link, everything hanging
-off it. Layout picks the base and walks out from it. For the walker the base is the torso, because it is
-the first anchored node, and the tree runs from it through its knees down to the feet.
+A layout is where every node of a robot is in the world, at rest: with every joint at zero. It starts from the robot's
+[[Root|roots]] and walks out along the edges. The walker has one root, its torso, and the tree runs from it through
+the knees down to the feet.
 
 ## Details
-1. **Base.** The explicit graph [[Root]] or the unique node selected by `space.default_root`, else the first anchored node in `nodes` order, else the first node.
-2. **Spanning tree.** Breadth-first from the base, taking edges in `edges` order and in either direction. An edge
-   entered from its child end is **inverted**: the child becomes the tree parent.
-3. **Cycles.** An edge left over closes a loop. Layout only lists it (`cycles`); all three converters refuse it today,
-   naming the edge. MJCF could close it with an equality constraint, which isn't built yet.
-4. **Pieces.** A disconnected graph lays out one tree per piece, each with its own base. All three converters refuse
-   more than one piece today.
-5. **Pose.** Each node's frame in its base's frame with every joint at 0.
+1. **Roots.** Every separate piece of a robot marks one node as its root. An anchored root is at its
+   [[Anchors|anchor]]; one without an anchor is at the world's origin.
+2. **Tree.** From each root the edges are followed breadth first, in the order of `edges` and from either end.
+3. **Loops.** An edge left over closes a loop. The layout lists it and doesn't check that the two parts meet.
+4. **Places.** Each step puts the next part where the ports and the edge type's ends say, with the joints at zero. A
+   joint's zero offset is already in the ends, so it counts.
 
-The choice of base doesn't change the physics, only how the file is written. It can change whether the graph
-converts: today's converters refuse an edge with joints entered from its child, so prefer a base the edges point
-away from.
+The choice of root changes no part's place relative to the others, only how the robot is written as a tree.
 
 ```python
-lay = r.layout()
-lay.base, lay.order, lay.tree["l0"], lay.cycles, lay.pose["f0"]
+lay = cdrf.layout(walker)
+lay.roots           # ["torso"]
+lay.order           # ["torso", "l0", "r0", "l1", "f1", "f0"]: each after the one it was reached from
+lay.tree["l0"]      # ("torso", "e0")
+lay.loops           # []
+lay.pose["f0"].p    # (0.03, 0, -0.09), in the world
 ```
 
+In the file's own terms it is the field `frames.layout`, worked out and never written. Constraints reach it through
+functions such as `frames.depth()` and `frames.position(id)`. `cdrf.poses(walker, {("edges", "e0", "hinge"): 0.5})`
+gives the same places with joints moved.
+
+Format 4.0 chose a base by itself when a file named no root: the first anchored node, else the first.
+
+## Rules
+- A piece with no root, or with two, is refused when the file is read.
+- Loops and several pieces are fine here. A converter may refuse them: the [[MJCF converter]] refuses a loop.
+
 ## Reference
-- [[Reference/09 Converters#11.2 Trees and cycles|§11.2 Trees and cycles]]
+- [[Reference/15 Frames#18.3 Roots|§18.3 Roots]] · [[Reference/15 Frames#18.4 The layout|§18.4 The layout]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent
-- [[Root]]: the preferred base
-- [[Anchors]]: the fallback base
+- [[Root]]: where it starts
+- [[Anchors]]: where an anchored root is
+- [[Pipeline/Converters/index|Converters]]: they write bodies in this order
