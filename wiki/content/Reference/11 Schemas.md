@@ -23,7 +23,8 @@ A schema has up to three pieces:
 
 Schemas that come with `cdrf`: `graph` (§10), `components` (§17), `frames` (§18), `shapes` (§19), `visual` (§20), `collision` (§21),
 `mass` (§22), `materials` (§23), `contact` (§24), `rigid_body` (§25), `joints` (§26), `joint_limits` (§27), `joint_dynamics` (§28),
-`springs` (§29), `drives` (§30), `sensors` (§31), `limit_sweep` (§32) and `symmetries` (§33).
+`springs` (§29), `drives` (§30), `sensors` (§31), `limit_sweep` (§32), `symmetries` (§33), `rigid_merging` (§34) and `solver` (§35). A file can
+name several at once by a named set (§14.8).
 
 ### 14.1 The definition
 
@@ -215,10 +216,37 @@ start unless there are none; a lenient one builds, and drops a robot that then f
 <!-- wiki -->
 
 In Python this is `cdrf.needs_robot(model, ["graph.ends"])`.
+<!-- /wiki -->
+
+### 14.8 Named sets
+
+A **named set** is a name for several schemas that come with `cdrf`, each at a version. A file writes it among its schemas and need not
+name them one by one:
+
+```json
+"schemas": {"rigid_body_sim": {"version": "1.0"}, "symmetries": {"version": "1.0", "optional": true}}
+```
+
+| Set | Version | Holds |
+|---|---|---|
+| `kinematics` | 1.0 | `graph`, `frames`, `joints`, `joint_limits` |
+| `rigid_body_sim` | 1.0 | those, and `shapes`, `visual`, `collision`, `mass`, `materials`, `contact`, `rigid_body`, `joint_dynamics`, `springs`, `drives`, `sensors`, `rigid_merging`, `solver` |
+
+1. A named set means exactly what naming each of its schemas means. The space hash (§12) is the same either way.
+2. Its entry has a `version` and nothing else. All its schemas are required. To make one optional, or to ask for a later minor version, name
+   that schema too: its own entry counts.
+3. Where two named sets hold the same schema, the later minor version counts. Two major versions are refused.
+4. What a version of a named set holds never changes, since that would change the hash of files that name it. A set that gains a schema gets a
+   new version, and the old one stays.
+5. A named set holds all that its schemas build on. A schema **must not** have the name of a named set.
+6. The set of §14.6 may be given by such a name too, and is then that named set in its latest version.
+<!-- wiki -->
+
+In Python, `cdrf.named_sets()` gives what each holds, and `cdrf.read(path, schemas=["kinematics"])` reads a file against one.
 
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
-- [[Reference/08 Graph|§10 Graph]] · [[Reference/15 Frames|§18 Frames]] · [[Reference/14 Components|§17 Components]] · [[Reference/23 Joints|§26 Joints]] · [[Reference/30 Symmetries|§33 Symmetries]]: some of the schemas there are
+- [[Reference/08 Graph|§10 Graph]] · [[Reference/15 Frames|§18 Frames]] · [[Reference/14 Components|§17 Components]] · [[Reference/23 Joints|§26 Joints]] · [[Reference/30 Symmetries|§33 Symmetries]] · [[Reference/31 Rigid merging|§34 Rigid merging]] · [[Reference/32 Solver|§35 Solver]]: some of the schemas there are
 - [[Expressions are not code]]: why Starlark
 <!-- /wiki -->

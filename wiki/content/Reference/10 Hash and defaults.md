@@ -15,6 +15,7 @@ What this is → [[Space hash]]
 `sha256:` and the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
 Canonicalization Scheme). There is one hash, of the space. The canonical form is the `space` object with:
 
+- every named set replaced by the schemas it holds (§14.8);
 - every schema's entry reduced to its name and major version;
 - every field that equals its schema's default left out, at any depth;
 - every `description` in the core's own data left out: of the space, a type, a feature, a parameter, a free field or a constraint;
