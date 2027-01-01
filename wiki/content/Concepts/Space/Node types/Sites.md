@@ -2,6 +2,10 @@
 title: Sites
 tags: [leaf]
 ---
+> **Format 4.0.** Format 5.0 has no sites. This page describes those of format 4.0. In the new form a sensor has a pose
+> of its own ([[Sensors]]), and tendon routes and thrusters have no schema yet. Links to other pages lead to the new
+> form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]].
 
 ## Summary
@@ -26,7 +30,8 @@ are, and where a site-transmission drive pushes.
 
 ## In simulators
 Sites with a sensor the converter supports are written, named `<node>.<site>`. MJCF also writes the sites a tendon
-runs through, a slider-crank's two sites, and each wrap it uses as the geom `<node>.<site>.wrap`, which doesn't collide. See [[Output names]].
+runs through, a slider-crank's two sites, and each wrap it uses as the geom `<node>.<site>.wrap`, which doesn't
+collide. See [[Output names]].
 
 ## Reference
 - [[Reference/04 Node types#6.2 Sites **E**|§6.2 Sites]]

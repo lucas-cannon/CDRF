@@ -2,6 +2,9 @@
 title: Slider cranks
 tags: [leaf]
 ---
+> **Format 4.0.** No schema of format 5.0 holds slider-cranks, and no plan has them yet. This page describes those of
+> format 4.0. Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], a kind of
 > [[Concepts/Space/Hyperedge types/index|hyperedge type]].
 
