@@ -1,7 +1,7 @@
 {
   "cdrf": "5.0",
   "meta": {
-    "description": "The walker with its graph only, for the tests of the core, the graph and the schema mechanism. examples/walker5.cdrf has the rest.",
+    "description": "The walker with its graph only, for the tests of the core, the graph and the schema mechanism. examples/walker.cdrf has the rest.",
     "license": "Apache-2.0"
   },
   "schemas": {
@@ -18,41 +18,41 @@
     },
     "node_types": {
       "Torso": {
-        "graph": {"ports": {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}}
+        "graph": {"ports": {"slot0": {"type": "slot"}, "slot1": {"type": "slot"}}}
       },
       "Knee": {
         "features": {
           "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
         },
-        "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}
+        "graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}
       },
       "Foot/Flat": {
-        "graph": {"ports": {"in": {"type": "leg"}}}
+        "graph": {"ports": {"in": {"type": "foot_in"}}}
       },
       "Foot/Ball": {
         "features": {
           "pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}
         },
-        "graph": {"ports": {"in": {"type": "leg"}}}
+        "graph": {"ports": {"in": {"type": "foot_in"}}}
       }
     },
     "edge_types": {
       "torso_knee": {
         "graph": {"ends": {
-          "torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
-          "leg": {"node": ["Knee"], "port": ["in"]}
+          "torso": {"port_type": ["slot"]},
+          "leg": {"port_type": ["knee_in"]}
         }}
       },
       "knee_knee": {
         "graph": {"ends": {
-          "upper": {"node": ["Knee"], "port": ["out"]},
-          "lower": {"node": ["Knee"], "port": ["in"]}
+          "upper": {"port_type": ["knee_out"]},
+          "lower": {"port_type": ["knee_in"]}
         }}
       },
       "knee_foot": {
         "graph": {"ends": {
-          "knee": {"node": ["Knee"], "port": ["out"]},
-          "foot": {"node": ["re:Foot/.*"], "port": ["in"]}
+          "knee": {"port_type": ["knee_out"]},
+          "foot": {"port_type": ["foot_in"]}
         }}
       }
     },
@@ -61,9 +61,9 @@
       {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"}
     ]
   },
-  "graphs": {
+  "robots": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:b9a86d2456b50a3e8d79b472460afce4f7b76bbb120eb34cbf74fa75df4d160e"},
+      "space": {"name": "examples/walker", "hash": "sha256:d75b0e3d5092039944666f4b403947c90a5b162a527e22d37272d9fe0a4a7f79"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
         "torso": {"type": "Torso"},

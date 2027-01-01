@@ -15,6 +15,7 @@ What this is → [[Space hash]]
 `sha256:` and the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
 Canonicalization Scheme). There is one hash, of the space. The canonical form is the `space` object with:
 
+- every named set replaced by the schemas it holds (§14.8);
 - every schema's entry reduced to its name and major version;
 - every field that equals its schema's default left out, at any depth;
 - every `description` in the core's own data left out: of the space, a type, a feature, a parameter, a free field or a constraint;
@@ -29,7 +30,12 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
    of a list's does. So neither may change what a file means: §3.1 and §16 fix how numbers and maps read.
 6. Nothing in a robot, in `meta`, or in the schemas named beside the space is in it.
 7. Defaults can only be left out by who knows them. A reader with no definition of a schema the space names, which it may
-   lack when the schema is optional, **must** say that the hash can't be worked out, and not give another.
+   lack when the schema is optional, can't work the space hash out. It **may** give a **partial hash** instead: that of the
+   canonical form without the unknown schemas' data, with their names left out of `schemas` and given, each with its major version,
+   under `left_out`.
+8. A partial hash is written `partial:sha256:…` and is given with the list of schemas it leaves out. It **must not** be given or
+   accepted as a space hash. A reader that has only a partial hash **must** report the hash a robot names (§2.1) as not checked.
+9. A schema that a reader knows but leaves out of the set it reads with (§14.6) still counts, and the hash is whole.
 
 ---
 

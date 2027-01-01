@@ -313,7 +313,7 @@ def test_strict_allows_both_kinds():
 
 
 def test_a_robot_without_tendons_gets_none():
-    assert "<tendon>" not in mjcf.convert(cdrf.read(ROOT / "examples" / "walker.cdrf")).xml
+    assert "<tendon>" not in mjcf.convert(cdrf.read(ROOT / "old" / "walker.cdrf")).xml
 
 
 def test_the_grippers_flexor_curls_its_finger_and_settles():

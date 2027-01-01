@@ -145,7 +145,7 @@ def test_sidecar():
 
 
 @pytest.mark.parametrize("path", [FIXTURES / "chain.cdrf", FIXTURES / "palm" / "robot.cdrf",
-                                  ROOT / "examples" / "walker.cdrf"], ids=lambda p: p.name)
+                                  ROOT / "old" / "walker.cdrf"], ids=lambda p: p.name)
 def test_fixtures_compile_in_mujoco(path, tmp_path):
     doc = cdrf.read(path)
     r = cdrf.resolve(doc)

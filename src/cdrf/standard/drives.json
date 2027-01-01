@@ -1,0 +1,32 @@
+{
+  "schema": "drives",
+  "version": "1.0",
+  "description": "What turns or slides the joints: motors and other actuators, each with a pointer to its joint.",
+  "builds_on": {"graph": "1.0", "joints": "1.0"},
+  "starlark": "drives.star",
+  "value_types": {
+    "Gains": {"class": {
+      "kp": {"type": "real", "min": 0, "optional": true},
+      "ki": {"type": "real", "min": 0, "optional": true},
+      "kd": {"type": "real", "min": 0, "optional": true}
+    }},
+    "Drive": {"check": "gains_have_a_target", "class": {
+      "joint": {"type": "item<joints.joint>", "description": "the joint it drives"},
+      "end": {"type": "item<graph.end>", "optional": true, "description": "the end whose part it is mounted in"},
+      "control": {"type": "enum<torque|position|velocity>", "optional": true, "description": "what an action asks for"},
+      "gear": {"type": "real", "default": 1, "description": "torque or force for an action of 1"},
+      "action_range": {"type": "real[2]", "optional": true, "description": "an action is clipped to it"},
+      "time_constant": {"type": "real", "min": 0, "unit": "s", "default": 0, "description": "lag from action to torque or force"},
+      "gains": {"type": "Gains", "optional": true, "description": "of position or velocity control"}
+    }}
+  },
+  "on": {
+    "graph.edge_types": {"drives": {"type": "map<Drive>", "names": "drive", "default": {}}},
+    "graph.node_types": {"drives": {"type": "map<Drive>", "names": "drive", "default": {}}}
+  },
+  "rules": [
+    {"on": "graph.edge_types", "check": "one_drive_a_joint"},
+    {"on": "graph.node_types", "check": "one_drive_a_joint"}
+  ],
+  "functions": ["all"]
+}

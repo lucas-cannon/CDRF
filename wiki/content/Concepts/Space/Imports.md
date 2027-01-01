@@ -2,6 +2,10 @@
 title: Imports
 tags: [leaf]
 ---
+> **Format 4.0.** Format 5.0 has no imports yet. This page describes those of format 4.0. They can be added later
+> without breaking a file ([[Reference/03 Space and parameters#4.3 What format 4.0 had and this leaves out|§4.3]]).
+> Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]].
 
 ## Summary
@@ -26,7 +30,8 @@ An import lets one space use another's parts. A hand space can import a finger s
 - `path` is left out of the hash: moving a file doesn't change the space.
 
 ## Reference
-- [[Reference/03 Space and parameters#4.1 Imports|§4.1 Imports]]
+- [[Reference/03 Space and parameters#4.3 What format 4.0 had and this leaves out|§4.3]]: what is left of them in the
+  spec
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

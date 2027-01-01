@@ -1,0 +1,41 @@
+{
+  "schema": "collision",
+  "version": "1.0",
+  "description": "What can touch what: which shapes of a part collide, and which parts are never checked against each other.",
+  "builds_on": {"graph": "1.0", "shapes": "1.0"},
+  "starlark": "collision.star",
+  "value_types": {
+    "Collider": {"class": {
+      "group": {"type": "string", "default": "default", "description": "the group it is in"},
+      "convex": {"type": "enum<hull|decompose|exact>", "default": "hull", "description": "how a mesh is made fit to collide"}
+    }},
+    "Group": {"class": {
+      "collides_with": {"type": "list<string>", "unique": true, "description": "groups, 'default' and 'world'"}
+    }},
+    "TypePair": {"class": {
+      "node_types": {"type": "select<graph.node_types>[2]", "description": "any node of the first and any of the second"}
+    }},
+    "NodePair": {"class": {
+      "nodes": {"type": "ref<graph.nodes>[2]", "unique": true, "description": "two nodes"}
+    }}
+  },
+  "on": {
+    "graph.node_types": {
+      "shapes": {"type": "map<item<shapes.shape>,Collider>", "default": {}, "description": "the shapes that collide"}
+    },
+    "graph.edge_types": {
+      "collide": {"type": "bool", "default": false, "description": "whether the two nodes it joins collide with each other"}
+    },
+    "space": {
+      "groups": {"type": "map<Group>", "default": {}},
+      "exclude": {"type": "list<TypePair>", "default": [], "description": "types whose nodes never collide with each other"}
+    },
+    "robot": {
+      "exclude": {"type": "list<NodePair>", "default": [], "description": "nodes of this robot that never collide with each other"}
+    }
+  },
+  "rules": [
+    {"on": "space", "check": "groups_are_known"},
+    {"on": "graph.node_types", "check": "group_is_known"}
+  ]
+}

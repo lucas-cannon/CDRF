@@ -25,15 +25,19 @@
       "ports": {"type": "map<item<graph.port>,Pose>", "default": {}, "description": "each port in the node's frame"},
       "anchor": {"type": "Pose", "optional": true, "settable": true, "description": "where the node is held to the world"}
     },
+    "graph.nodes": {
+      "root": {"type": "bool", "default": false, "description": "whether its piece of the robot is laid out from this node"}
+    },
     "graph.edge_types": {
       "ends": {"type": "Ends", "default": {}}
     },
     "robot": {
-      "layout": {"type": "list<Placed>", "derive": "placed", "description": "every node in the world, at rest"}
+      "layout": {"type": "list<Placed>", "derive": "placed", "description": "every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it"}
     }
   },
   "rules": [
-    {"on": "graph.node_types", "check": "every_port_has_a_pose", "always": true}
+    {"on": "graph.node_types", "check": "every_port_has_a_pose", "always": true},
+    {"on": "robot", "check": "one_root_a_piece"}
   ],
   "functions": ["roots", "parent", "children", "subtree", "depth", "position"]
 }

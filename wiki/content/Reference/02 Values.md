@@ -22,7 +22,7 @@ A field on one of the space's **types** holds a literal or an expression. A stri
 
 1. Data on the space itself, on a robot and on an instance is literal, and so is every default.
 2. An expression takes the place of one number, string or bool, never of a whole list, map or class.
-3. A pattern, a pointer and a map's key are never expressions.
+3. A pattern, a pointer, a map's key and a field its schema marks `plain` (§14.2), such as a port's type, are never expressions.
 
 Expressions, constraints (§9.2) and schemas' rules (§14.5) are Starlark, run by `starlark-pyo3` 2026.1.3: standard Starlark
 with floating-point numbers and the `struct` extension, plus the library below.
@@ -122,8 +122,6 @@ A field on a type is one of three:
 "node_types": {"Knee": {"mass": {"total": {"$free": {"min": 0.01, "max": 0.2, "default": 0.05}}}}},
 "nodes": {"l0": {"type": "Knee", "mass": {"total": 0.04}}}
 ```
-
-(`mass` is an example, not a schema that exists yet.)
 
 1. `$free` holds `default` **req**, `min`, `max`, `values`, `unit` and `description`, with the rules of §3.3. The field's own bounds
    hold as well.

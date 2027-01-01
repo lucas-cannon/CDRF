@@ -5,12 +5,15 @@ import json
 from pathlib import Path
 
 import cdrf
+from cdrf.schemas import named_sets
 from cdrf.starlark_runtime import ModuleSource
 
 ROOT = Path(__file__).resolve().parents[1]
 # Its graph only, so that a schema added to the example changes no test of the core. EXAMPLE has everything there is.
 WALKER = json.loads((ROOT / "tests" / "fixtures" / "walker_graph.cdrf").read_text())
-EXAMPLE = json.loads((ROOT / "examples" / "walker5.cdrf").read_text())
+EXAMPLE = json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+# The example names a set; here its schemas are spelled out, which means the same, so that a test can take one away.
+EXAMPLE["space"]["schemas"] = {name: {"version": v} for name, v in named_sets()["rigid_body_sim"]["1.0"].items()}
 
 
 def schema(name, star=None, code=None, version="1.0", **definition) -> cdrf.Schema:
@@ -40,7 +43,7 @@ def pinned(data, extra=(), base=None):
     """A copy of `data` whose robots name the space's present hash."""
     data = copy.deepcopy(data)
     ref = {"name": data["space"]["name"], "hash": cdrf.space_hash(data["space"], extra, base)}
-    for g in data.get("graphs", {}).values():
+    for g in data.get("robots", {}).values():
         g["space"] = ref
     return data
 
@@ -73,5 +76,5 @@ NO_GRAPH = using({"cdrf": "5.0", "space": {
     "name": "t/boards",
     "board_types": {"Mcu": {"features": {"volts": {"type": "real", "default": 5, "min": 3, "max": 12}},
                             "electronics": {"power": "${volts * 2}"}}}},
-    "graphs": {"r": {"boards": {"m0": {"type": "Mcu"},
+    "robots": {"r": {"boards": {"m0": {"type": "Mcu"},
                                 "m1": {"type": "Mcu", "features": {"volts": 12}, "electronics": {"fed_by": "m0"}}}}}}, BOARDS)

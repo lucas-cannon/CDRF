@@ -2,6 +2,11 @@
 title: Settings
 tags: [leaf]
 ---
+> **Format 4.0.** Settings for the whole space, and settings for one simulator, are not in format 5.0. This page
+> describes format 4.0. In the new form, the time step and integrator are in `solver` ([[Reference/32 Solver|§35]]),
+> rigid merging in `rigid_merging` ([[Reference/31 Rigid merging|§34]]), and `margin` in `contact`
+> ([[Reference/21 Contact|§24]]). Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]]: `settings` for the whole space, and `margin`, `mujoco` and `vsim`
 > on [[Materials]], shapes and [[Joints]].
 

@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 from . import expr as X
-from .hashing import space_hash
+from .hashing import PartialHash, partial_hash, space_hash
 from .problems import WHOLE as LARGEST
-from .problems import Bad, Missing, NeedsRobot, Problem, Unavailable, ValidationError, pointer, table, unusable
+from .problems import Bad, Missing, NeedsRobot, NoFolder, Problem, Unavailable, ValidationError, pointer, table, unusable
 from .schemas import NAME, Reading, Schema, Type
 from .starlark_runtime import Execution, StarlarkError
 
@@ -195,7 +195,14 @@ class Element:
     def elements(self, section: str, types: Optional[Iterable[str]] = None) -> list["Element"]:
         raise ValueError("only a robot and the space hold elements")
 
-    element = elements
+    def element(self, section: str, id: str) -> "Element":
+        """The element that a pointer in this one's data means. A type of a kind without instances, such as a material, is
+        given as this element's robot has it: with the robot's parameters."""
+        if self.robot is not None and section in self.model.alone:
+            return self.robot.alone(section, id)
+        if section not in self.model.owner:
+            raise ValueError(f"there is no section '{section}'")
+        return self._whole(section).element(section, id)
 
     # --- working a value out ---
     def _given(self, schema: str) -> dict:
@@ -239,7 +246,8 @@ class Element:
         free = raw["$free"] if isinstance(raw, dict) and "$free" in raw else None
         if free is not None and (len(raw) > 1 or not isinstance(free, dict)):
             raise Bad(at, "expected {\"$free\": {…}} and nothing beside it")
-        stated = schema.name in self.raw or self.model.owner[self.section] == schema.name if self.instance else False
+        in_robot = self.robot is not None and self.section in self.model.instances  # a type, as a robot has it
+        stated = in_robot and (schema.name in self.raw or self.model.owner[self.section] == schema.name)
         if stated and f not in given and self.model.plain(self, schema, f):
             return self.model.space.element(self.section, self.id)._get(schema, f)
         literal = self.section not in self.model.instances
@@ -261,6 +269,8 @@ class Element:
             if not self._applies(schema) or spec.optional:
                 raise Missing(f"{at} is not stated")
             if not spec.has_default:
+                if self.instance and schema.name not in self.raw:
+                    raise Bad(self.instance.where + pointer(schema.name), f"its type '{self.id}' has no {schema.name} data")
                 raise Bad(at, "required, but missing")
             raw, literal = spec.default, True
         v = self._read(spec.type, raw, at, [spec.raw], literal)
@@ -272,18 +282,22 @@ class Element:
               beside: Optional[dict] = None, entries: Optional[dict] = None):
         """One value checked against its type, its expressions worked out.
 
-        - `limits`: the declarations whose `min`, `max` and `unique` hold here.
+        - `limits`: the declarations whose `min`, `max`, `unique` and `plain` hold here.
         - `literal`: refuse expressions: only the space's types hold any.
         - `change`: let schemas change it (§14.4).
         - `beside`, `entries`: the class entries already read, and their declarations, for a type written `x@entry`.
         """
         kind = t.kind
-        if kind in ("real", "integer", "bool", "string", "enum"):
+        if kind in ("real", "integer", "bool", "string", "enum", "file"):
             if X.is_expr(raw):
                 if literal:
                     raise Bad(at, "only the data on the space's types holds expressions")
+                if any(d.get("plain") for d in limits):
+                    raise Bad(at, "expected a plain value, not an expression")
                 raw = self._evaluate(raw, at)
-            v = scalar("string" if kind == "enum" else kind, raw, at)
+            v = scalar("string" if kind in ("enum", "file") else kind, raw, at)
+            if kind == "file" and v not in table(self.model.space.raw.get("files")):
+                raise Bad(at, f"{v!r} is not in the space's files table")
             if kind == "enum" and v not in t.values:
                 raise Bad(at, f"{v!r} is not one of {', '.join(t.values)}")
             if kind in ("real", "integer"):
@@ -394,10 +408,18 @@ class Element:
             for f, spec in schema.on.get(el.section, {}).items() if el else ():
                 if spec.names == item:
                     try:
-                        return list(el._get(schema, f))
+                        return el._names(schema, f)
                     except Missing:
                         return []
         return []
+
+    def _names(self, schema: Schema, f: str) -> list[str]:
+        """The names in a map. They are read as written, without its values: those may wait for a robot, or read the names."""
+        spec, given = schema.on[self.section][f], self._given(schema.name)
+        raw = given[f] if spec.settable and f in given else table(self.raw.get(schema.name)).get(f)
+        if not spec.derive and spec.type.kind == "map" and isinstance(raw, dict) and all(ID.fullmatch(k) for k in raw):
+            return sorted(raw)
+        return list(self._get(schema, f))
 
     def _changed(self, t: Type, v, at: str, limits: list):
         """`v` after the schemas that change its type (§14.4). Two schemas changing one value is refused."""
@@ -521,7 +543,15 @@ class Whole(Element):
     def __init__(self, model, section, id, raw, where):
         super().__init__(model, section, id, raw, where=where)
         self._sections: dict[str, dict[str, Element]] = {}
+        self._alone: dict[tuple, Element] = {}
         self.key = next(self._keys)
+
+    def alone(self, section: str, id: str) -> Element:
+        """In a robot: a type of a kind without instances, with this robot's parameters."""
+        if (section, id) not in self._alone:
+            t = self.model.space.element(section, id)
+            self._alone[section, id] = Element(self.model, section, id, t.raw, self, where=t.where)
+        return self._alone[section, id]
 
     def elements(self, section: str, types: Optional[Iterable[str]] = None) -> list[Element]:
         """The elements of one section, a robot's in file order and the space's by name; `types` keeps those whose type matches a pattern."""
@@ -537,6 +567,8 @@ class Whole(Element):
         return [e for e in all_ if (e.type or e).id in chosen]
 
     def element(self, section: str, id: str) -> Element:
+        if self.robot is not None and section in self.model.alone:
+            return self.alone(section, id)
         if section not in self._sections:
             raise ValueError(f"{'a robot' if self.robot else 'the space'} has no section '{section}'")
         if id not in self._sections[section]:
@@ -545,7 +577,7 @@ class Whole(Element):
 
 
 class Reads:
-    """What a schema's Python gets instead of an `Element`: the same members, limited to what the schema builds on."""
+    """What a schema's Python gets instead of an `Element`: the same members, limited to what the schema builds on, and `file`."""
 
     def __init__(self, element: Element, schema: Schema):
         self._e, self._s = element, schema
@@ -590,6 +622,13 @@ class Reads:
         self._allowed(self._e.model.owner.get(section))
         return self._wrap(self._e.element(section, id))
 
+    def file(self, path) -> bytes:
+        """The contents of a file in the space's files table, as its hash there says they are."""
+        files = self._e.model.reading.files
+        if files is None:
+            raise NoFolder(f"{self._e.where}: {self._s.name}", path)
+        return files[path]
+
 
 # --- a file, read ---------------------------------------------------------------------------------------------------
 class Model:
@@ -623,6 +662,7 @@ class Model:
             for t in s.changes:
                 self.changers.setdefault(t, []).append(s)
         self.types_of = {i: t for t, i in self.instances.items() if i}
+        self.alone = [t for t, i in self.instances.items() if not i]  # sections of types that have no instances
         for s in self.schemas.values():
             for sec, fields in s.on.items():
                 for f, spec in fields.items():
@@ -636,7 +676,7 @@ class Model:
         except RecursionError:
             raise ValidationError([Problem("/space", "values depend on each other in too long a chain")]) from None
         found = []
-        for name, r in raw.get("graphs", {}).items():
+        for name, r in raw.get("robots", {}).items():
             try:
                 self.robots[name] = self.robot(r, name)
             except ValidationError as e:
@@ -655,23 +695,30 @@ class Model:
             self._hash = space_hash(self.space.raw, self.reading)
         return self._hash
 
+    @property
+    def partial_hash(self) -> Optional[PartialHash]:
+        """What there is instead when `space_hash` is unavailable, marked as partial; else `None`."""
+        return partial_hash(self.space.raw, self.reading)
+
     def plain(self, el: Element, schema: Schema, f: str) -> bool:
         """Whether a field of a type is the same in every robot: it holds no expression, nothing changes it, and it points
         at no instance and at no item an instance may set."""
         key = (el.section, el.id, schema.name, f)
         if key not in self._plain:
-            self._plain[key] = (not self.changers and not self._points_inside(schema.on[el.section][f].type, set())
+            self._plain[key] = (not self._varies(schema.on[el.section][f].type, set())
                                 and "${" not in json.dumps(table(el.raw.get(schema.name)).get(f)))
         return self._plain[key]
 
-    def _points_inside(self, t: Type, seen: set) -> bool:
-        if t.kind in ("ref", "item") or t.kind == "pick" and not t.beside:
+    def _varies(self, t: Type, seen: set) -> bool:
+        """Whether one written value of a type may read differently in two robots: it holds a type that a schema changes, or
+        a pointer to an instance or its items."""
+        if t.kind in ("ref", "item") or t.kind == "pick" and not t.beside or t.kind == "value" and (t.owner, t.name) in self.changers:
             return True
         if t.kind == "value" and (t.owner, t.name) not in seen:
             seen.add((t.owner, t.name))
             d = self.schemas[t.owner].value_types[t.name]
-            return any(self._points_inside(s.type, seen) for s in (d["class"].values() if "class" in d else [d["is"]]))
-        return any(self._points_inside(x, seen) for x in (t.of, t.key) if x is not None)
+            return any(self._varies(s.type, seen) for s in (d["class"].values() if "class" in d else [d["is"]]))
+        return any(self._varies(x, seen) for x in (t.of, t.key) if x is not None)
 
     # --- Starlark ---
     def starlark(self, run):
@@ -748,7 +795,9 @@ class Model:
             for e in elements:
                 try:
                     answers += run([e])
-                except NeedsRobot:
+                except NeedsRobot as err:
+                    if e.robot is not None:
+                        problems.append(Problem((e.instance or e).where, f"rule {schema.name}.{check} could not be checked: {err}"))
                     answers.append([])
                 except Unavailable as err:
                     self.note(f"{e.where}: rule {schema.name}.{check} was not checked: {err}")
@@ -771,13 +820,17 @@ class Model:
             self.notes.append(text)
 
     # --- checks ---
-    def _try(self, problems: list, f, *args):
-        """`f(*args)`, its failure collected. What needs a robot or a schema outside the set is no failure."""
+    def _try(self, problems: list, f, *args, inside: str = ""):
+        """`f(*args)`, its failure collected. What needs a robot or a schema outside the set is no failure. But a value
+        `inside` a robot, named by its place, has nothing left to wait for: it would never be checked."""
         try:
             return f(*args)
         except Bad as e:
             problems.append(e.problem)
-        except (Missing, NeedsRobot, Unavailable):
+        except NeedsRobot as e:
+            if inside:
+                problems.append(Problem(inside, f"could not be worked out: {e}"))
+        except (Missing, Unavailable):
             pass
         return None
 
@@ -875,7 +928,7 @@ class Model:
                                                                  "and this element has a field of that name too"))
             for holder, specs in ((e, fields), (e.type, of_type)):
                 for f in specs:
-                    self._try(problems, holder._get, s, f)
+                    self._try(problems, holder._get, s, f, inside=holder.where + pointer(s.name, f) if holder.robot else "")
 
     def _finish(self, problems: list, elements: list[Element]) -> None:
         """Rules and constraints, once every value is of its type: they may rely on that."""
@@ -918,12 +971,14 @@ class Model:
             chosen = self._try(problems, self.space._pick, patterns, {"": list(self.types[section])}, section, at + pointer("on", kind))
             targets = [e.type or e for e in elements if (e.type or e).section == section and (e.type or e).id in (chosen or ())]
         for e in targets:
-            here = (e.instance or e).where
+            here, name = (e.instance or e).where, ""
             try:
                 held = e._evaluate(c["expr"], at + "/expr", bare=True)
             except (Bad, NeedsRobot) as err:
                 if isinstance(err, Bad):
                     problems.append(err.problem)
+                elif in_robot:
+                    problems.append(Problem(at + "/expr", f"could not be worked out: {err}"))
                 continue
             except Unavailable as err:
                 self.note(f"{at} was not checked: {err}")
@@ -931,15 +986,17 @@ class Model:
             if not isinstance(held, bool):
                 problems.append(Problem(at + "/expr", f"must be true or false, not {held!r}"))
             elif not held and in_robot:  # a type at its defaults need not hold: only robots do
-                problems.append(Problem(here, "breaks the constraint " + c.get("description", c["expr"])
+                if e.instance is None and e.section in self.alone:  # say in which robot
+                    here, name = e.robot.where, f"{e.id} "
+                problems.append(Problem(here, name + "breaks the constraint " + c.get("description", c["expr"])
                                         + (f" ({c['expr']})" if "description" in c else "")))
 
     def robot(self, raw: dict, name: str = "robot") -> Whole:
-        """One robot of this space, checked; `raw` as in the file's `graphs`. Raises `ValidationError`.
+        """One robot of this space, checked; `raw` as in the file's `robots`. Raises `ValidationError`.
 
         Use it to try many robots in one space: the space is read and checked once.
         """
-        at, problems = pointer("graphs", name), []
+        at, problems = pointer("robots", name), []
         r = Whole(self, "robot", name, raw, at)
         r.robot = r
         self._live[r.key] = r
@@ -988,6 +1045,7 @@ class Model:
         if problems:
             raise ValidationError(problems)
         inside = [e for s in r._sections.values() for e in s.values()]
+        inside += [r.alone(section, i) for section in self.alone for i in self.types[section]]
         for e in (r, *inside):
             self._check_blocks(problems, e)
         self._finish(problems, [r, *inside])
@@ -1021,4 +1079,6 @@ def needs_robot(model: Model, fields: Iterable[str]) -> list[str]:
                     e.field(f, default=None)
                 except NeedsRobot:
                     out.append(f"{e.section} {e.id}: {f}")
+                except NoFolder:  # needs a file, not a robot
+                    pass
     return out

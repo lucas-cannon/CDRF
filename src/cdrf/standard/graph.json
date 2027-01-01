@@ -10,11 +10,10 @@
   },
   "value_types": {
     "Port": {"class": {
-      "type": {"type": "string", "optional": true, "description": "what sort of port it is, in the author's words"}
+      "type": {"type": "string", "plain": true, "description": "what sort of port it is, in the author's words: an end says which sorts it takes"}
     }},
     "End": {"class": {
-      "node": {"type": "select<node_types>", "description": "the node types allowed at this end"},
-      "port": {"type": "select<port@node>", "description": "the ports of theirs it may take"}
+      "port_type": {"type": "list<string>", "unique": true, "plain": true, "description": "the types of port it takes, on any node type"}
     }},
     "Attachment": {"class": {
       "node": {"type": "ref<nodes>", "description": "the node at this end"},
@@ -48,6 +47,7 @@
   },
   "rules": [
     {"on": "edge_types", "check": "two_ends"},
+    {"on": "space", "check": "ends_take_port_types_there_are"},
     {"on": "edges", "check": "fits_its_type"},
     {"on": "robot", "check": "port_once"},
     {"on": "hyperedge_types", "check": "one_kind_a_role"},

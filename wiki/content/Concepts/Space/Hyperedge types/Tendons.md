@@ -2,6 +2,9 @@
 title: Tendons
 tags: [leaf]
 ---
+> **Format 4.0.** No schema of format 5.0 holds tendons yet: they wait for a second version, and so does
+> `examples/gripper.cdrf`. This page describes those of format 4.0. Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], a kind of
 > [[Concepts/Space/Hyperedge types/index|hyperedge type]].
 
@@ -54,7 +57,7 @@ phalanx, to the fingertip, and a position-controlled motor pulls it:
 
 ## Reference
 - [[Reference/06 Hyperedge types|§8 Hyperedge types]]
-- [[Reference/09 Converters#11.6 MJCF|§11.6 MJCF]]
+- [[Reference/09 Converters#11.8 Couplings, tendons and slider-cranks in MJCF|§11.8 Couplings, tendons and slider-cranks in MJCF]]
 
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent
