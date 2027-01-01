@@ -5,6 +5,7 @@
 !/setup.sh
 !/check_links.py
 !/build_spec.py
+!/build_schema_map.py
 !/quartz.config.yaml
 !/content/
 !/plugins/
