@@ -41,7 +41,7 @@ Anchor joints become joints between the world and the base; a floating base beco
 
 ## Reference
 - [[Reference/04 Node types#6.5 Anchors|§6.5 Anchors]]
-- [[Reference/09 Converters#11.3 Anchors|§11.3 Anchors]] (converters)
+- [[Reference/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]] (converters)
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

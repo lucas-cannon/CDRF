@@ -4,26 +4,25 @@ tags: [leaf]
 ---
 ## Summary
 No simulator file can hold everything CDRF can describe. The sidecar is a small JSON file written next to the
-output (`walker.vsim` → `walker.vsim.json`) that reports what was lost or changed. A slice of the walker's VSim sidecar:
+output (`walker.xml` → `walker.xml.json`) that reports what was lost or changed. A slice of the walker's MJCF sidecar:
 
 ```json
-{"cdrf": "4.0", "target": "vsim",
- "space": {"name": "examples/walker", "hash": "sha256:c125…"},
+{"cdrf": "5.0", "target": "mjcf", "robot": "walker",
+ "space": {"name": "examples/walker", "hash": "sha256:8227…"},
  "applied": {},
- "user_features": {"f1": {"pattern": "spotted"}},
+ "features": {"nodes": {"l0": {"length": 0.05}, "f1": {"pattern": "spotted"}}},
  "report": [{"element": "nodes/torso", "what": "stage mass 1e-05 kg, inertia 1e-10 kg m²", "action": "default"},
-            {"element": "nodes/l0/body/collision/0", "what": "friction is set through VSim's API, not its file",
-             "action": "dropped"}]}
+            {"element": "edges/e0/joints/hinge", "what": "a velocity limit; MuJoCo has none", "action": "dropped"}]}
 ```
 
 ## Details
-- **`report`**: one entry per thing defaulted, emulated or dropped, with the `element` (a path into the graph), `what` it
+- **`report`**: one entry per thing defaulted, emulated or dropped, with the `element` (a path in the robot), `what` it
   was, and the `action`: `default` (a value the converter picked), `emulated` (built another way) or `dropped`.
-- **`applied`**: what a runtime helper (`cdrf.convert.vsim.apply`) should set up through the simulator's API after
+- **`applied`**: what a runtime helper should set up through the simulator's API after
   loading. Empty today.
-- **`user_features`**: every [[Features|user feature]] by element id, passed through untouched.
-- **`space`**: which space the robot came from.
-- **`tags`**: when any element has tags, maps `nodes`, `edges` and `hyperedges` to their original graph-element ids
+- **`features`**: the value of every [[Features|feature]], by element. Format 4.0 had only the user's own, as `user_features`.
+- **`robot`**, **`space`**: which robot it is, and the space it came from.
+- **`tags`** *(4.0)*: when any element has tags, maps `nodes`, `edges` and `hyperedges` to their original graph-element ids
   and sorted qualified tag names. Kind separation keeps equal ids distinct; merged nodes retain separate entries.
   Tag-free outputs omit this field. Tags are retained metadata and do not cause strict conversion to fail.
 

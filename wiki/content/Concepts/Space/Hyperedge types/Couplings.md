@@ -49,7 +49,7 @@ A coupling makes one joint follow another at a fixed ratio, like gears or a mimi
 
 ## Reference
 - [[Reference/06 Hyperedge types|§8 Hyperedge types]]
-- [[Reference/09 Converters#11.4 What the target cannot hold|§11.4 What the target cannot hold]]: offsets
+- [[Reference/09 Converters#11.8 Couplings, tendons and slider-cranks in MJCF|§11.8 Couplings, tendons and slider-cranks in MJCF]]: offsets
 
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent

@@ -27,7 +27,7 @@ lay.base, lay.order, lay.tree["l0"], lay.cycles, lay.pose["f0"]
 ```
 
 ## Reference
-- [[Reference/09 Converters#11.2 Trees and cycles|§11.2 Trees and cycles]]
+- [[Reference/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent

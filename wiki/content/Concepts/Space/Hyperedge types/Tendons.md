@@ -54,7 +54,7 @@ phalanx, to the fingertip, and a position-controlled motor pulls it:
 
 ## Reference
 - [[Reference/06 Hyperedge types|§8 Hyperedge types]]
-- [[Reference/09 Converters#11.6 MJCF|§11.6 MJCF]]
+- [[Reference/09 Converters#11.8 Couplings, tendons and slider-cranks in MJCF|§11.8 Couplings, tendons and slider-cranks in MJCF]]
 
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent

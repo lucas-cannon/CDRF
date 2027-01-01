@@ -39,7 +39,7 @@ vsim.save(vsim.convert(doc), "walker.vsim")
 - `vsim.apply(sidecar, …)` is the runtime helper for what VSim takes only through its API; nothing uses it yet.
 
 ## Reference
-- [[Reference/09 Converters#11.5 VSim|§11.5 VSim]]
+- [[Reference/09 Converters#11.9 VSim|§11.9 VSim]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent
