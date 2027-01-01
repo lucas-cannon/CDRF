@@ -165,7 +165,7 @@ def _rows(s: Schema) -> dict[tuple[str, str], tuple[str, str, list]]:
     for (sec, f), to in points_at(s).items():
         spec = s.on[sec][f]
         same.setdefault((f, spec.raw["type"], spec.names, *to), []).append(sec)
-    return {(f, ", ".join(map(_said, secs))): (s.on[secs[0]][f].raw.get("description", ""), names, to)
+    return {(f, "on " + ", ".join(map(_said, secs))): (s.on[secs[0]][f].raw.get("description", ""), names, to)
             for (f, _, names, *to), secs in same.items()}
 
 
@@ -241,7 +241,7 @@ def _fields(s: Schema, schemas: Mapping[str, Schema]) -> list[str]:
             said.append(f"<p>{text} {_picks(names)}</p>")
     return ['<div class="sm-single"><div class="sm-scroll">',
             f'<svg class="sm-links" data-fields="{s.name}" viewBox="0 0 {wide} {high}" width="{wide}" style="min-width:{min(wide, 620)}px" role="group" aria-label="The fields of {s.name}, and those they are joined to">',
-            *out, "</svg>", "</div>", *said, "</div>"]
+            *out, "</svg>", "</div>", "<p>The small text says where in the file a field is written.</p>", *said, "</div>"]
 
 
 # --- the words -------------------------------------------------------------------------------------------------------

@@ -145,6 +145,7 @@ def test_each_schema_has_a_picture_of_its_fields_and_what_they_join():
     assert {a["data-fields"] for a in Page(text).having("data-fields")} == set(cdrf.standard_schemas())
     words, arrows = fields(text, "joint_limits")
     assert words[:2] == ["joints", "joints"] and words[2:4] == ["joint_limits", "stops"]  # the schema, its field; then the picked one
+    assert ">on edge types, node types</tspan>" in text, "where a field is written, beside its name"
     assert arrows == 5, "the same field on edge types and on node types is one"
     assert fields(text, "solver") == (["solver", "timestep", "integrator", "iterations", "stage"], 0)
 
