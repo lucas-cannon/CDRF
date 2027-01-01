@@ -243,3 +243,47 @@ The 1,024 walkers of `time_format4.py`'s kind, up to joints. Of a walker's 12 ty
 
 These are means over the three quarters of the walkers read at the steady clock. So neither change reaches 17 ms here, nor both together. Of the 21 ms, the
 whole robot and the joins take about 7. Remembering joins costs more than it saves when the parts differ.
+
+# Modules loaded once
+
+Measured on 2027-01-01 on branch `speed-2-modules-once`. One process on the same laptop, held to one processor, one run of each table.
+`Speed(load_modules="once")` is now in the core and is the default. `"every_run"` is the way the tables above call "as it is".
+
+**Run it again** (about ten minutes): `PYTHONPATH=src taskset -c 2 python benchmarks/time_rules.py profile batch floor`.
+
+**A walker takes half as long as before, in the same memory.** Schemas up to joints, 6 nodes, milliseconds a robot:
+
+| | One walker, mean of 60 | 1,024 different walkers, mean |
+|---|---|---|
+| Before this branch (`defe1ac`) | 46.9 | not measured |
+| Now, modules loaded every run | 44.1 | 47.9 |
+| **Now, modules loaded once** | **21.1** | **24.0** |
+
+- **The names that expressions read are found once per space.** Most of the difference between the first two rows is from that.
+- **By size**, with every schema, loaded every run and once: 49.0 and 23.9 for 6 nodes, 74.7 and 38.8 for 10, 117.8 and 63.3 for 17, 320.2 and 181.5 for 50.
+- **Memory:** 1,024 walkers in one open space added 0.0 to 0.7 MB, for every set of schemas and both settings.
+
+The profiler now listens to the core's hook, `Diagnostics.on_step`, and swaps no part of the core. Self times of one walker, schemas up to joints, in
+milliseconds (calls), with the clocks:
+
+| Part | Loaded every run | Loaded once |
+|---|---|---|
+| loading modules | 18.56 (105) | 0 |
+| rules | 7.26 (15) | 6.51 (15) |
+| core: reading and checking values | 6.09 (319) | 5.32 (319) |
+| core: starting Starlark runs | 5.90 (62) | 3.43 (62) |
+| constraints | 2.91 (5) | 2.71 (5) |
+| core: the robot's entries, and the rest | 1.87 (1) | 1.58 (1) |
+| core: answers to Starlark | 1.65 (217) | 1.45 (217) |
+| expressions | 0.86 (23) | 0.59 (23) |
+| core: answers to installed Python | 0.83 (136) | 0.76 (136) |
+| installed Python | 0.72 (24) | 0.62 (24) |
+| checks on values | 0.68 (19) | 0.34 (19) |
+| core: calling rules, checks, constraints, changes | 0.32 (39) | 0.26 (39) |
+| **Sum of the parts** | 47.65 | 23.56 |
+| Measured, with the clocks | 47.66 | 23.57 |
+| Measured, without the clocks | 44.09 | 21.13 |
+
+- It has fewer parts than the tables above. Filling the robot, going over its entries and checking its JSON are now one part, and what expressions read
+  counts with the values and constraints they are in.
+- The sketch in `reuse.py` still gives the same answers as the core. On top of modules loaded once, it takes the 1,024 walkers to 19.9 ms with types remembered, and 20.2 with joins too.

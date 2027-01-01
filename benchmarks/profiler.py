@@ -1,34 +1,31 @@
 """Where the time of reading a robot goes: in the core, or in each schema. Used by `time_rules.py`.
 
-It wraps the core's entry points in this process only. A label is made of the schema the core has in hand when it calls,
-so a schema nobody thought of has its own rows. Times are self times: a part's clock stops while it waits for another.
+    profile = Profile()
+    m = cdrf.read(path, settings=cdrf.Settings(diagnostics=cdrf.Diagnostics(on_step=profile)))
+    profile.clear()             # without the loading of the space
+    m.robot(robot)
+    profile.spent               # (group, schema, name, whose work) → seconds
+
+It listens to the core's own hook, `Diagnostics.on_step`. The schema's name comes with each part, so a schema nobody thought of
+has its own rows. Times are self times: a part's clock stops while it waits for another, so all of them add up to the total.
 """
 from __future__ import annotations
 
 import time
 from collections import Counter
-from contextlib import contextmanager
 from types import SimpleNamespace
 
 import cdrf
-from cdrf import core, expr, starlark_runtime
-from cdrf.core import Element, Model, Reads
-from cdrf.starlark_runtime import Execution
 
 PYTHON = "installed Python"
-STARLARK = ("rules", "checks on values", "expressions", "constraints")
 LOADING = "loading modules"
 VALUES = "core: reading and checking values"
 ANSWERS = "core: answers to Starlark"
 TO_PYTHON = "core: answers to installed Python"
-SCOPES = "core: values that expressions read"
-NAMES = "core: finding the names in expressions"
-CALLING = "core: calling rules, checks, constraints, expressions"
+CALLING = "core: calling rules, checks, constraints, changes"
 STARTING = "core: starting Starlark runs"
-ENTRIES = "core: going over entries and fields"
-FILLING = "core: filling the robot"
-JSON = "core: is the JSON usable"
-REST = "core: the rest"
+REST = "core: the robot's entries, and the rest"
+RUNS = {"rule": "rules", "check": "checks on values", "value": "expressions", "constraint": "constraints"}  # step → its Starlark
 
 
 class Profile:
@@ -38,8 +35,9 @@ class Profile:
     "Whose work" is what the core was busy with: the values of a section's elements, a rule on them, or a constraint.
     """
 
-    def __init__(self):
+    def __init__(self, clock=time.perf_counter):
         self.spent, self.calls, self.stack = Counter(), Counter(), []
+        self.clock, self._since, self._seen = clock, 0.0, {}
 
     def clear(self):
         self.spent.clear(), self.calls.clear()
@@ -53,105 +51,53 @@ class Profile:
                     into[k] += x
         return spent, calls
 
-    def timed(self, run, label):
-        """`run` with a clock. `label(now, *args)` gives the part and what runs inside it: `now` holds the `run` (the label
-        of Starlark that starts next), the `schema` in hand and `whose` work it is."""
-        spent, calls, stack, clock = self.spent, self.calls, self.stack, time.perf_counter
-        nothing = (None, "", "")
+    def __call__(self, part):
+        """A part begins, or with `None` the latest one ends."""
+        now, stack = self.clock(), self.stack
+        if stack:
+            self.spent[stack[-1][0]] += now - self._since
+        self._since = now
+        if part is None:
+            stack.pop()
+            return
+        around = stack[-1] if stack else (None, None, "file")
+        if (entry := self._seen.get((around, part))) is None:  # the same parts come back in every robot
+            entry = self._seen[around, part] = self._entry(around, part)
+        stack.append(entry)
+        if entry[0] != around[0]:
+            self.calls[entry[0]] += 1
 
-        def wrapped(*args, **more):
-            part, now = label(stack[-1][2] if stack else nothing, *args, **more)
-            part = (*part, now[2])
-            t = clock()
-            if stack:
-                top = stack[-1]
-                spent[top[0]] += t - top[1]
-                if top[0] != part:
-                    calls[part] += 1
-            else:
-                calls[part] += 1
-            stack.append([part, t, now])
-            try:
-                return run(*args, **more)
-            finally:
-                t = clock()
-                part, since, _ = stack.pop()
-                spent[part] += t - since
-                if stack:
-                    stack[-1][1] = t
-        return wrapped
-
-
-def _labels() -> list[tuple]:
-    """(owner, name, label) for each entry point of the core."""
-    def core_part(group):
-        return lambda now, *a, **k: ((group, "", ""), now)
-
-    def loading(now, ex, name):
-        part = (STARTING, "", "") if name in ex._loaded else (LOADING, "", name)
-        return part, (part, now[1], now[2])
-
-    def running(now, *a, **k):
-        return (now[0] if now[0] and now[0][0] == LOADING else (STARTING, "", "")), now
-
-    def evaluate(now, e, text, at, bare=False):
-        if bare:
-            return (CALLING, "", ""), (("constraints", "", text), now[1], f"constraint on {e.section}")
-        return (CALLING, "", ""), (("expressions", now[1], text), now[1], now[2])
-
-    def evaluated(now, *a, **k):
-        return now[0] or ("expressions", "", "?"), now
-    return [
-        (Model, "robot", lambda now, *a, **k: ((REST, "", ""), (None, "", "file"))),
-        (Model, "_fill_robot", core_part(FILLING)),
-        (Model, "_check_blocks", core_part(ENTRIES)),
-        (Model, "_finish", core_part(CALLING)),
-        (Model, "_run_rule", lambda now, m, s, check, on, problems:
-            ((CALLING, "", ""), (("rules", s.name, check), s.name, f"rule on {on[0].section}"))),
-        (Model, "said_of", lambda now, m, s, check, v, at:
-            ((CALLING, "", ""), (("checks on values", s.name, check), s.name, now[2]))),
-        (Model, "starlark", core_part(STARTING)),
-        (Model, "_ask", core_part(ANSWERS)),
-        (Element, "_work_out", lambda now, e, s, f: ((VALUES, s.name, ""), (None, s.name, e.section))),
-        (Element, "_python", lambda now, s, name, *a: ((PYTHON, s.name, name), (None, s.name, now[2]))),
-        (Element, "_evaluate", evaluate),
-        (Element, "_scope", core_part(SCOPES)),
-        *((Reads, name, core_part(TO_PYTHON)) for name in
-          ("type", "robot", "space", "feature", "parameter", "field", "elements", "element", "file")),
-        (Execution, "__init__", core_part(STARTING)),
-        (Execution, "_load", loading),
-        (Execution, "_run", running),
-        (starlark_runtime.sl, "eval_with", evaluated),
-        (expr, "names", core_part(NAMES)),
-        (core, "unusable", core_part(JSON)),
-    ]
-
-
-@contextmanager
-def profiled(m: Model):
-    """A `Profile` of what `m` does. Enter it after any swap of the core's parts, so that it times those."""
-    p, before, sl, callbacks = Profile(), [], starlark_runtime.sl, m.callbacks
-    starlark_runtime.sl = SimpleNamespace(**vars(sl))  # a copy, so that only the core's runs are timed
-    for owner, name, label in _labels():
-        old = vars(owner)[name]
-        before.append((owner, name, old))
-        if isinstance(old, property):
-            new = property(p.timed(old.fget, label))
-        elif isinstance(old, staticmethod):
-            new = staticmethod(p.timed(old.__func__, label))
+    @staticmethod
+    def _entry(around, part):
+        """(its label, the step that Starlark in it runs for, whose work): `around` is the same of the part it is in."""
+        sort, schema, name, section = part
+        within, step, whose = around
+        if within is not None and within[0] == LOADING and sort != "load":
+            return around
+        if sort in RUNS:
+            step = (RUNS[sort], schema, name)
+            whose = {"value": section, "rule": f"rule on {section}", "constraint": f"constraint on {section}"}.get(sort, whose)
+        if sort == "value":
+            label = (VALUES, schema, "")
+        elif sort in ("rule", "check", "constraint", "change"):
+            label = (CALLING, "", "")
+        elif sort == "python":
+            label = (PYTHON, schema, name)
+        elif sort == "run":
+            label = (STARTING, "", "")
+        elif sort == "starlark":
+            group, schema, of = step or ("expressions", "", "")
+            label = (group, schema, of if group in ("rules", "checks on values") else name)  # else the expression's own text
+        elif sort == "load":
+            label = (LOADING, "", name)
+        elif sort == "answer":
+            label = (TO_PYTHON if within and within[0] == PYTHON else ANSWERS, "", "")
         else:
-            new = p.timed(old, label)
-        setattr(owner, name, new)
-    m.callbacks = {"_cdrf_ask": m._ask}
-    try:
-        yield p
-    finally:
-        for owner, name, old in before:
-            setattr(owner, name, old)
-        starlark_runtime.sl, m.callbacks = sl, callbacks
+            label = (REST, "", "")
+        return (*label, whose), step, whose
 
 
-def made_up_schema(folder) -> "cdrf.Schema":
+def made_up_schema(folder) -> cdrf.Schema:
     """A schema nobody thought of, with a derived value in Python, a check and a rule: `paint`, for the area to paint."""
     (folder / "paint.json").write_text("""{
       "schema": "paint", "version": "1.0", "builds_on": {"graph": "1.0", "shapes": "1.0"}, "starlark": "paint.star",

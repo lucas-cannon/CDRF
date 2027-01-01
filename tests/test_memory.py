@@ -7,9 +7,10 @@ import weakref
 
 import pytest
 
+import cdrf
 from cdrf import CheckLimits, NotFinished
 from cdrf.starlark_runtime import Execution, StarlarkError
-from newform import ROOT
+from newform import ROOT, WALKER, edit, pinned, read
 from test_starlark_runtime import module
 
 RULES = {"rules": module("def twice(x):\n    return 2 * x\ndef bad():\n    return 1 / 0\n")}
@@ -45,23 +46,71 @@ def test_a_finished_execution_is_freed(source, result):
     assert gone() is None
 
 
+def test_an_open_space_keeps_one_execution_and_no_robot():
+    """Its modules stay loaded, whatever became of the robots, and go with it."""
+    m, robot = read({**WALKER, "robots": {}}), pinned(WALKER)["robots"]["walker"]
+    kept = m._kept[1]
+    gone = weakref.ref(m.robot(robot))
+    with pytest.raises(cdrf.ValidationError):
+        m.robot(edit(robot, "nodes|l0|type", "Elbow"))
+    with pytest.raises(NotFinished):
+        m.robot(robot, check_limits=CheckLimits(seconds_per_robot=1e-9))
+    gc.collect()
+    assert gone() is None and m._kept[1] is kept
+    other = CheckLimits(steps_per_run=100)
+    m.robot(robot, check_limits=other)
+    first, kept = weakref.ref(kept), m._kept[1]
+    gc.collect()
+    assert first() is None, "a robot with other limits on loading has the modules loaded anew, in place of the old ones"
+    m.robot(robot, check_limits=CheckLimits(steps_per_run=100, seconds_per_robot=60))
+    assert m._kept[1] is kept, "limits on time and a cancel do not matter to what is loaded"
+    last, kept = weakref.ref(kept), None
+    del m
+    gc.collect()
+    assert last() is None
+
+
 GROWTH = """
-import json, resource, sys
+import gc, json, sys
 import cdrf
 walker = json.load(open(sys.argv[1]))
-def check(times):
-    for _ in range(times):
-        assert cdrf.check(walker) == []
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-before = check(10)
-print(check(20) - before)
+robot = walker["robots"]["walker"]
+space = cdrf.read({**walker, "robots": {}})
+def length(i):
+    robot["nodes"]["l0"]["features"]["length"] = 0.03 + i * 1e-5
+def anew(i):
+    assert cdrf.check(walker) == []
+def in_one_space(i):
+    length(i)
+    space.robot(robot)
+def stopped(i):
+    length(i)
+    try:
+        space.robot(robot, check_limits=cdrf.CheckLimits(steps_per_run=1 + i % 3, call_depth=10 + i % 5))
+    except cdrf.NotFinished:
+        pass
+def check(f, times):
+    for i in range(times):
+        f(i)
+    gc.collect()
+    # What it has now: the peak that Linux gives starts at that of the process that started this one.
+    return next(int(line.split()[1]) for line in open("/proc/self/status") if line.startswith("VmRSS"))
+f, warm, times = globals()[sys.argv[2]], int(sys.argv[3]), int(sys.argv[4])
+before = check(f, warm)
+print(check(f, times) - before)
 """
 
 
-@pytest.mark.skipif(sys.platform != "linux", reason="reads the peak memory in Linux's unit, kB")
-def test_checking_a_robot_again_takes_no_more_memory():
+@pytest.mark.skipif(sys.platform != "linux", reason="reads the memory where Linux gives it, in kB")
+@pytest.mark.parametrize("how, file, warm, times, most", [
+    ("anew", "examples/walker.cdrf", 10, 20, 40_000),
+    ("in_one_space", "tests/fixtures/walker_graph.cdrf", 100, 1024, 10_000),
+    ("stopped", "tests/fixtures/walker_graph.cdrf", 100, 300, 10_000),
+])
+def test_checking_more_robots_takes_no_more_memory(how, file, warm, times, most):
     """In a process of its own, so that no other test counts. 20 checks took 280 MB more before executions were freed."""
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-    done = subprocess.run([sys.executable, "-c", GROWTH, str(ROOT / "examples" / "walker.cdrf")], env=env, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", GROWTH, str(ROOT / file), how, str(warm), str(times)], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert int(done.stdout) < 40_000
+    print(done.stdout)
+    assert int(done.stdout) < most

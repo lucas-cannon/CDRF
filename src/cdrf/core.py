@@ -18,7 +18,7 @@ from .hashing import PartialHash, partial_hash, space_hash
 from .problems import WHOLE as LARGEST
 from .problems import Bad, Missing, NeedsRobot, NoFolder, NotFinished, Problem, Stop, Unavailable, ValidationError, pointer, table, unusable
 from .schemas import NAME, Reading, Schema, Type
-from .settings import CANCELLED, TOO_MUCH_WORK, CheckLimits, Settings, Watch
+from .settings import CANCELLED, TOO_MUCH_WORK, CheckLimits, Part, Settings, Watch
 from .starlark_runtime import Execution, StarlarkError
 
 ID = re.compile(r"[A-Za-z0-9_-]+")
@@ -225,7 +225,7 @@ class Element:
             return v
         self._values[key] = _BUSY
         watch = self.model.watch
-        watch.enter(key)
+        watch.enter(("value", schema.name, f, self.section))
         try:
             v = self._work_out(schema, f)
             watch.check()
@@ -242,7 +242,7 @@ class Element:
         if spec.derive:
             if schema.code is None:
                 raise Unavailable(at, schema.name, "whose installed Python is missing")
-            v = self._python(schema, spec.derive, at, Reads(self, schema))
+            v = self._python(schema, spec.derive, at, self._reads(schema))
             if v is None:
                 raise Missing(f"{at} has no value")
             return self._read(spec.type, self._stated(spec.type, v), at, [spec.raw], literal=True, change=False)
@@ -432,7 +432,8 @@ class Element:
         """`v` after the schemas that change its type (§14.4). Two schemas changing one value is refused."""
         for schema in self.model.changers.get((t.owner, t.name), ()):
             name = schema.changes[(t.owner, t.name)]
-            new = self.model.step(f"{schema.name}.{name}", self._python, schema, name, at, copied(v), Reads(self, schema), at)
+            new = self.model.step(("change", schema.name, name, self.section),
+                                  self._python, schema, name, at, copied(v), self._reads(schema), at)
             if new is None or new == v:
                 continue
             for path, by in self._changed_by.items():
@@ -460,7 +461,12 @@ class Element:
             return {k: self._stated(t.of, x) for k, x in v.items()}
         return v
 
+    def _reads(self, schema: Schema) -> "Reads":
+        return (Reads if self.model.watch.on_step is None else ToldReads)(self, schema)
+
     def _python(self, schema: Schema, name: str, at: str, *args):
+        watch = self.model.watch
+        watch.tell(("python", schema.name, name, self.section))
         try:
             return getattr(schema.code, name)(*args)
         except Missing as e:  # its own fault, not a value that is left out
@@ -471,6 +477,8 @@ class Element:
             if self.robot is None or self.robot.checked:
                 raise
             raise Bad(at, f"{schema.name}.{name} failed: {type(e).__name__}: {e}") from e
+        finally:
+            watch.tell()
 
     # --- expressions ---
     def _evaluate(self, text: str, at: str, bare: bool = False):
@@ -478,19 +486,17 @@ class Element:
         try:
             if bare:
                 tree = X.parse(text)
-                scope, prelude = self._scope(X.names(tree), at)
-            else:
-                scope, prelude = self._scope(X.field_names(text), at)
+            scope, prelude = self._scope(self.model.names_in(text, bare), at)
             options = {"prelude": prelude, "given": {"_cdrf_ref": self.ref}, "callbacks": self.model.callbacks}
             return self.model.starlark(lambda ex: X.evaluate(tree, scope, text, execution=ex, **options) if bare
                                        else X.value(text, scope, execution=ex, **options))
         except X.ExprError as e:
             raise Bad(at, f"in expression {text!r}: {e}") from e
 
-    def _scope(self, reads: set[str], at: str) -> tuple[dict, str]:
+    def _scope(self, reads: Iterable[str], at: str) -> tuple[dict, str]:
         """The values the names of an expression read (§3.2), and the Starlark the schemas' functions need."""
         scope, prelude = {}, ""
-        for name in sorted(reads):
+        for name in reads:
             root, *rest = name.split(".")
             try:
                 if root in (self.raw.get("features") or {}):
@@ -601,7 +607,7 @@ class Reads:
         self.id, self.section = element.id, element.section
 
     def _wrap(self, e):
-        return None if e is None else Reads(e, self._s)
+        return None if e is None else type(self)(e, self._s)
 
     def _allowed(self, owner):
         if owner != self._s.name and owner not in self._s.builds_on:
@@ -647,6 +653,27 @@ class Reads:
         return files[path]
 
 
+class ToldReads(Reads):
+    """`Reads` that tells `Diagnostics.on_step` while the core answers, so that the time is not the schema's. A class of its own,
+    so that it costs nothing when nobody listens."""
+
+
+def _told(name: str, f):
+    def answer(self, *args, **more):
+        watch = self._e.model.watch
+        watch.tell(("answer", "", name, self.section))
+        try:
+            return f(self, *args, **more)
+        finally:
+            watch.tell()
+    return answer
+
+
+for _name, _f in vars(Reads).items():
+    if not _name.startswith("_"):
+        setattr(ToldReads, _name, property(_told(_name, _f.fget)) if isinstance(_f, property) else _told(_name, _f))
+
+
 # --- a file, read ---------------------------------------------------------------------------------------------------
 class Model:
     """A CDRF file, read and checked. Made by `cdrf.read`.
@@ -665,7 +692,8 @@ class Model:
         """`watch`: what the loading of the space is already under, since reading its files is part of it."""
         self.settings = settings or Settings()
         limits = self.settings.check_limits
-        self.watch = watch or Watch(limits, limits.seconds_to_load, "/space")  # of what is being done now
+        on_step = self.settings.diagnostics.on_step
+        self.watch = watch or Watch(limits, limits.seconds_to_load, "/space", on_step=on_step)  # of what is being done now
         self.raw, self.reading, self.schemas, self.notes = raw, reading, reading.used, list(reading.notes)
         self.owner: dict[str, str] = {}         # section → the schema that declares it
         self.instances: dict[str, Optional[str]] = {}  # section of types → section of instances
@@ -675,7 +703,9 @@ class Model:
         self._live = weakref.WeakValueDictionary()
         self._raised: Optional[Exception] = None
         self._plain: dict = {}
-        self._execution: Optional[Execution] = None
+        self._names: dict[tuple, list[str]] = {}
+        self._execution: Optional[Execution] = None  # of the run being done now
+        self._kept: Optional[tuple[tuple, Execution]] = None  # the one that later runs go on with, and the limits it is for
         self._hash: Optional[str] = None
         self.callbacks = {"_cdrf_ask": self._ask}
         for s in self.schemas.values():
@@ -697,12 +727,12 @@ class Model:
         self.robots: dict[str, Whole] = {}
         problems: list[Problem] = []
         try:
-            self.step("the space's data", self._check_space, problems)
+            self.step(("space", "", "the space's data", ""), self._check_space, problems)
         except RecursionError:
             raise ValidationError([Problem("/space", "values depend on each other in too long a chain")]) from None
         except NotFinished as e:
             raise NotFinished(e.stops, problems) from None
-        self.watch = Watch(limits)  # for a value asked for later: each is work of its own
+        self.watch = Watch(limits, on_step=on_step)  # for a value asked for later: each is work of its own
         found: list[Problem] = []
         stops: list[Stop] = []
         for name, r in raw.get("robots", {}).items():
@@ -757,10 +787,17 @@ class Model:
             return any(self._varies(s.type, seen) for s in (d["class"].values() if "class" in d else [d["is"]]))
         return any(self._varies(x, seen) for x in (t.of, t.key) if x is not None)
 
-    def step(self, name: str, f, *args):
+    def names_in(self, text: str, bare: bool) -> list[str]:
+        """The names read by a string with `${…}` in it, or by one `bare` expression, in order. Only the space holds expressions,
+        so what is kept here grows no larger than it."""
+        if (text, bare) not in self._names:
+            self._names[text, bare] = sorted(X.names(X.parse(text)) if bare else X.field_names(text))
+        return self._names[text, bare]
+
+    def step(self, part: Part, f, *args):
         """`f(*args)` as one step of the work, named in a `NotFinished`, with the limits checked after it."""
         watch = self.watch
-        watch.enter(name)
+        watch.enter(part)
         try:
             out = f(*args)
             watch.check()
@@ -771,11 +808,12 @@ class Model:
     # --- Starlark ---
     def starlark(self, run):
         """`run(execution)`, with the core's own errors coming through Starlark unharmed."""
-        outer, outermost = self._raised, self._execution is None
-        if outermost:
-            self._execution = Execution({s.name: s.source for s in self.schemas.values() if s.source}, watch=self.watch)
-        self._raised = None
+        outer, outermost, watch = self._raised, self._execution is None, self.watch
+        watch.tell(("run", "", "", ""))
         try:
+            if outermost:
+                self._execution = self._start_run()
+            self._raised = None
             return run(self._execution)
         except (X.ExprError, StarlarkError):
             if isinstance(self._raised, (NeedsRobot, Unavailable, Bad)):
@@ -785,13 +823,32 @@ class Model:
             self._raised = outer
             if outermost:
                 self._execution = None
+            watch.tell()
+
+    def _start_run(self) -> Execution:
+        """What a new run of Starlark happens in: with the modules that earlier ones loaded, when they are loaded once."""
+        limits = self.watch.limits
+        # A robot may have limits of its own, and would hit some of these while loading a module. So they must be those the modules
+        # were loaded under, for every setting of `load_modules` to stop the same runs.
+        under = (limits.steps_per_run, limits.call_depth, limits.module_bytes, limits.modules)
+        if self._kept is not None and self._kept[0] == under:
+            self._kept[1].start(self.watch)
+            return self._kept[1]
+        new = Execution({s.name: s.source for s in self.schemas.values() if s.source}, watch=self.watch)
+        if self.settings.speed.load_modules == "once":
+            self._kept = under, new  # in place of the other, so that there is never more than one
+        return new
 
     def _ask(self, what: str, ref: dict, *args, **fallback):
+        watch = self.watch
+        watch.tell(("answer", "", what, ref["section"]))
         try:
             return self._answer(what, self._find(ref), args, fallback)
         except Exception as e:
             self._raised = e
             raise
+        finally:
+            watch.tell()
 
     def _find(self, ref: dict) -> Element:
         whole = self.space if ref["robot"] is None else self._live[ref["robot"]]
@@ -823,7 +880,7 @@ class Model:
         """What a value type's `check` (§14.3) says is wrong with a value."""
         source = f'load("{schema.name}", _cdrf_check="{check}")\n_cdrf_check(_cdrf_value)'
         try:
-            said = self.step(f"{schema.name}.{check}", self.starlark,
+            said = self.step(("check", schema.name, check, ""), self.starlark,
                              lambda ex: ex.evaluate(source, {"_cdrf_value": v}, {}, f"{schema.name}.{check}"))
         except StarlarkError as e:
             raise Bad(at, f"check {schema.name}.{check} failed: {e}") from e
@@ -835,7 +892,7 @@ class Model:
         source = _VIEW + f'load("{schema.name}", _cdrf_rule="{check}")\n[_cdrf_rule(_cdrf_view(r)) for r in _cdrf_refs]'
 
         def run(some):
-            return self.step(f"{schema.name}.{check}", self.starlark,
+            return self.step(("rule", schema.name, check, elements[0].section), self.starlark,
                              lambda ex: ex.evaluate(source, {"_cdrf_refs": [e.ref for e in some]}, self.callbacks,
                                                     f"{schema.name}.{check}"))
         answers = None
@@ -1030,7 +1087,7 @@ class Model:
         for e in targets:
             here, name = (e.instance or e).where, ""
             try:
-                held = self.step(at, e._evaluate, c["expr"], at + "/expr", True)
+                held = self.step(("constraint", "", at, e.section), e._evaluate, c["expr"], at + "/expr", True)
             except (Bad, NeedsRobot) as err:
                 if isinstance(err, Bad):
                     problems.append(err.problem)
@@ -1064,9 +1121,9 @@ class Model:
         limits, outer = check_limits or self.settings.check_limits, self.watch
         at, problems = pointer("robots", name), []
         wrong_space: list[Problem] = []  # reported with the rest: a wrong hash hides nothing else
-        self.watch = Watch(limits, where=at, robot=name)
+        self.watch = Watch(limits, where=at, robot=name, on_step=self.settings.diagnostics.on_step)
         try:
-            return self.step("the robot's data", self._robot, raw, name, check, at, problems, wrong_space)
+            return self.step(("robot", "", "the robot's data", ""), self._robot, raw, name, check, at, problems, wrong_space)
         except NotFinished as e:
             raise NotFinished(e.stops, wrong_space + problems) from None
         finally:

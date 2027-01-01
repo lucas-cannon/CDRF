@@ -5,7 +5,8 @@
 
 Without words it runs them all. The robots are made up from `examples/walker.cdrf`: a walker with other lengths and
 parameters, or a torso with two long legs. It changes nothing in `cdrf`: `whatif` and `floor` swap parts of the core in this
-process only, to see what a change could save. Times are of one process. `profile` uses `profiler.py`, and `floor` `reuse.py`.
+process only, to see what a change could save. Times are of one process, with the settings' defaults where nothing is said.
+`profile` uses `profiler.py`, and `floor` `reuse.py`.
 """
 from __future__ import annotations
 
@@ -15,7 +16,6 @@ import gc
 import json
 import math
 import random
-import resource
 import statistics
 import sys
 import tempfile
@@ -27,14 +27,15 @@ from pathlib import Path
 import cdrf
 from cdrf import core
 from cdrf.core import Model
-from cdrf.settings import CheckLimits
+from cdrf.settings import CheckLimits, Diagnostics, Settings, Speed
 from cdrf.starlark_runtime import Execution
 
 import profiler
-from profiler import profiled
 from reuse import Reuse
 
 WALKER = json.loads((Path(__file__).resolve().parents[1] / "examples" / "walker.cdrf").read_text())
+# The example names a set; here its schemas are spelled out, which means the same, so that some can be left out.
+WALKER["space"]["schemas"] = {name: {"version": v} for name, v in cdrf.named_sets()["rigid_body_sim"]["1.0"].items()}
 BODIES = ["shapes", "visual", "collision", "mass", "materials", "contact", "rigid_body"]
 JOINTS = ["joints", "joint_limits", "joint_dynamics", "drives", "sensors"]
 LEVELS = {"graph": ["graph"], "+ frames": ["frames"], "+ bodies": BODIES, "+ joints": JOINTS, "+ symmetries": ["symmetries"]}
@@ -44,6 +45,8 @@ SYMMETRIES = {  # true of the walker's parts, and not in the example
     "Foot/Flat": {"turns": [{"axis": [1, 0, 0], "order": 2}]},
     "Foot/Ball": {"round": [{"axis": [1, 0, 0]}]},
 }
+EVERY_RUN = Settings(speed=Speed(load_modules="every_run"))
+MODULES = {"modules loaded every run": EVERY_RUN, "modules loaded once": Settings()}
 
 
 # --- spaces and robots --------------------------------------------------------------------------------------------
@@ -73,9 +76,9 @@ def space(level: str) -> dict:
     return s
 
 
-def model(level: str, plain=False) -> Model:
+def model(level: str, plain=False, settings=None) -> Model:
     raw = space(level)
-    return cdrf.read({"cdrf": "5.0", "space": numbers(raw) if plain else raw})
+    return cdrf.read({"cdrf": "5.0", "space": numbers(raw) if plain else raw}, settings=settings)
 
 
 def numbers(raw: dict) -> dict:
@@ -366,72 +369,53 @@ def remembered_parts():
     return run_rule
 
 
-def in_one_execution(self, raw, name="robot"):
-    """All of a robot's Starlark in one execution, so that each module is loaded once for it and not once per run."""
-    self._execution = Execution({s.name: s.source for s in self.schemas.values() if s.source})
-    try:
-        return ROBOT(self, raw, name)
-    finally:
-        self._execution = None
-
-
-def in_kept_execution(self, raw, name="robot"):
-    """One execution for all robots of a space: each module is loaded once. Its budget of time is then not per run."""
-    if not hasattr(self, "_kept"):
-        self._kept = Execution({s.name: s.source for s in self.schemas.values() if s.source},
-                               CheckLimits(seconds_per_robot=1e6, steps_per_run=10**9))
-    self._execution = self._kept
-    try:
-        return ROBOT(self, raw, name)
-    finally:
-        self._execution = None
-
-
 NO_RULES = dict(_run_rule=lambda self, *a: None, said_of=lambda self, *a: [])
 
 
-def whatifs():
+def whatifs() -> dict:
+    """name → the settings, and the parts of the core to swap."""
+    once, every = Settings(), EVERY_RUN
     return {
-        "as it is": {},
-        "every rule free (the most that rules as data could save)": dict(_run_rule=NO_RULES["_run_rule"]),
-        "every rule and every check on a value free": NO_RULES,
-        "A. one execution per robot": dict(robot=in_one_execution),
-        "B. one execution per space": dict(robot=in_kept_execution),
-        "C. remember checks on equal values": dict(said_of=remembered()),
-        "D. a rule on types once per different part": dict(_run_rule=one_of_each),
-        "E. a rule on types once per part, remembered between robots": dict(_run_rule=remembered_parts()),
-        "A + C": dict(robot=in_one_execution, said_of=remembered()),
-        "B + C": dict(robot=in_kept_execution, said_of=remembered()),
-        "B + C + E": dict(robot=in_kept_execution, said_of=remembered(), _run_rule=remembered_parts()),
-        "B + C, and every rule free": dict(robot=in_kept_execution, said_of=remembered(), _run_rule=NO_RULES["_run_rule"]),
-        "B, and every rule and check free": dict(robot=in_kept_execution, **NO_RULES),
+        "modules loaded every run": (every, {}),
+        "the same, every rule free (the most that rules as data could save)": (every, dict(_run_rule=NO_RULES["_run_rule"])),
+        "the same, every rule and every check on a value free": (every, NO_RULES),
+        "B. modules loaded once": (once, {}),
+        "C. remember checks on equal values": (every, dict(said_of=remembered())),
+        "D. a rule on types once per different part": (every, dict(_run_rule=one_of_each)),
+        "E. a rule on types once per part, remembered between robots": (every, dict(_run_rule=remembered_parts())),
+        "B + C": (once, dict(said_of=remembered())),
+        "B + C + E": (once, dict(said_of=remembered(), _run_rule=remembered_parts())),
+        "B + C, and every rule free": (once, dict(said_of=remembered(), _run_rule=NO_RULES["_run_rule"])),
+        "B, and every rule and check free": (once, NO_RULES),
     }
 
 
 # --- the core against schemas' Python, by schema ------------------------------------------------------------------
-def profile_of(m: Model, robots: list[dict], context=nullcontext, new=False):
-    """A profile of reading `robots` inside `context()`, and milliseconds a robot with and without the clocks.
+def profile_of(opened, robots: list[dict], context=lambda m: nullcontext(), new=False):
+    """A profile of reading `robots`, and milliseconds a robot with and without the clocks.
 
-    The same robots are read both ways, in turn. With `new`, each is read once, so that nothing remembers it: half with the
-    clocks and half without.
+    `opened(diagnostics)` gives the space, opened with them; `context(m)` is entered to read a robot of it. The same robots are
+    read with the clocks and without, in turn. With `new`, each is read once, so that nothing remembers it: half with the clocks
+    and half without.
     """
-    p, times = profiler.Profile(), {True: [], False: []}
+    p, q, times = profiler.Profile(), profiler.Profile(), {True: [], False: []}
+    spaces = {True: opened(Diagnostics(on_step=q)), False: opened(Diagnostics())}
 
     def read(r, clocks):
-        if not clocks:
-            return one(m, r), None
-        with profiled(m) as q:
-            return one(m, r), q
-    with context():
-        each(m, robots[:3])  # what is kept between robots is there
-        gc.collect()
-        for i, r in enumerate(robots):
-            for clocks in ((bool(i % 2),) if new else (False, True)):
-                if (got := steady(lambda: read(r, clocks), again=not new)) is not None:
-                    times[clocks].append(got[0])
-                    if clocks:
-                        p.spent += got[1].spent
-                        p.calls += got[1].calls
+        q.clear()
+        with context(spaces[clocks]):
+            return one(spaces[clocks], r)
+    for clocks in spaces:  # what is kept between robots is there
+        for r in robots[:3]:
+            read(r, clocks)
+    gc.collect()
+    for i, r in enumerate(robots):
+        for clocks in ((bool(i % 2),) if new else (False, True)):
+            if (got := steady(lambda: read(r, clocks), again=not new)) is not None:
+                times[clocks].append(got)
+                if clocks:
+                    p.spent += q.spent
+                    p.calls += q.calls
     return p, statistics.mean(times[True]), statistics.mean(times[False]), len(times[True])
 
 
@@ -470,21 +454,21 @@ def print_profile(title: str, cases: dict):
                 print(f"- `{'.'.join(filter(None, k[1:]))}` ({k[0]}): {cell(spent, calls, k, n)}")
 
 
-def painted() -> Model:
+def painted(settings=None) -> Model:
     """The walker's space with a schema made up here, as anyone might add one."""
     raw = space("+ symmetries")
     raw["schemas"]["paint"] = {"version": "1.0"}
     for t in raw["node_types"].values():
         t["paint"] = {}
     with tempfile.TemporaryDirectory() as folder:
-        return cdrf.read({"cdrf": "5.0", "space": raw}, extra=[profiler.made_up_schema(Path(folder))])
+        return cdrf.read({"cdrf": "5.0", "space": raw}, extra=[profiler.made_up_schema(Path(folder))], settings=settings)
 
 
 def crossing(a):
     """What reading one field costs from Starlark and from Python. The clocks give most of it to the rule that reads."""
     m = model("+ joints")
     nodes = m.robot(legs(m, 50, random.Random(1))).elements("nodes")
-    kept = Execution({s.name: s.source for s in m.schemas.values() if s.source}, Limits(seconds=1e6, checkpoints=10**9))
+    kept = Execution({s.name: s.source for s in m.schemas.values() if s.source}, watch=m.watch)
 
     def run(source, refs):
         def timed():
@@ -501,7 +485,7 @@ def crossing(a):
     refs = [n.ref for n in nodes]
     views = core._VIEW + "[[] for r in _cdrf_refs if _cdrf_view(r) == None]"
     reads = core._VIEW + "[[] for r in _cdrf_refs if _cdrf_view(r).field('graph.ports') == None]"
-    head("Starlark and the core, one execution per space", "", "milliseconds")
+    head("Starlark and the core, modules loaded once", "", "milliseconds")
     row("a run that does nothing", f"{run('1', []):.3f}")
     row("a run with the core's view of a robot, and no element", f"{run(views, []):.3f}")
     row("each element given to it", f"{(run(views, refs) - run(views, [])) / 50:.4f}")
@@ -510,26 +494,22 @@ def crossing(a):
 
 
 def profile(a):
-    kept = lambda: swapped(robot=in_kept_execution)
-    for title, m, make, count in (
-            ("Walkers up to joints, 6 nodes", model("+ joints"), walker, 60),
-            ("Walkers with every schema, 6 nodes", model("+ symmetries"), walker, 60),
-            ("Numbers only, every schema, 6 nodes", model("+ symmetries", plain=True), walker, 60),
-            ("50 nodes, every schema", model("+ symmetries"), lambda m, rng: legs(m, 50, rng), 10),
-            ("Walkers with a schema made up here", painted(), walker, 20)):
-        rng = random.Random(4)
-        robots, cases = [make(m, rng) for _ in range(count)], {}
-        for name, context in (("as it is", nullcontext), ("one execution per space", kept)):
-            cases[name] = profile_of(m, robots, context)
-        print_profile(title, cases)
+    for title, opened, make, count in (
+            ("Walkers up to joints, 6 nodes", lambda s: model("+ joints", settings=s), walker, 60),
+            ("Walkers with every schema, 6 nodes", lambda s: model("+ symmetries", settings=s), walker, 60),
+            ("Numbers only, every schema, 6 nodes", lambda s: model("+ symmetries", plain=True, settings=s), walker, 60),
+            ("50 nodes, every schema", lambda s: model("+ symmetries", settings=s), lambda m, rng: legs(m, 50, rng), 10),
+            ("Walkers with a schema made up here", painted, walker, 20)):
+        m, rng = opened(None), random.Random(4)
+        robots = [make(m, rng) for _ in range(count)]
+        print_profile(title, {name: profile_of(lambda d, s=s: opened(Settings(speed=s.speed, diagnostics=d)), robots)
+                              for name, s in MODULES.items()})
 
 
 # --- the floor ----------------------------------------------------------------------------------------------------
-@contextmanager
 def reusing(m: Model, reuse=None):
-    """One execution per space, and what `reuse` remembers."""
-    with swapped(robot=in_kept_execution), reuse.on(m) if reuse else nullcontext():
-        yield
+    """With what `reuse` remembers."""
+    return reuse.on(m) if reuse else nullcontext()
 
 
 WHOLE = ("rules on the whole robot", "constraints on the whole robot", "values of the whole robot (the layout)")
@@ -559,8 +539,8 @@ def values(robot) -> dict:
     return out
 
 
-def across_a_join() -> Model:
-    """A space where edge types read the part at one end, a part's value and constraint read a parameter, and a constraint on
+def across_a_join() -> dict:
+    """A file with no robot, and a space where edge types read the part at one end, a part's value and constraint read a parameter, and a constraint on
     parts reads the whole robot."""
     raw = space("+ symmetries")
     raw["edge_types"]["knee_knee"]["joint_limits"]["effort"]["hinge"] = "${upper.length * 50}"
@@ -568,7 +548,7 @@ def across_a_join() -> Model:
     raw["material_types"]["plastic"]["materials"]["density"] = "${1000 * scale}"
     raw["constraints"] += [{"on": {"node": ["Knee"]}, "expr": "frames.depth() <= 1000"},
                            {"on": {"node": ["Knee"]}, "expr": "length * scale >= 0.006"}]
-    return cdrf.read({"cdrf": "5.0", "space": raw})
+    return {"cdrf": "5.0", "space": raw}
 
 
 def same_reuse(m: Model, name: str, joins: bool):
@@ -599,14 +579,14 @@ def same_reuse(m: Model, name: str, joins: bool):
 
 
 def floor(a):
-    for name, m in (("every schema", model("+ symmetries")), ("up to joints", model("+ joints")), ("across a join", across_a_join())):
+    for name, m in (("every schema", model("+ symmetries")), ("up to joints", model("+ joints")), ("across a join", cdrf.read(across_a_join()))):
         for joins in (False, True):
             same_reuse(m, name, joins)
     print("\nThe reuse gave the same problems and the same values as the core on valid and on broken robots.")
     sizes_, kinds = (6, 10, 17, 50), (*WHOLE, "a join", "the rest")
-    names = ("as it is", "one execution per space", "+ parts seen before", "+ joins seen before")
+    names = (*MODULES, "+ parts seen before", "+ joins seen before")
     for level in ("+ symmetries", "+ joints"):
-        m, times, shares = model(level), {}, {}
+        m, slow, times, shares = model(level), model(level, settings=EVERY_RUN), {}, {}
         for n in sizes_:
             robots = [walker(m, random.Random(i)) if n == 6 else legs(m, n, random.Random(i)) for i in range(15)]
             reuses = {names[0]: None, names[1]: None, names[2]: Reuse(), names[3]: Reuse(joins=True)}
@@ -616,11 +596,12 @@ def floor(a):
                         one(m, r)
 
             def run(i, name):
-                with nullcontext() if name == names[0] else reusing(m, reuses[name]):
-                    return steady(lambda: one(m, robots[i]))
+                with reusing(m, reuses[name]):
+                    return steady(lambda: one(slow if name == names[0] else m, robots[i]))
             times[n] = in_turn({name: lambda i, name=name: run(i, name) for name in names}, len(robots))
             for name in names[2:]:
-                p, *_ = profile_of(m, robots, lambda: reusing(m, reuses[name]))
+                p, *_ = profile_of(lambda d: model(level, settings=Settings(diagnostics=d)), robots,
+                                   lambda m: reusing(m, reuses[name]))
                 spent, _ = p.by(lambda group, schema, part, whose: work(m, whose))
                 shares[n, name] = {k: spent[k] / sum(spent.values()) for k in kinds}
         head(f"The floor, schemas {level}: median milliseconds a robot", "", *(f"{n} nodes" for n in sizes_))
@@ -629,13 +610,13 @@ def floor(a):
             if name in names[2:]:
                 for k in kinds:
                     row(f"of it, {k}", *(f"{shares[n, name][k] * statistics.median(times[n][name]):.2f}" for n in sizes_))
-    m, rng = model("+ joints"), random.Random(3)
+    m, slow, rng = model("+ joints"), model("+ joints", settings=EVERY_RUN), random.Random(3)
     robots = [walker(m, rng) for _ in range(a.batch)]
     cases = {names[0]: None, names[1]: None, "+ parts remembered": Reuse(), "+ parts and joins remembered": Reuse(joins=True)}
 
     def reading(i, name):
-        with nullcontext() if name == names[0] else reusing(m, cases[name]):
-            return steady(lambda: one(m, robots[i]), again=False)
+        with reusing(m, cases[name]):
+            return steady(lambda: one(slow if name == names[0] else m, robots[i]), again=False)
     times = in_turn({name: lambda i, name=name: reading(i, name) for name in cases}, a.batch)
     head(f"{a.batch} different walkers up to joints", "", "seconds", "ms a robot", "read at the steady clock")
     for name in cases:
@@ -643,7 +624,8 @@ def floor(a):
         row(name, f"{statistics.mean(kept) * a.batch / 1e3:.1f}", f"{statistics.mean(kept):.1f}", len(kept))
     robots = [walker(m, rng) for _ in range(200)]
     print_profile("Different walkers up to joints, parts remembered",
-                  {"parts remembered": profile_of(m, robots, lambda: reusing(m, cases["+ parts remembered"]), new=True)})
+                  {"parts remembered": profile_of(lambda d: model("+ joints", settings=Settings(diagnostics=d)), robots,
+                                                  lambda m: reusing(m, cases["+ parts remembered"]), new=True)})
 
 
 # --- the tables ---------------------------------------------------------------------------------------------------
@@ -715,8 +697,8 @@ def whatif(a):
     columns, times = ((6, False), (50, False), (200, False), (6, True), (50, True)), {}
     for n, plain in columns:
         cases = {}
-        for name, new in whatifs().items():
-            m, rng = model("+ symmetries", plain), random.Random(2)
+        for name, (settings, new) in whatifs().items():
+            m, rng = model("+ symmetries", plain, settings), random.Random(2)
             robots = [walker(m, rng) if n == 6 else legs(m, n, rng) for _ in range(40 if n == 6 else 7)]
 
             def run(i, m=m, robots=robots, new=new):
@@ -724,7 +706,7 @@ def whatif(a):
                     return one(m, robots[i])
             cases[name] = run
             if n == 6 and not plain and "free" not in name:
-                same_answers(m, new, name)
+                same_answers(model("+ symmetries", settings=EVERY_RUN), m, new, name)
         times[n, plain] = in_turn(cases, 40 if n == 6 else 7)
     head("What a change could save, with every schema: median milliseconds a robot", "change",
          *(f"{n} nodes{', numbers only' if plain else ''}" for n, plain in columns))
@@ -732,30 +714,36 @@ def whatif(a):
         row(name, *(f"{statistics.median(times[c][name]):.1f}" for c in columns))
 
 
-def same_answers(m: Model, new: dict, name: str):
+def same_answers(reference: Model, m: Model, new: dict, name: str):
     """A change that saves time and misses a fault saves nothing."""
-    def problems(robot):
+    def problems(m, robot):
         try:
             m.robot(robot)
         except cdrf.ValidationError as e:
             return [(p.pointer, p.message) for p in e.problems]
     for how in ["nothing", *BROKEN]:
         robot = broken(m, how, random.Random(5))
-        want = problems(robot)
         with swapped(**new):
-            assert problems(robot) == want, (name, how)
+            got = problems(m, robot)
+        assert got == problems(reference, robot), (name, how)
+
+
+def memory() -> float:
+    """What this process has now, in MB, where Linux says it. Its peak would hide what grows after a larger model is gone."""
+    gc.collect()
+    return next(int(line.split()[1]) / 1024 for line in open("/proc/self/status") if line.startswith("VmRSS"))
 
 
 def batch(a):
     head(f"{a.batch} different walkers, one after another", "", "seconds", "ms a robot", "memory grown, MB")
-    for level, change in [*((level, "as it is") for level in LEVELS), ("+ symmetries", "B + C")]:
-        m, rng = model(level), random.Random(3)
-        robots = [walker(m, rng) for _ in range(a.batch)]
-        before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        with swapped(**whatifs()[change]):
+    for level in LEVELS:
+        for name, settings in MODULES.items():
+            m, rng = model(level, settings=settings), random.Random(3)
+            robots = [walker(m, rng) for _ in range(a.batch)]
+            each(m, robots[:10])
+            before = memory()
             t = sum(each(m, robots)) / 1e3
-        grown = (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before) / 1024
-        row(level + ("" if change == "as it is" else f", with {change}"), f"{t:.1f}", f"{t * 1e3 / a.batch:.1f}", f"{grown:.0f}")
+            row(f"{level}, {name}", f"{t:.1f}", f"{t * 1e3 / a.batch:.1f}", f"{memory() - before:.1f}")
 
 
 TABLES = {"levels": levels, "sizes": sizes, "invalid": invalid, "where": where_, "whatif": whatif, "batch": batch,
