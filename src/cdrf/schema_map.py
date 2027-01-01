@@ -223,7 +223,7 @@ def draw(schemas: Mapping[str, Schema], groups: Mapping[str, Iterable[str]] = {}
             out.append(f'<p class="sm-buttons">{title}: ' + " ".join(
                 f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false">{escape(name)}</button>' for name, held in buttons.items()) + "</p>")
     out += ['<div class="sm-scroll">', *_picture(schemas, set(own)), "</div>",
-            '<p class="sm-key"><span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span>'
+            '<p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span>'
             + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>"]
     for n in order:
         out += _card(schemas[n], schemas, [s for s, held in sets.items() if n in held], links.get(n, ""))

@@ -27,6 +27,7 @@
         el.classList.toggle("on", !!r);
       };
       map.classList.toggle("picking", !!from);
+      map.classList.toggle("one", !!picked); // a schema, not a button
       for (const [n, b] of boxes) mark(b, role(n));
       for (const a of all("[data-from]")) mark(a, between(role(a.dataset.from), role(a.dataset.to)));
       for (const r of all("[data-row]")) r.classList.toggle("on", !!role(r.dataset.row));

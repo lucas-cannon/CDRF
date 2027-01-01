@@ -28,6 +28,8 @@
 
 .schema-map .sm-key { font-size: 0.85em; margin: 0 0 1em; }
 .schema-map .sm-key span { border: 2px solid var(--gray); border-radius: 5px; padding: 0 0.5em; margin-right: 0.3em; }
+/* The colours are there only while a schema is picked, so their key is too. */
+.schema-map:not(.one) .sm-key span:not(.own), .schema-map.one .sm-key em { display: none; }
 .schema-map .sm-key .needs { border-color: var(--needs); }
 .schema-map .sm-key .needed { border-color: var(--needed); }
 .schema-map .sm-key .picked { border-color: var(--dark); background: var(--dark); color: var(--light); }
