@@ -1,0 +1,82 @@
+{
+  "cdrf": "5.0",
+  "space": {
+    "name": "tests/symmetric",
+    "description": "Parts with symmetries, to count the different ways to attach them",
+    "schemas": {
+      "graph": {"version": "1.0"},
+      "frames": {"version": "1.0"},
+      "symmetries": {"version": "1.0", "optional": true}
+    },
+    "node_types": {
+      "Hub": {
+        "description": "no symmetry",
+        "graph": {"ports": {"socket": {"type": "socket"}}},
+        "frames": {"ports": {"socket": {"xyz": [0.02, 0, 0], "rpy": [0, "${pi/2}", 0]}}}
+      },
+      "Block": {"description": "no symmetry", "graph": {"ports": {"under": {"type": "stud"}}}, "frames": {"ports": {"under": {}}}},
+      "Plate": {
+        "description": "square, with its frame at a corner",
+        "graph": {"ports": {"under": {"type": "stud"}}},
+        "frames": {"ports": {"under": {"xyz": [0.01, 0.01, 0]}}},
+        "symmetries": {"turns": [{"axis": [0, 0, 1], "through": [0.01, 0.01, 0], "order": 4}]}
+      },
+      "Clamp": {
+        "description": "two arms alike",
+        "graph": {"ports": {"base": {"type": "base"}, "arm_pos": {"type": "stud"}, "arm_neg": {"type": "stud"}}},
+        "frames": {
+          "ports": {
+            "base": {"xyz": [0, 0.003, 0], "rpy": ["${-pi/2}", 0, 0]},
+            "arm_pos": {"xyz": [0, -0.014, 0.0145]},
+            "arm_neg": {"xyz": [0, -0.014, -0.0145], "rpy": [0, "${pi}", 0]}
+          }
+        },
+        "symmetries": {"turns": [{"axis": [0, 1, 0], "order": 2}]}
+      },
+      "Cube": {
+        "description": "six faces alike",
+        "graph": {
+          "ports": {
+            "up": {"type": "stud"},
+            "down": {"type": "stud"},
+            "east": {"type": "stud"},
+            "west": {"type": "stud"},
+            "north": {"type": "stud"},
+            "south": {"type": "stud"}
+          }
+        },
+        "frames": {
+          "ports": {
+            "up": {"xyz": [0, 0, 0.01]},
+            "down": {"xyz": [0, 0, -0.01], "rpy": ["${pi}", 0, 0]},
+            "east": {"xyz": [0.01, 0, 0], "rpy": [0, "${pi/2}", 0]},
+            "west": {"xyz": [-0.01, 0, 0], "rpy": [0, "${-pi/2}", 0]},
+            "north": {"xyz": [0, 0.01, 0], "rpy": ["${-pi/2}", 0, 0]},
+            "south": {"xyz": [0, -0.01, 0], "rpy": ["${pi/2}", 0, 0]}
+          }
+        },
+        "symmetries": {"turns": [{"axis": [0, 0, 1], "order": 4}, {"axis": [1, 0, 0], "order": 4}]}
+      },
+      "Rod": {
+        "description": "round, with two ends alike",
+        "features": {"length": {"type": "real", "default": 0.1, "min": 0.02, "max": 0.3, "unit": "m"}},
+        "graph": {"ports": {"near": {"type": "stud"}, "far": {"type": "stud"}}},
+        "frames": {"ports": {"near": {"rpy": ["${pi}", 0, 0]}, "far": {"xyz": [0, 0, "${length}"]}}},
+        "symmetries": {"round": [{"axis": [0, 0, 1]}], "turns": [{"axis": [1, 0, 0], "through": [0, 0, "${length/2}"], "order": 2}]}
+      }
+    },
+    "edge_types": {
+      "plug": {
+        "description": "face to face, in quarter turns",
+        "features": {"turn": {"type": "integer", "values": [0, 1, 2, 3], "default": 0, "description": "quarter turns"}},
+        "graph": {
+          "ends": {
+            "socket": {"port_type": ["socket"]},
+            "stud": {"port_type": ["stud"]}
+          }
+        },
+        "frames": {"ends": {"stud": {"rpy": ["${pi}", 0, "${turn*pi/2}"]}}}
+      }
+    }
+  }
+}

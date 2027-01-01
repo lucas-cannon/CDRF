@@ -3,63 +3,71 @@ title: Resolve
 tags: [leaf]
 ---
 ## Summary
-Resolving turns a graph from a description into numbers. Every knee's `${length}` becomes 0.05, every joint learns
-its axis from its drive, every part gets a mass. Converters only ever see the resolved form, so none of them has to
-understand expressions or the format's defaults. What only a simulator can default stays `None`.
+Resolving turns a robot from a description into values. Every knee's `${length}` becomes 0.05, every default is filled
+in, every part gets a mass. It happens as a file is read, so a program only ever sees values, and none has to
+understand expressions or the schemas' defaults.
 
 ```python
-r = cdrf.resolve(cdrf.read("examples/walker.cdrf"))
-r.nodes["l0"].body.mass          # kg, from density × capsule volume
-r.edges["e0"].joints[0].axis     # (0, 1, 0), from the knee's drive
+file = cdrf.read("examples/walker.cdrf")
+walker = file.robots["walker"]
+walker.element("nodes", "l0").field("frames.ports")["out"]["xyz"]    # [0.05, 0.0, 0.0]
+walker.element("nodes", "l0").field("rigid_body.inertial")["mass"]   # kg, from density × capsule volume
+walker.element("edges", "e0").field("joint_limits.limits")           # {"hinge": [-1.5, 1.5]}
 ```
 
 ## Details
-`cdrf.resolve(doc)`:
-1. checks the graph against its space (and the space on its own, unless `check_space=False`) and raises
-   `ValidationError` listing every problem it can reach (an invalid space stops it before the graph);
-2. works out every [[Feature values|feature value]] and every [[Expressions|expression]];
-3. merges each driven joint's missing `axis`, `limit`, `zero_offset` and `dynamics` from its drive, mapping the axis into the joint
-   reference frame; composes hinge offsets into the physical zero pose and transforms later joint axes accordingly;
-4. computes each body's mass, centre of mass and inertia from its shapes and materials, or takes its `inertial`
-   (with [[Mass and inertia|scaling]]);
-5. resolves anchors, sites, sensors, collision groups and exclusions.
+### Reading against a set of schemas
+A file names its schemas, and a program reads it against the ones it has: by default every one it has a definition of,
+or those it asks for.
 
-The result is a `Resolved`: `space` (name, hash), `parameters`, `materials`, `nodes`, `edges`, `hyperedges` (in
-graph order), `collision`, and `root`. `r.layout()` gives the [[Layout]].
+1. **Choose.** Named sets such as `rigid_body_sim` are replaced by their schemas. A schema that the file requires and
+   the reader lacks is a refusal. An *optional* one is left unread, with a note.
+2. **Check the space.** Every value on its types at the features' defaults, then the schemas' rules. What depends on a
+   robot waits.
+3. **Check each robot.** Every value again, as each node, edge and hyperedge has it, then the rules and the
+   [[Constraints]]. Nothing waits any more.
 
-Resolved `joint.zero_offset` records the inherited or explicit angle. It is already included in `edge.zero`
-or `anchor.frame`, and preceding offsets are included in the resolved joint axes. A consumer applying reported
-joint motion must not add the offset again. `edge.mate` retains the declared reference mate.
-
-Each resolved node, edge and hyperedge also has `tags`, an immutable `frozenset` inherited from its type.
-Imported names are qualified from the root Space (`vendor.motor`); local tags remain `motor`. Tags contain
-no leading `#` and are identical in individual and batched resolution.
-
-`search=[dirs]` tells it where to look for a graph's space, or imports, by name and hash.
-
-### Many graphs at once
-`cdrf.resolve_many(doc, names)` resolves a batch of a document's graphs together, as a search algorithm needs for a
-population. It groups the batch's elements: every node of one type, every edge of one type between two node
-groups, every hyperedge of one type and member groups. CDRF 4.0 evaluates each formula in an isolated
-scalar Starlark scope per row, then stores numerical results in group arrays. Graph queries retain each
-row's own graph; the former expression vectorization is removed.
+A space that is wrong stops the reader before the robots. Otherwise every problem is listed.
 
 ```python
-batch = cdrf.resolve_many(doc, names)   # names: graphs of doc; None for all
-batch[3].nodes["l0"].body.mass          # graph names[3] as a Resolved, built on first use
-knees = next(g for g in batch.nodes if g.type == "Knee")
-knees.rec.ports["out"].p                # (n, 3): the port for every knee in the batch
-knees.gidx                              # the graph of each row
+file = cdrf.read("examples/walker.cdrf", schemas=["rigid_body_sim"])
+file.notes   # ["schema 'components' 1.0 is optional and is not read: …"]
 ```
 
-In a group, a value that is the same for every row stays a plain Python value, exactly what a single resolve
-gives. A value that differs is a numpy array whose first axis is the row. `cdrf.resolve(doc, name)` is a batch of one.
-A batch checks the same rules as a single resolve, and each problem is headed `graph '<name>':` and points into `/graphs/<name>`.
+What needs an unread schema is unavailable, and asking for it says which schema is missing. All other values are what
+they would have been.
+
+### How a value is found
+`element.field("schema.field")` gives a value after all of this:
+
+1. what the robot sets, for a field its type leaves free or settable (see [[Feature values]]); else what the type
+   writes; else the schema's default;
+2. its [[Expressions]] worked out with this part's own features and the robot's [[Parameters]];
+3. changes by other schemas: `joints` turns a join's ends by the joints' zero offsets, so nobody has to add them;
+4. for a **derived** field, the schema's own Python instead: the layout, a body's inertia, a joint's limits.
+
+Values are worked out when they are asked for, and kept.
+
+### Many robots
+A search reads and checks its space once, then gives it one candidate after another:
+
+```python
+robot = file.robot({"space": {…}, "nodes": {…}, "edges": {…}}, "candidate")   # checked; raises ValidationError
+```
+
+`cdrf.needs_robot(file, ["graph.ends"])` says which fields can't be known from the space alone. Format 4.0 had
+`cdrf.resolve` as a step of its own, and `cdrf.resolve_many` for a batch. Neither is in the new form.
 
 ## Rules
-- Resolving refuses an invalid graph; it never half-resolves. A batch with one invalid graph is refused whole.
+- An invalid file gives no model: nothing is half read.
+
+## Reference
+- [[Reference/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
+  [[Reference/11 Schemas#14.7 Before there is a robot|§14.7 Before there is a robot]]
+- [[Reference/11 Schemas#14.4 Python: derived values and changes|§14.4 Derived values and changes]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent
-- [[Concepts/Graph/index|Graph]]: what is resolved
+- [[Concepts/Graph/index|Graph]]: when a robot is valid
 - [[Layout]]: the next step
+- [[Python API]]: the calls

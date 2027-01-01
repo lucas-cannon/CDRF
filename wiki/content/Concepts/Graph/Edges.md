@@ -2,38 +2,41 @@
 title: Edges
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Graph/index|graph]]. Its type, the permission, lives in the space.
+> **Lives in:** a robot's [[Concepts/Graph/index|graph]]. Its type, the permission, lives in the space.
 
 ## Summary
-An edge is one join in a robot: this knee hangs off that slot of the torso. It names the
-[[Concepts/Space/Edge types/index|edge type]] that allows it, the two nodes, and which ports:
+An edge is one join in a robot, between two ports: this knee hangs off that slot of the torso. It names the
+[[Concepts/Space/Edge types/index|edge type]] that allows it, and says which node and port is at each of its two ends:
 
 ```json
-"e0": {"type": "torso_knee", "parent": "torso", "parent_port": "slot0", "child": "l0", "child_port": "in"},
-"e3": {"type": "torso_knee", "parent": "torso", "parent_port": "slot1", "child": "r0", "child_port": "in", "initial": [-0.5]}
+"e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"},
+                                                "leg":   {"node": "l0",    "port": "in"}}}},
+"e3": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot1"},
+                                                "leg":   {"node": "r0",    "port": "in"}}},
+       "joints": {"initial": {"hinge": -0.5}}}
 ```
 
 ## Details
-- `parent_port` and `child_port` are both required; neither is inferred.
-- `features` sets the edge type's free features.
-- `initial` overrides the start positions of the type's joints, one entry per joint; `null` keeps the type's. Above,
-  the right leg starts at −0.5 rad where the type says 0.5.
-- Parent and child give the edge a direction, but the graph is not a tree: a converter may enter an edge from either
-  end. See [[Layout]].
+- **Ends.** The edge type names them, here `torso` and `leg`. Both are always written out. Neither is the parent: an
+  edge has no direction.
+- **`features`** sets the edge type's features.
+- **Fields of its own.** An edge may set what its type leaves to it: where its joints start (`joints.initial`; above,
+  the right leg starts at −0.5 rad where the type says 0.5), and its own range for them (`joint_limits.range`). Each
+  replaces the type's whole map, so a join with two joints states both.
 
 ## Rules
-- Its nodes and ports must exist and fit the edge type's patterns and `where`.
+- The port at each end must exist, and be of a [[Ports|port type]] that end takes.
 - A port carries at most one edge.
-- `initial`, if given, has one entry per joint.
 
 ## In simulators
-The edge's joints are named `<edge>/<k>`. A rigid edge usually merges its child into the
-parent's link. Today's converters refuse an edge with joints entered from its child end.
+In MJCF an edge's joints are named `<edge>/<k>`, counting from 0. A rigid edge usually merges its two parts into one
+body. A converter may enter an edge from either end: the joints are the same, and a positive value moves the same
+part. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph|§10 Graph]]
+- [[Reference/08 Graph#10.2 Ends|§10.2 Ends]]
 
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent
 - [[Concepts/Space/Edge types/index|Edge types]]: the permission
-- [[Joints]]: what `initial` sets
+- [[Joints]]: what an edge's start and range are about

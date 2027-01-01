@@ -2,6 +2,9 @@
 title: Importers
 tags: [leaf]
 ---
+> **Format 4.0.** The importers write format 4.0 and are not on this branch. This page describes them as they were.
+> Links to other pages lead to the new form.
+
 ## Summary
 An importer reads an existing robot, a MuJoCo `.xml` or a `.urdf`, once, and writes a starting `.cdrf`: a graph that
 is that robot, and a space holding only what the file shows. You then edit the space, adding ranges and allowed

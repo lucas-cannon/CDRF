@@ -1,0 +1,16 @@
+{
+  "schema": "components",
+  "version": "1.0",
+  "description": "Named groups of parts on a robot, such as its fingers.",
+  "builds_on": {"graph": "1.0"},
+  "value_types": {
+    "Part": {"class": {
+      "node": {"type": "ref<graph.nodes>", "description": "a part of the component"}
+    }}
+  },
+  "on": {
+    "robot": {
+      "parts": {"type": "map<list<Part>>", "names": "component", "default": {}, "unique": true, "description": "component name → its parts"}
+    }
+  }
+}

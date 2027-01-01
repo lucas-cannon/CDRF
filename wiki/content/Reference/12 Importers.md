@@ -8,6 +8,9 @@ How an importer turns a MuJoCo or URDF robot into a starting CDRF document. Plai
 <!-- /wiki -->
 ## 15. Importers
 
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
+
 An importer reads a simulator's robot file once and writes a document whose graph is that robot and whose space
 holds only what the file shows. A person then edits the space; nothing reads a simulator file at runtime.
 

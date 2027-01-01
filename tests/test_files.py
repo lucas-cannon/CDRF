@@ -5,7 +5,7 @@ import pytest
 import cdrf
 from cdrf_testutil import FIXTURES, ROOT, walker  # noqa: F401 (fixtures)
 
-FILES = [ROOT / "examples" / "walker.cdrf", ROOT / "examples" / "gripper.cdrf",
+FILES = [ROOT / "old" / "walker.cdrf", ROOT / "examples" / "gripper.cdrf",
          *sorted(FIXTURES.rglob("*.cdrf"))]
 
 

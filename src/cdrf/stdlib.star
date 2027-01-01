@@ -18,9 +18,3 @@ def average(values, **options):
             return options["default"]
         fail("average requires a nonempty collection or default")
     return sum(values) / len(values)
-
-def violation(message, elements=[], values={}):
-    return {"message": message, "elements": [e.ref for e in elements], "values": values}
-
-def result(violations=[]):
-    return {"cdrf_result": True, "violations": violations}

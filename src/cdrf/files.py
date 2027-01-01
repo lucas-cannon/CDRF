@@ -1,126 +1,173 @@
-"""Read and write `.cdrf` files (SPEC §2): JSON in, schema-checked, decoded to `model.CDRF`; and back."""
+"""Read `.cdrf` files (SPEC §2), check them, and keep the table of the files a space uses (§4.2)."""
 from __future__ import annotations
 
+import hashlib
 import json
-import dataclasses
-import os
-import shutil
-from functools import lru_cache
-from pathlib import Path
-from typing import Union
+import re
+from pathlib import Path, PurePosixPath
+from typing import Iterable, Optional, Union
 
-from .model import CDRF, NamedMap, VERSION, decode, encode
+from . import hashing
+from .core import HASH, Model
+from .problems import Problem, ValidationError, loads, pointer, table, unusable
+from .schemas import Reading, Schema, choose, file_schema
 
-SCHEMA = Path(__file__).parent / "schema" / "cdrf.schema.json"
-
-
-class Problem(str):
-    """One failure: a message, with `pointer` the JSON Pointer (RFC 6901) of the offending value."""
-
-    def __new__(cls, pointer: str, message: str, details=None):
-        self = super().__new__(cls, f"{pointer or '/'}: {message}")
-        self.pointer, self.message = pointer, message
-        self.details = details
-        return self
+VERSION = "5.0"
+_META = {"description", "authors", "license", "url"}
 
 
-class ValidationError(ValueError):
-    """A file that breaks the schema or the rules of the spec. `problems` lists every failure found."""
-
-    def __init__(self, problems: list[Problem]):
-        super().__init__("\n".join(problems))
-        self.problems = problems
-
-
-def pointer(*parts) -> str:
-    """A JSON Pointer from path parts, escaping `~` and `/`."""
-    return "".join("/" + str(p).replace("~", "~0").replace("/", "~1") for p in parts)
-
-
-def source_problems(doc: CDRF, problems) -> list[Problem]:
-    """Point semantic failures into the input's namespace containers, preserving direct full-path keys."""
-    out = []
-    for problem in problems:
-        if not problem.pointer.startswith("/"):
-            out.append(problem)
-            continue
-        value, path = doc, []
-        for part in problem.pointer[1:].split("/"):
-            name = part.replace("~1", "/").replace("~0", "~")
-            if isinstance(value, NamedMap) and name in value:
-                path.extend(value.paths.get(name, (name,)))
-            else:
-                path.append(name)
-            if dataclasses.is_dataclass(value):
-                value = getattr(value, name, None)
-            elif isinstance(value, dict):
-                value = value.get(name)
-            elif isinstance(value, list) and name.isdigit() and int(name) < len(value):
-                value = value[int(name)]
-            else:
-                value = None
-        out.append(Problem(pointer(*path), problem.message, problem.details))
-    return out
-
-
-@lru_cache(maxsize=1)
-def _validator():
-    import jsonschema
-    schema = json.loads(SCHEMA.read_text())
-    return jsonschema.Draft202012Validator(schema)
-
-
-def schema_problems(data) -> list[Problem]:
-    """Every schema failure of parsed JSON `data`, deepest first within each branch."""
-    out = []
-    for e in sorted(_validator().iter_errors(data), key=lambda e: list(e.absolute_path)):
-        best = e
-        while best.context:  # oneOf/anyOf: report the branch that got furthest
-            best = max(best.context, key=lambda c: len(c.absolute_path))
-        out.append(Problem(pointer(*best.absolute_path), best.message))
-    return out
-
-
-def read(source: Union[str, Path, dict], schema: bool = True, search=()) -> CDRF:
-    """Read a `.cdrf` document.
-
-    - `source`: a path, JSON text, or already-parsed JSON. A path sets `CDRF.base` to its directory.
-    - `schema`: check `source` against the JSON schema. Pass `False` only for JSON a program built itself; the
-      first check imports `jsonschema`, which can take a second.
-    - `search`: directories used to locate a derived Space's source by name and hash.
-
-    Raises `ValidationError` when `schema` is set and the JSON breaks the schema. Semantic rules are checked by
-    `validate`.
-    """
-    base = None
+def _json(source: Union[str, Path, dict], base: Optional[Path]) -> tuple[dict, Optional[Path]]:
     if isinstance(source, dict):
-        data = source
-    else:
-        text = source
-        if isinstance(source, Path) or (isinstance(source, str) and not source.lstrip().startswith("{")):
-            path = Path(source)
-            text, base = path.read_text(encoding="utf-8"), path.resolve().parent
-        data = json.loads(text)
+        return source, base
+    if isinstance(source, Path) or not source.lstrip().startswith("{"):
+        path = Path(source)
+        source, base = path.read_bytes(), path.resolve().parent
+    try:
+        return loads(source), base
+    except ValueError as e:
+        raise ValidationError([Problem("", f"not JSON: {e}")]) from e
+
+
+def _outer(data) -> None:
+    """The file's own entries. What is inside the space and the robots is the core's to check."""
+    if not isinstance(data, dict):
+        raise ValidationError([Problem("", "expected an object")])
+    if bad := unusable(data):
+        raise ValidationError(bad)
     if data.get("cdrf") != VERSION:
         raise ValidationError([Problem("/cdrf", f"expected CDRF {VERSION}, got {data.get('cdrf')!r}")])
-    problems = schema_problems(data) if schema else []
+    problems = [Problem("", f"unknown entry '{k}'") for k in data if k not in ("cdrf", "meta", "schemas", "space", "robots")]
+    for k in ("meta", "schemas", "space", "robots"):
+        if k in data and not isinstance(data[k], dict):
+            problems.append(Problem(pointer(k), "expected an object"))
+        elif k == "meta":
+            problems += [Problem("/meta", f"unknown entry '{m}'") for m in data.get(k, {}) if m not in _META]
+    if not problems:
+        for k in ("schemas", "files"):
+            if not isinstance(data.get("space", {}).get(k, {}), dict):
+                problems.append(Problem(pointer("space", k), "expected an object"))
+    if "space" not in data and not data.get("robots"):
+        problems.append(Problem("", "holds neither a space nor a robot"))
     if problems:
         raise ValidationError(problems)
-    asset_sources = None
-    if isinstance(data.get("space"), dict) and "extends" in data["space"]:
-        from .derive import materialize
-        data, asset_sources = materialize(data, base, search)
-        problems = schema_problems(data)
-        if problems:
-            raise ValidationError(problems)
+
+
+def _table(space: dict, base: Optional[Path]) -> tuple[dict[str, bytes], list[str]]:
+    """The contents of a space's files, by path, each with the hash the table gives; and what could not be checked."""
+    listed, out, problems = space.get("files", {}), {}, []
+    for path, given in listed.items():
+        at = "/space" + pointer("files", path)
+        parts = PurePosixPath(path)
+        if parts.is_absolute() or ".." in parts.parts or "\\" in path:
+            problems.append(Problem(at, "a path is relative to the file, inside its folder, and written with '/'"))
+        elif not isinstance(given, str) or not HASH.fullmatch(given):
+            problems.append(Problem(at, "expected sha256: and 64 hex digits"))
+        elif base is not None:
+            try:
+                out[path] = (base / path).read_bytes()
+            except OSError as e:
+                problems.append(Problem(at, f"cannot be read: {e.strerror}"))
+                continue
+            if (got := _sha(out[path])) != given:
+                problems.append(Problem(at, f"hashes to {got}, not {given} (`cdrf files` updates the table)"))
+    if problems:
+        raise ValidationError(problems)
+    return out, ["the space's files were not checked: the JSON was given without a folder"] if listed and base is None else []
+
+
+def _sha(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def _reading(space: dict, beside: dict, base, schemas, extra) -> Reading:
+    contents, notes = _table(space, base)
+    reading = choose(space.get("schemas", {}), beside, schemas, extra, lambda path: file_schema(path, contents))
+    reading.notes[:0] = notes
+    reading.files = None if notes else contents
+    return reading
+
+
+def read(source: Union[str, Path, dict], schemas: Optional[Iterable[str]] = None, extra: Iterable[Schema] = (),
+         base: Optional[Path] = None) -> Model:
+    """Read a CDRF file and check everything in it that can be checked.
+
+    - `source`: a path, JSON text, or parsed JSON.
+    - `schemas`: the set to read it against, as names; every required schema of the file must be in it. `None` takes
+      every schema there is a definition of.
+    - `extra`: definitions besides the standard ones and those in the space's files table.
+    - `base`: the folder the space's files are in, when `source` is not a path.
+
+    Raises `ValidationError` with every problem found.
+    """
+    data, base = _json(source, base)
+    _outer(data)
+    if "space" not in data:
+        space, base = _space_elsewhere(data["robots"], base)
+        data = {**data, "space": space}
+    reading = _reading(data["space"], data.get("schemas", {}), base, schemas, tuple(extra))
+    return Model(data, reading)
+
+
+def _space_elsewhere(robots: dict, base: Optional[Path]) -> tuple[dict, Path]:
+    """The space that the robots of a file without one name by path, and its folder."""
+    paths = [table(table(g).get("space")).get("path") for g in robots.values()]
+    path = paths[0]
+    if not isinstance(path, str) or any(p != path for p in paths):
+        raise ValidationError([Problem("/robots", "the file has no space, so every robot must name the same one by 'path'")])
     try:
-        doc = decode(CDRF, data)
-    except ValueError as error:
-        raise ValidationError([Problem("", str(error))]) from error
-    if asset_sources:
-        from dataclasses import replace
-        doc = replace(doc, space=replace(doc.space, asset_sources=asset_sources))
-    return doc if base is None else CDRF(doc.cdrf, doc.meta, doc.space, doc.graphs, base)
+        data, found = _json((base or Path.cwd()) / path, None)
+    except OSError as e:
+        raise ValidationError([Problem("/robots", f"the space at {path} cannot be read: {e.strerror}")]) from e
+    _outer(data)
+    if "space" not in data:
+        raise ValidationError([Problem("/robots", f"{path} holds no space")])
+    return data["space"], found
+
+
+def check(source, **options) -> list[Problem]:
+    """Every problem in a file; `[]` when it is valid. `options` are `read`'s."""
+    try:
+        read(source, **options)
+    except ValidationError as e:
+        return e.problems
+    return []
+
+
+def space_hash(space: dict, extra: Iterable[Schema] = (), base: Optional[Path] = None) -> str:
+    """The hash of a space given as JSON (§12), before any robot names it."""
+    _outer({"cdrf": VERSION, "space": space})
+    return hashing.space_hash(space, _reading(space, {}, base, None, tuple(extra)))
+
+
+def partial_hash(space: dict, extra: Iterable[Schema] = (), base: Optional[Path] = None) -> Optional[hashing.PartialHash]:
+    """The hash of the part of a space there are definitions for, when `space_hash` can't be worked out; else `None`."""
+    _outer({"cdrf": VERSION, "space": space})
+    return hashing.partial_hash(space, _reading(space, {}, base, None, tuple(extra)))
+
+
+def update_files(path: Union[str, Path]) -> list[str]:
+    """Write the present hash of every file in the table of the space at `path`; returns the paths whose hash changed.
+    The rest of the text is left as it is."""
+    path = Path(path)
+    text = path.read_text(encoding="utf-8")
+    listed = table(table(table(loads(text)).get("space")).get("files"))
+    changed = []
+    for name, given in listed.items():
+        now = _sha((path.parent / name).read_bytes())
+        if now != given:
+            entry = re.compile(re.escape(json.dumps(name, ensure_ascii=False)) + r"(\s*:\s*)" + re.escape(json.dumps(given)))
+            text, n = entry.subn(lambda m: json.dumps(name, ensure_ascii=False) + m[1] + json.dumps(now), text)
+            if n != 1:
+                raise ValueError(f"cannot find the entry of {name} in {path}")
+            changed.append(name)
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
+
+
+def write(data: dict) -> str:
+    """A file's JSON as text: two-space indent, lists of plain values on one line."""
+    return _dump(data, 0) + "\n"
 
 
 def _dump(v, indent: int) -> str:
@@ -132,35 +179,3 @@ def _dump(v, indent: int) -> str:
         return "[\n" + ",\n".join(inner + _dump(i, indent + 2) for i in v) + "\n" + pad + "]"
     items = [f"{inner}{json.dumps(k, ensure_ascii=False)}: {_dump(i, indent + 2)}" for k, i in v.items()]
     return "{\n" + ",\n".join(items) + "\n" + pad + "}"
-
-
-def write(doc: CDRF) -> str:
-    """`doc` as JSON text: 2-space indent, arrays of scalars on one line, fields in spec order."""
-    return _dump(encode(doc), 0) + "\n"
-
-
-def save(doc: CDRF, path: Union[str, Path]) -> None:
-    """Write `doc` to `path`, and copy its space's assets from `doc.base` beside it (same relative paths), so the
-    folder is whole on its own; a copy already there is overwritten."""
-    path = Path(path)
-    destination = path.resolve().parent
-    output = doc
-    if doc.space is not None and doc.base is not None and doc.space.imports:
-        refs = {name: dataclasses.replace(ref, path=os.path.relpath((doc.base / ref.path).resolve(), destination))
-                if ref.path is not None else ref for name, ref in doc.space.imports.items()}
-        output = dataclasses.replace(doc, space=dataclasses.replace(doc.space, imports=refs))
-    path.write_text(write(output), encoding="utf-8")
-    if doc.space is None:
-        return
-    from .space import Ctx
-    ctx, dst = Ctx(doc.space, "", "/space", doc.base), destination
-    for rel in dict.fromkeys([*(doc.space.assets or {}), *(m.path for m in (doc.space.modules or {}).values())]):
-        origin = ctx.asset_base(rel)
-        if origin is None:
-            continue
-        src = Path(origin).resolve()
-        if src == dst:
-            continue
-        to = dst / rel
-        to.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src / rel, to)

@@ -1,70 +1,86 @@
-"""The MJCF converter (SPEC §11.6): one graph as one MuJoCo model file holding only the robot, plus its sidecar.
+"""The MJCF converter (SPEC §11.6): one robot as one MuJoCo model file holding only the robot, plus its sidecar.
 
-The bodies are the tree converters' links (`_common`), each frame parallel to the base node's. Joints in series (a
-double joint, an anchor's joints) are several joints in one body, so MJCF needs no stages. Every body's inertial is
-written out from the resolved mass properties (`inertiafromgeom="false"`), so MuJoCo's own mesh inertia is never
-used. Contact and solver settings stay MuJoCo's defaults unless the graph states them (friction, soft contact), but
-couplings are stiffer (`_COUPLING`). No floor, light or `<option>`: attach the robot to a scene (`MjSpec.attach`,
-`<include>`).
-
-Meshes are referenced by their path relative to the document's base; `save` copies them beside the file.
+Everything is read through the schemas, so it is what the file says once every schema has had its say. Each separate
+piece of the robot is a tree of bodies under the world, their frames parallel to the piece's root. Every body's inertial is
+written out (`inertiafromgeom="false"`), so MuJoCo's own mesh inertia is never used. Contact and solver settings stay
+MuJoCo's defaults unless the file states them. No floor or light: attach the robot to a scene (`MjSpec.attach`, `<include>`).
 """
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import math
-import shutil
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 from typing import Optional, Union
+from xml.sax.saxutils import quoteattr
 
 from .. import inertia as M
 from ..frames import Tf
-from ..model import CDRF, VERSION
-from ..resolve import RDrive, Resolved, RHyperedge, RJoint, RNode, RShape, resolve
-from ._common import (Out, axis_in_base, contact_defaults, f, followers, lost_collisions, mesh_path, sidecar,
-                      stage, tree, v)
+from ..problems import NoFolder
+from ..standard.frames import pose_tf
+from ._common import STAGE_INERTIA, WORLD, Body, BodyJoint, Out, bodies, check_schemas, exclusions, f, inertial, one_robot, read, sidecar, stage, v
 
 TARGET = "mjcf"
-UNLIMITED = 3.4e38
+REQUIRES = ("graph", "frames", "rigid_body", "joints")
+"""The schemas a file must have. `rigid_body` brings `shapes`, `visual`, `collision`, `mass` and `materials`."""
+READS = ("shapes", "visual", "collision", "mass", "materials", "contact", "joint_limits", "joint_dynamics", "springs", "drives",
+         "sensors", "rigid_merging", "solver")
+"""The schemas it writes besides: what it can of each."""
+
 _FRICTION = {"sliding": 1.0, "torsional": 0.005, "rolling": 0.0001}  # MuJoCo's defaults
-_COUPLING = {"solref": (0.004, 1.0), "solimp": (0.999, 0.999, 0.001)}  # MuJoCo's defaults let the ratio drift
-_SENSORS = {"touch": ["touch"], "force": ["force"], "torque": ["torque"], "imu": ["accelerometer", "gyro"],
-            "magnetometer": ["magnetometer"], "velocimeter": ["velocimeter"], "frame": ["framepos", "framequat"]}
+_SENSORS = {"touch": {"": "touch"}, "force": {"": "force"}, "torque": {"": "torque"}, "imu": {".acc": "accelerometer", ".gyro": "gyro"},
+            "magnetometer": {"": "magnetometer"}, "velocimeter": {"": "velocimeter"}, "frame": {".pos": "framepos", ".quat": "framequat"}}
+_INTEGRATORS = {"semi_implicit": "Euler", "implicit": "implicit", "rk4": "RK4"}
+_MESHES = (".stl", ".obj", ".msh")  # what MuJoCo reads
+_FACES = 200_000  # the most it reads from an STL
+_TINY = 1e-15  # kg m²: an inertia it takes for none
+_DEPTH = 490  # bodies in a row: its XML reader stops at 500 elements inside each other
+_GROUPS = 29  # with the bits of `world` and `default`, all that fit a signed 32-bit number
 
 
 @dataclass
-class MJCFBody:
-    """One converted graph.
+class MJCF:
+    """One converted robot.
 
     - `xml`: the MJCF file.
-    - `name`: the model and its root body, the base node's id.
-    - `fixed`: whether the base is attached to the world (anchored) rather than free.
-    - `link_of`: node id → the body it is in.
-    - `links`: body → its node ids, head first.
-    - `joints`: joint name → its body, anchor joints included.
-    - `drivers`: joint name → `(node id, drive name)` of the drive turning it.
-    - `gears`: joint, tendon or slider-crank name → its actuator's gear: 1 for a position or velocity drive.
-    - `sensors`: sensor name → `(body, site name)`; an imu or frame site gives two (`.acc`/`.gyro`, `.pos`/`.quat`).
-    - `assets`: path in the file → the mesh file it is copied from on `save`.
-    - `sidecar`: SPEC §11.4.
+    - `roots`: the roots' bodies, one for each separate piece.
+    - `body_of`: node id → the body it is in; `nodes`: body → its node ids, the one it is named after first.
+    - `joints`: joint name → `(section, id, joint)`, as `cdrf.RobotJoint.key` has it.
+    - `drives`: actuator name → `(section, id, drive)`; `gears`: actuator name → its gear, 1 for a position or velocity drive.
+    - `geoms`: geom name → `(node id, shape)`.
+    - `sensors`: sensor name → `(node id, sensor)`; an imu or frame gives two (`.acc`/`.gyro`, `.pos`/`.quat`).
+    - `assets`: path in the file → the mesh's contents, written by `save`.
+    - `sidecar`: SPEC §11.5.
     """
     xml: str
-    name: str
-    fixed: bool
-    link_of: dict[str, str]
-    links: dict[str, list[str]]
-    joints: dict[str, str]
-    drivers: dict[str, tuple[str, str]]
+    roots: list[str]
+    body_of: dict[str, str]
+    nodes: dict[str, list[str]]
+    joints: dict[str, tuple[str, str, str]]
+    drives: dict[str, tuple[str, str, str]]
     gears: dict[str, float]
+    geoms: dict[str, tuple[str, str]]
     sensors: dict[str, tuple[str, str]]
-    assets: dict[str, Path]
-    sidecar: dict = field(default_factory=dict)
+    assets: dict[str, bytes]
+    sidecar: dict
 
 
-def _wxyz(R) -> str:
-    x, y, z, w = Tf(R).quat
-    return v((w, x, y, z))
+def convert(robot, strict: bool = False, keep_bodies: bool = False) -> MJCF:
+    """Convert a robot to MJCF.
+
+    - `robot`: a robot of a file that was read, or that file when it holds one.
+    - `strict`: refuse anything MJCF would drop or emulate, instead of reporting it.
+    - `keep_bodies`: every node that is a body in the file is its own MuJoCo body, even where it can't move, and a body has
+      all its joints in itself, with no stage bodies between them.
+
+    Raises `ValidationError` naming every refusal: a schema it needs or doesn't know, a loop, an anchored node that is not a
+    root, a mesh MuJoCo can't read.
+    """
+    robot, out = one_robot(robot), Out(strict)
+    check_schemas(robot.model, "MJCF", REQUIRES, READS, out)
+    return _Writer(robot, out, keep_bodies).written()
 
 
 def _range(lo: float, hi: float) -> str:
@@ -72,476 +88,383 @@ def _range(lo: float, hi: float) -> str:
     return v((lo - 1e-9 * max(1.0, abs(lo)) if lo == hi else lo, hi))
 
 
-def convert(r: Union[Resolved, CDRF], strict: bool = False, keep_bodies: bool = False) -> MJCFBody:
-    """Convert a resolved graph (or a document, resolved first) to MJCF.
+def _place(tf: Tf, turned: bool = True) -> str:
+    """`pos` and `quat`; with `turned` false, no `quat` where there is no turn."""
+    x, y, z, w = tf.quat
+    return f'pos="{v(tf.p)}"' + (f' quat="{v((w, x, y, z))}"' if turned or not tf.close(Tf(p=tf.p)) else "")
 
-    - `r`: the graph.
-    - `strict`: refuse anything MJCF would drop or emulate, instead of reporting it.
-    - `keep_bodies`: keep the source robot's bodies: every node with a body is its own MuJoCo body, even across a
-      rigid edge, and an edge's joints all sit on its child body, with no stage bodies between them.
 
-    Raises `ValidationError` naming every refusal: a cycle, several components, an anchored node besides the base,
-    a jointed edge entered from its child, a joint type MJCF has no element for.
-    """
-    if isinstance(r, CDRF):
-        r = resolve(r)
-    out = Out(strict)
-    t = tree(r, "MJCF", out, ("coupling", "fixed_tendon", "spatial_tendon", "slider_crank"), keep_bodies)
-    led = followers(r, out)
-    base = r.nodes[t.base]
-    meshes: dict[tuple, str] = {}  # (path, scale) → asset name
-    assets: dict[str, Path] = {}
-    asset_xml, tendon_xml, actuator_xml, sensor_xml = [], [], [], []
-    routed = {(step, n, s) for h in r.hyperedges.values() for step, n, s in h.route}  # what hyperedges use
-    routed |= {("site", *end) for h in r.hyperedges.values() for end in (h.crank, h.slider) if end is not None}
-    joints, drivers, gears, sensors = {}, {}, {}, {}
-    separate_visuals = any(n.body is not None and n.body.visual is not n.body.collision and n.body.visual
-                           for n in r.nodes.values())
-    bits = _collision_bits(r, out)
+class _Writer:
+    """The parts of one file as they are written."""
 
-    def actuator(d: RDrive, name: str, target: str, where: str, force: Optional[tuple] = None) -> bool:
-        """Write drive `d` as actuator `name`; whether it was written.
+    def __init__(self, robot, out: Out, keep: bool):
+        self.robot, self.out, self.keep = robot, out, keep
+        self.tree = bodies(robot, "MJCF", out, keep)
+        self.assets: dict[str, bytes] = {}
+        self.meshes: dict[tuple, str] = {}  # (path, scale) → asset name
+        self.asset_xml: list[str] = []
+        self.actuator_xml: list[str] = []
+        self.sensor_xml: list[str] = []
+        self.joints, self.drives, self.gears, self.geoms, self.sensors = {}, {}, {}, {}, {}
+        self.looks = {n.id: n.type.field("visual.shapes", default={}) for n in robot.elements("nodes")}
+        self.bits = self._bits()
 
-        - `target`: the XML attributes naming what it acts on.
-        - `force`: the least and greatest force it may put on that; `None` when the joint holds its limits.
-        """
-        servo, gains = d.control in ("position", "velocity"), d.gains or {}
-        if not servo and d.control != "torque":
-            out.note(where, f"a {d.control} drive; the MJCF converter doesn't write it", "dropped")
-            return False
+    def written(self) -> MJCF:
+        t, out, space = self.tree, self.out, self.robot.space
+        if "world" in t.body:
+            out.refuse("nodes/world", "MuJoCo keeps the name 'world' for the world")
+        for b in t.body.values():
+            for j in sorted(b.joints, key=lambda j: j.name):
+                if j.start:
+                    out.note(j.where, f"initial {j.start}; the file starts at 0", "dropped")
+        for h in self.robot.elements("hyperedges"):
+            out.note(f"hyperedges/{h.id}", "a hyperedge: the converter writes none", "dropped")
+        loose = [r for r in t.roots if t.anchors[r] is None]
+        for r in loose[1:]:
+            out.note(f"nodes/{r}", f"starts at the world's origin, as {loose[0]} does", "default")
+        world = [line for r in t.roots for line in self._body(t.body[r], 2)]
+        exclude = exclusions(t, self._skips, out)
+        option = self._option()
+        out.check()
+        group = ' group="3"' if any(self.looks.values()) else ""
+        parts = [f'<mujoco model="{t.roots[0] if t.roots else self.robot.id}">',
+                 '  <compiler angle="radian" inertiafromgeom="false" autolimits="true"/>', *option, "  <default>",
+                 f'    <default class="collision"><geom{group}/></default>',
+                 '    <default class="visual"><geom contype="0" conaffinity="0" group="1"/></default>', "  </default>"]
+        for tag, lines in (("asset", self.asset_xml), ("worldbody", world),
+                           ("contact", [f'    <exclude body1="{a}" body2="{b}"/>' for a, b in exclude]),
+                           ("actuator", self.actuator_xml), ("sensor", self.sensor_xml)):
+            if lines or tag == "worldbody":
+                parts += [f"  <{tag}>", *lines, f"  </{tag}>"]
+        return MJCF("\n".join([*parts, "</mujoco>"]), list(t.roots), dict(t.body_of), {n: list(b.nodes) for n, b in t.body.items()},
+                    self.joints, self.drives, self.gears, self.geoms, self.sensors, self.assets, sidecar(self.robot, TARGET, out))
+
+    def _option(self) -> list[str]:
+        """`<option>`, when the space states any of it. Gravity and the like are the scene's."""
+        space = self.robot.space
+        attrs = []
+        if (step := read(space, "solver.timestep")) is not None:
+            attrs.append(f'timestep="{f(step)}"')
+        if (how := read(space, "solver.integrator")) is not None:
+            attrs.append(f'integrator="{_INTEGRATORS[how]}"')
+        if (most := read(space, "solver.iterations")) is not None:
+            attrs.append(f'iterations="{most}"')
+        return [f'  <option {" ".join(attrs)}/>'] if attrs else []
+
+    # --- bodies ---
+    def _body(self, b: Body, depth: int) -> list[str]:
+        """A body, what hangs from it, and a stage body around it for every joint but its last."""
+        t, out = self.tree, self.out
+        anchor = t.anchors.get(b.name)
+        parent = t.body[b.parent].frame.p if b.parent is not None else (0.0, 0.0, 0.0)
+        at = anchor if anchor is not None else Tf(p=tuple(x - y for x, y in zip(b.frame.p, parent)))
+        stages = [] if self.keep else b.joints[:-1]
+        lines, ind = [], "  " * depth
+        for j in stages:
+            mass, i = stage(self.robot.space, b.where, out)
+            lines += [f'{ind}<body name="{j.name}.stage" {_place(at, turned=False)}>', f"{ind}  {self._joint(j)}",
+                      f'{ind}  <inertial pos="0.0 0.0 0.0" mass="{f(mass)}" diaginertia="{v((i, i, i))}"/>']
+            at, ind = Tf(), ind + "  "
+        inner = ind + "  "
+        if depth + len(stages) > _DEPTH:
+            out.refuse(b.where, f"more than {_DEPTH} bodies in a row, stages included; MuJoCo cannot read that")
+            return []
+        lines.append(f'{ind}<body name="{b.name}" {_place(at, turned=False)}>')
+        if b.parent is None and anchor is None:
+            lines.append(f"{inner}<freejoint/>")
+        lines += [inner + self._joint(j) for j in b.joints[len(stages):]]
+        lines += [inner + x for x in self._inertial(b)]
+        for n, tf in b.nodes.items():
+            lines += [inner + x for x in self._geoms(n, tf)]
+        for n, tf in b.nodes.items():
+            lines += [inner + x for x in self._sites(b, n, tf)]
+        for c in b.children:
+            lines += self._body(t.body[c], depth + len(stages) + 1)
+        return lines + [f'{"  " * (depth + k)}</body>' for k in range(len(stages), -1, -1)]
+
+    def _inertial(self, b: Body) -> list[str]:
+        m = inertial(b, self.robot, self.out)
+        if m is None:
+            if self.keep:
+                return []  # massless, as in the file; MuJoCo checks that whatever moves has mass
+            mass, i = stage(self.robot.space, b.where, self.out)
+            return [f'<inertial pos="0.0 0.0 0.0" mass="{f(mass)}" diaginertia="{v((i, i, i))}"/>']
+        e = M.entries(self._solid_inertia(b, m))
+        diagonal = all(e[k] == 0 for k in ("ixy", "ixz", "iyz"))
+        tensor = (f'diaginertia="{v(e[k] for k in ("ixx", "iyy", "izz"))}"' if diagonal else
+                  f'fullinertia="{v(e[k] for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz"))}"')
+        return [f'<inertial pos="{v(m.com)}" mass="{f(m.mass)}" {tensor}/>']
+
+    def _solid_inertia(self, b: Body, m: M.MassProps) -> list:
+        """The inertia of a body, or the nearest that MuJoCo takes: about each principal axis more than 0, and about none more
+        than about the other two together. A thin plate can miss that by a rounding, and a point mass has none at all."""
+        import numpy as np
+        about, axes = np.linalg.eigh(np.array(m.inertia, dtype=float))  # smallest first
+        if about[0] > _TINY and about[0] + about[1] > about[2] * (1 + 1e-10):
+            return m.inertia
+        if about[0] <= _TINY:
+            self.out.note(b.where, f"an inertia of 0 about some axis; MuJoCo needs more, and gets {STAGE_INERTIA} kg m²", "default")
+            about = np.where(about <= _TINY, STAGE_INERTIA, about)
+            about.sort()
+        about[2] = min(about[2], (about[0] + about[1]) * (1 - 1e-10))
+        if not any(m.inertia[r][c] for r in range(3) for c in range(3) if r != c):
+            order = np.argsort(np.argsort(np.diag(m.inertia), kind="stable"), kind="stable")
+            return np.diag(about[order]).tolist()
+        whole = axes @ np.diag(about) @ axes.T
+        return ((whole + whole.T) / 2).tolist()
+
+    # --- joints and drives ---
+    def _joint(self, j: BodyJoint) -> str:
+        attrs = [f'name="{j.name}"', f'type="{"slide" if j.joint.type == "prismatic" else "hinge"}"', f'pos="{v(j.origin)}"',
+                 f'axis="{v(j.axis)}"']
+        if (limits := j.get("joint_limits.limits")) is not None:
+            attrs.append(f'range="{_range(*limits)}"')
+        spring = j.get("springs.joints") or {}
+        for attr, x in (("stiffness", spring.get("stiffness")), ("springref", spring.get("rest")), ("damping", j.get("joint_dynamics.damping")),
+                        ("frictionloss", j.get("joint_dynamics.friction")), ("armature", j.get("joint_dynamics.armature"))):
+            if x:
+                attrs.append(f'{attr}="{f(x)}"')
+        if (effort := j.get("joint_limits.effort")) is not None:
+            attrs.append(f'actuatorfrcrange="{_range(-effort, effort)}"')
+        if j.get("joint_limits.velocity") is not None:
+            self.out.note(j.where, "a velocity limit; MuJoCo has none", "dropped")
+        self.joints[j.name] = j.joint.key
+        for name, d in read(j.of, "drives.drives", {}).items():
+            if d["joint"] == j.joint.name:
+                self._drive(j, name, d)
+        return f'<joint {" ".join(attrs)}/>'
+
+    def _drive(self, j: BodyJoint, name: str, d: dict) -> None:
+        """A drive as an actuator named after its joint, or a report of why it isn't written."""
+        where = f"{j.of.section}/{j.of.id}/drives/{name}"
+
+        def dropped(what: str) -> None:
+            self.out.note(where, what, "dropped")
+        control, gains = d["control"], {k: x for k, x in (d["gains"] or {}).items() if x is not None}
+        servo = control in ("position", "velocity")
+        if control is None:
+            return dropped("a drive that doesn't say its control")
         if servo and "kp" not in gains:
-            out.note(where, f"a {d.control} drive without kp", "dropped")
-            return False
-        if d.time_constant:
-            out.note(where, "drive time_constant", "dropped")
+            return dropped(f"a {control} drive without kp")
+        if d["time_constant"]:
+            dropped("time_constant")
         if servo:  # the action is the target; MuJoCo's gear would scale the measured position or speed too
-            if d.gear != 1:
-                out.note(where, f"gear; a {d.control} drive's action is its target", "dropped")
-            for k in ("ki",) if d.control == "position" else ("kd", "ki"):
+            if d["gear"] != 1:
+                dropped(f"gear; a {control} drive's action is its target")
+            for k in ("ki",) if control == "position" else ("kd", "ki"):
                 if gains.get(k):
-                    out.note(where, f"{k}; MuJoCo's {d.control} actuator has none", "dropped")
-        if d.control == "position":
+                    dropped(f"{k}; MuJoCo's {control} actuator has none")
+        if control == "position":
             tag, attrs = "position", f'kp="{f(gains["kp"])}" kv="{f(gains.get("kd", 0.0))}"'
-        elif d.control == "velocity":
+        elif control == "velocity":
             tag, attrs = "velocity", f'kv="{f(gains["kp"])}"'
         else:
-            tag, attrs = "motor", f'gear="{f(d.gear)}"'
-        gear = 1.0 if servo else d.gear
-        if force is not None and gear:  # MuJoCo limits the force before its gear scales it
-            attrs += f' forcerange="{_range(*sorted(x / gear for x in force))}"'
-        rng = "" if d.action_range is None else f' ctrlrange="{_range(*d.action_range)}"'
-        actuator_xml.append(f'    <{tag} name="{name}" {target} {attrs}{rng}/>')
-        gears[name] = gear
-        return True
+            tag, attrs = "motor", f'gear="{f(d["gear"])}"'
+        rng = "" if d["action_range"] is None else f' ctrlrange="{_range(*d["action_range"])}"'
+        self.actuator_xml.append(f'    <{tag} name="{j.name}" joint="{j.name}" {attrs}{rng}/>')
+        self.drives[j.name], self.gears[j.name] = (j.of.section, j.of.id, name), 1.0 if servo else d["gear"]
 
-    def tendon(h: RHyperedge) -> None:
-        where, spatial = f"hyperedges/{h.id}", h.kind == "spatial_tendon"
-        attrs = [f'name="{h.id}"']
-        if h.stiffness:  # a cord only pulls: no force up to its rest length
-            rest = h.rest_length or 0.0
-            attrs.append(f'stiffness="{f(h.stiffness)}" springlength="{v((0.0, rest) if spatial else (rest,))}"')
-        if h.damping:
-            attrs.append(f'damping="{f(h.damping)}"')
-        if h.limit is not None:
-            attrs.append(f'range="{_range(*h.limit)}"')
-        if spatial:
-            path = [f'<geom geom="{n}.{s}.wrap"/>' if step == "wrap" else f'<site site="{n}.{s}"/>'
-                    for step, n, s in h.route]
-        else:
-            coefs: dict[str, float] = {}
-            for e, k, coef in h.joints:
-                coefs[f"{e}/{k}"] = coefs.get(f"{e}/{k}", 0.0) + coef
-            path = [f'<joint joint="{n}" coef="{f(coef)}"/>' for n, coef in coefs.items()]
-        tag = "spatial" if spatial else "fixed"
-        tendon_xml.extend([f'    <{tag} {" ".join(attrs)}>', *(f"      {p}" for p in path), f"    </{tag}>"])
-        if h.drive is not None:
-            drive(h, f'tendon="{h.id}"')
-
-    def drive(h: RHyperedge, target: str) -> None:
-        """Write `h`'s drive as an actuator named after it; `target` as in `actuator`."""
-        d, where = h.drive, f"hyperedges/{h.id}"
-        if d.transmission != "joint":
-            out.note(where, "a site-transmission drive", "dropped")
-            return
-        most = UNLIMITED if d.effort is None else d.effort
-        force = (-most, 0.0) if h.kind == "spatial_tendon" else None if d.effort is None else (-most, most)
-        if actuator(d, h.id, target, where, force) and d.velocity is not None:
-            out.note(where, "a velocity limit; MuJoCo has none", "dropped")
-
-    def joint(j: RJoint, body: str, pos, axis, ind: str) -> str:
-        where = f"joints/{j.name}"
-        if j.type not in ("revolute", "continuous", "prismatic"):
-            out.refuse(where, f"a {j.type} joint; the MJCF converter does not write it yet")
-            return ""
-        attrs = [f'name="{j.name}"', f'type="{"slide" if j.type == "prismatic" else "hinge"}"',
-                 f'pos="{v(pos)}"', f'axis="{v(axis)}"']
-        if j.limit is not None and j.type != "continuous":
-            attrs.append(f'range="{_range(*j.limit)}"')
-        dyn = j.dynamics
-        for k, a in (("stiffness", "stiffness"), ("spring_ref", "springref"), ("damping", "damping"),
-                     ("friction", "frictionloss"), ("armature", "armature")):
-            if dyn.get(k):
-                attrs.append(f'{a}="{f(dyn[k])}"')
-        attrs += [f'{k}="{v(x)}"' for k, x in j.mujoco.items()]
-        if j.driver is not None:
-            d = r.nodes[j.driver[0]].drives[j.driver[1]]
-            if d.effort is not None:
-                attrs.append(f'actuatorfrcrange="{_range(-d.effort, d.effort)}"')
-            if d.velocity is not None:
-                out.note(where, "a velocity limit; MuJoCo has none", "dropped")
-            if actuator(d, j.name, f'joint="{j.name}"', where):
-                drivers[j.name] = j.driver
-        joints[j.name] = body
-        return f'{ind}<joint {" ".join(attrs)}/>'
-
-    def shape(tag: str, s: RShape, T: Tf, where: str) -> Optional[str]:
-        d = s.dims
-        if s.kind == "box":
-            g = f'type="box" size="{v(c / 2 for c in d["size"])}"'
-        elif s.kind == "sphere":
-            g = f'type="sphere" size="{f(d["radius"])}"'
-        elif s.kind == "ellipsoid":
-            g = f'type="ellipsoid" size="{v(d["radii"])}"'
-        elif s.kind in ("cylinder", "capsule"):
-            g = f'type="{s.kind}" size="{f(d["radius"])} {f(d["length"] / 2)}"'
-        elif s.kind == "mesh":
-            if d["convex"] != "hull":
-                out.note(where, f"mesh convex {d['convex']!r}: MuJoCo collides the hull", "emulated")
-            src = mesh_path(s)
-            rel = d["path"] if s.base is not None else src.name
-            key = (rel, tuple(d["scale"]))
-            if key not in meshes:
-                meshes[key] = f"{Path(rel).stem}.{len(meshes)}"
-                assets[rel] = src
-                asset_xml.append(f'    <mesh name="{meshes[key]}" file="{rel}" scale="{v(d["scale"])}"/>')
-            g = f'type="mesh" mesh="{meshes[key]}"'
-        else:
-            out.note(where, f"a {s.kind} shape", "dropped")
-            return None
-        attrs = [f'class="{tag}"', g, f'pos="{v(T.p)}"', f'quat="{_wxyz(T.R)}"']
-        if tag == "collision":
-            contact_defaults(s.friction, s.restitution, s.contact, where, "MuJoCo", out)
-            if s.friction:
-                fr = s.friction
-                slide = fr.get("dynamic", fr.get("static", _FRICTION["sliding"]))
-                if fr.get("static") is not None and fr.get("dynamic") is not None and fr["static"] != fr["dynamic"]:
-                    out.note(where, "static friction; MuJoCo has one sliding coefficient (the dynamic one)",
-                             "dropped")
-                spin = [fr.get(k, _FRICTION[k]) for k in ("torsional", "rolling")]
-                attrs.append(f'friction="{v((slide, *spin))}"')
-            if s.restitution is not None:
-                out.note(where, "restitution; MuJoCo has no coefficient for it", "dropped")
-            if "solref" in s.mujoco:
-                if s.contact:
-                    out.note(where, "contact stiffness and damping; `mujoco.solref` is written instead", "dropped")
-            elif s.contact and len(s.contact) == 2:
-                attrs.append(f'solref="{v((-s.contact["stiffness"], -s.contact["damping"]))}"')
-            elif s.contact:
-                out.note(where, f"contact {next(iter(s.contact))}; MuJoCo needs both stiffness and damping",
-                         "dropped")
-            if s.margin is not None:
-                attrs.append(f'margin="{f(s.margin)}"')
-            # condim and priority are integers; the rest are vectors
-            attrs += [f'{k}="{v(x)}"' if isinstance(x, tuple) else f'{k}="{int(x)}"' for k, x in s.mujoco.items()]
-            for k in s.vsim:
-                out.note(where, f"vsim.{k}; MuJoCo has no such setting", "dropped")
-            if bits is not None:
-                attrs.append(f'contype="{bits[s.group][0]}" conaffinity="{bits[s.group][1]}"')
-        elif s.color is not None:
-            attrs.append(f'rgba="{v(s.color if len(s.color) == 4 else (*s.color, 1.0))}"')
-        if tag == "visual" and s.texture is not None:
-            out.note(where, "a texture", "dropped")
-        return " ".join(attrs)
-
-    def inertial(ln: str, members) -> str:
-        parts = [M.transformed(r.nodes[m].body.mass, T) for m, T in members
-                 if r.nodes[m].body is not None and r.nodes[m].body.mass is not None]
-        if parts:
-            mp = M.combine(parts)
-            e = M.entries(mp.inertia)
-            diagonal = all(e[k] == 0 for k in ("ixy", "ixz", "iyz"))
-            attr = "diaginertia" if diagonal else "fullinertia"
-            keys = ("ixx", "iyy", "izz") if diagonal else ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")
-            inertia = v(e[k] for k in keys)
-            return f'<inertial pos="{v(mp.com)}" mass="{f(mp.mass)}" {attr}="{inertia}"/>'
-        if keep_bodies:
-            return ""  # massless, as in the source; MuJoCo checks that whatever moves has mass
-        feats, where = ((r.edges[t.tree_link[ln][0]].features, f"edges/{t.tree_link[ln][0]}")
-                        if ln in t.tree_link else (r.nodes[ln].features, f"nodes/{ln}"))
-        mass, i = stage(feats, "mujoco", where, out)
-        return f'<inertial pos="0.0 0.0 0.0" mass="{f(mass)}" diaginertia="{v((i, i, i))}"/>'
-
-    def body_xml(ln: str, depth: int) -> list[str]:
-        ind = "  " * depth
-        inner = ind + "  "
-        members = t.members(ln)
-        lines = []
-        if ln == t.base:
-            anchor = base.anchor
-            if anchor is None:
-                lines += [f'{ind}<body name="{ln}" pos="0.0 0.0 0.0">', f"{ind}  <freejoint/>"]
-            else:  # a stage after every joint but the last, at the world origin
-                feats, where = base.features, f"nodes/{base.id}"
-                lines += chain(anchor.joints, (0.0, 0.0, 0.0), ln, anchor.frame, lambda a: a, feats, where, ind)
-        else:
-            eid, _ = t.tree_link[ln]
-            e = r.edges[eid]
-            R = t.port_rotation(r, ln)
-            lines += chain(e.joints, t.joint_origin(ln), ln, None, lambda a: axis_in_base(R, a), e.features,
-                           f"edges/{eid}", ind)
-        n_open = opened[0]
-        ind = "  " * (depth + n_open)
-        inner = ind + "  "
-        if (inr := inertial(ln, members)):
-            lines.append(inner + inr)
-        for m, T in members:
-            b = r.nodes[m].body
-            if b is None:
-                continue
-            if b.deformable is not None:
-                out.note(f"nodes/{m}/body", "a deformable body (MJCF flex) is not written yet", "dropped")
-                continue
-            for i, s in enumerate(b.collision):
-                g = shape("collision", s, T * s.frame, f"nodes/{m}/body/collision/{i}")
-                if g is not None:
-                    lines.append(f'{inner}<geom name="{m}.collision{i}" {g}/>')
-            if b.visual is not b.collision:
-                for i, s in enumerate(b.visual):
-                    g = shape("visual", s, T * s.frame, f"nodes/{m}/body/visual/{i}")
-                    if g is not None:
-                        lines.append(f'{inner}<geom name="{m}.visual{i}" {g}/>')
-        for m, T in members:
-            for sid, site in r.nodes[m].sites.items():
-                name, where, F = f"{m}.{sid}", f"nodes/{m}/sites/{sid}", T * site.frame
-                at = f'pos="{v(F.p)}" quat="{_wxyz(F.R)}"'
-                if ("wrap", m, sid) in routed:
-                    kind, d = site.wrap
-                    size = f(d["radius"])
-                    if kind == "cylinder":
-                        size += f' {f(d["length"] / 2)}'
-                        out.note(where, "a wrap cylinder's length; MuJoCo's has no ends", "dropped")
-                    lines.append(f'{inner}<geom name="{name}.wrap" class="visual" type="{kind}" size="{size}" {at}/>')
-                kind = site.sensor["kind"] if site.sensor is not None else None
-                if kind is not None and kind not in _SENSORS:
-                    out.note(where, f"a {kind} sensor", "dropped")
-                    kind = None
-                if kind is None:
-                    if ("site", m, sid) in routed:
-                        lines.append(f'{inner}<site name="{name}" {at}/>')
-                    continue
-                size = r.nodes[m].features.get("mujoco.touch_radius") or _reach(r, t, ln, F.p)
-                lines.append(f'{inner}<site name="{name}" {at} size="{f(size)}"/>')
-                if site.sensor["noise"]:
-                    out.note(where, "sensor noise; MuJoCo stores it but does not apply it", "dropped")
-                tags = _SENSORS[kind]
-                suffixes = [""] if len(tags) == 1 else [".acc", ".gyro"] if kind == "imu" else [".pos", ".quat"]
-                for tag, suffix in zip(tags, suffixes):
-                    ref = (f'objtype="site" objname="{name}"' if tag.startswith("frame") else f'site="{name}"')
-                    sensor_xml.append(f'    <{tag} name="{name}{suffix}" {ref}/>')
-                    sensors[name + suffix] = (ln, name)
-        for child in [c for c, (_, p) in t.tree_link.items() if p == ln]:
-            lines += body_xml(child, depth + n_open + 1)
-        lines.append(f"{ind}</body>")
-        for k in range(n_open):
-            lines.append("  " * (depth + n_open - 1 - k) + "</body>")
+    # --- shapes ---
+    def _geoms(self, n: str, tf: Tf) -> list[str]:
+        """The shapes of a node that collide, then those that are drawn. A shape that does both is two geoms."""
+        t, lines = self.robot.element("nodes", n).type, []
+        geometry, surfaces = t.field("shapes.geometry", default={}), read(t, "contact.surfaces", {})
+        for tag, shapes in (("collision", self.tree.colliders[n]), ("visual", self.looks[n])):
+            for i, (name, how) in enumerate(shapes.items()):
+                where = f"nodes/{n}/{tag}/{name}"
+                form = self._form(geometry[name], where)
+                attrs = [f'class="{tag}"', form, _place(tf * pose_tf(geometry[name]["pose"]))]
+                if geometry[name]["mesh"] is not None:
+                    self._check_points(geometry[name]["mesh"]["file"], tag == "collision", where)
+                if tag == "collision":
+                    if geometry[name]["mesh"] is not None and how["convex"] != "hull":
+                        self.out.note(where, f"convex {how['convex']!r}: MuJoCo collides the mesh's hull", "emulated")
+                    attrs += self._surface(surfaces.get(name) or {}, where)
+                    if self.bits is not None:
+                        attrs.append('contype="{}" conaffinity="{}"'.format(*self.bits[how["group"]]))
+                else:
+                    if how["color"] is not None:
+                        attrs.append(f'rgba="{v(how["color"])}"')
+                    if how["texture"] is not None:
+                        self.out.note(where, "a texture", "dropped")
+                self.geoms[f"{n}.{tag}{i}"] = (n, name)
+                lines.append(f'<geom name="{n}.{tag}{i}" {" ".join(attrs)}/>')
         return lines
 
-    def chain(js, pos, ln: str, last: Optional[Tf], axis, feats: dict, where: str, ind: str) -> list[str]:
-        """Open a stage body per joint but the last, then `ln`'s body: the first at `pos` (in its parent's
-        frame), the last at `last` from its stage (`ln`'s own `pos` when there are no stages); `axis` maps a joint
-        axis into body axes. Sets `opened[0]` to the number of stage bodies opened."""
-        lines, opened[0] = [], 0
-        if not js:
-            return [f'{ind}<body name="{ln}" pos="{v(pos)}">']
-        if keep_bodies:
-            # MuJoCo applies a body's joints in order, as stages would, without their mass
-            F = last if last is not None else Tf(p=pos)
-            quat = "" if F.close(Tf(p=F.p)) else f' quat="{_wxyz(F.R)}"'
-            lines.append(f'{ind}<body name="{ln}" pos="{v(F.p)}"{quat}>')
-            for j in js:
-                ax = axis(j.axis) if j.axis is not None else None
-                if ax is not None and last is not None:
-                    ax = Tf(F.R).inverse().rotate(ax)
-                lines.append(joint(j, ln, (0.0, 0.0, 0.0), ax, f"{ind}  "))
-            return lines
-        for k, j in enumerate(js):
-            is_last = k == len(js) - 1
-            here = "  " * opened[0]
-            name = ln if is_last else f"{j.name}.stage"
-            F = last if is_last and last is not None else Tf(p=pos if k == 0 else (0.0, 0.0, 0.0))
-            quat = "" if F.close(Tf(p=F.p)) else f' quat="{_wxyz(F.R)}"'
-            lines.append(f'{ind}{here}<body name="{name}" pos="{v(F.p)}"{quat}>')
-            ax = axis(j.axis) if j.axis is not None else None
-            if ax is not None and is_last and last is not None:
-                ax = Tf(F.R).inverse().rotate(ax)
-            lines.append(joint(j, name, (0.0, 0.0, 0.0), ax, f"{ind}{here}  "))
-            if not is_last:
-                mass, i = stage(feats, "mujoco", where, out)
-                lines.append(f'{ind}{here}  <inertial pos="0.0 0.0 0.0" mass="{f(mass)}" '
-                             f'diaginertia="{v((i, i, i))}"/>')
-                opened[0] += 1
-        return lines
-
-    opened = [0]
-    world = body_xml(t.base, 2)
-    for h in r.hyperedges.values():
-        if h.kind in ("fixed_tendon", "spatial_tendon"):
-            tendon(h)
-        elif h.kind == "slider_crank":  # only an actuator: the rod constrains nothing
-            crank, slider = (".".join(end) for end in (h.crank, h.slider))
-            drive(h, f'cranksite="{crank}" slidersite="{slider}" cranklength="{f(h.rod_length)}"')
-
-    welded = base.anchor is not None and not base.anchor.joints
-
-    welds: dict[str, str] = {}
-    overs: dict[str, Optional[str]] = {}
-
-    def weld(link: str) -> str:
-        if link not in welds:
-            welds[link] = t.weld(r, link)
-        return welds[link]
-
-    def over(w: str) -> Optional[str]:
-        """The weld `w` hangs on, `None` for the world or a stage."""
-        if w not in overs:
-            overs[w] = None if w == t.base or len(r.edges[t.tree_link[w][0]].joints) > 1 else weld(t.tree_link[w][1])
-        return overs[w]
-
-    def skips(a: str, b: str) -> bool:
-        """Whether MuJoCo skips `a`-`b` itself: rigidly joined, or one's weld hangs on the other's, unless that is
-        the world's."""
-        wa, wb = weld(a), weld(b)
-        return wa == wb or (not (welded and t.base in (wa, wb)) and (over(wa) == wb or over(wb) == wa))
-
-    # exclusions, except between a body and its parent where MuJoCo already skips them
-    parent = {ln: p for ln, (_, p) in t.tree_link.items()}
-    exclude = []
-    for pair in sorted(r.collision.excluded, key=sorted):
-        a, b = sorted(t.link_of.get(n) for n in pair) if all(n in t.link_of for n in pair) else (None, None)
-        if a is None or a == b or ((parent.get(a) == b or parent.get(b) == a) and skips(a, b)):
-            continue
-        if (a, b) not in exclude:
-            exclude.append((a, b))
-    lost_collisions(r, t, lambda a, b: skips(a, b) or (a, b) in exclude, out)
-    out.check()
-
-    coll_group = ' group="3"' if separate_visuals else ""
-    parts = [f'<mujoco model="{base.id}">',
-             '  <compiler angle="radian" inertiafromgeom="false" autolimits="true"/>',
-             *([f'  <option integrator="{r.settings["integrator"]}"/>'] if r.settings.get("integrator") else []),
-             "  <default>",
-             f'    <default class="collision"><geom{coll_group}/></default>',
-             '    <default class="visual"><geom contype="0" conaffinity="0" group="1"/></default>',
-             "  </default>"]
-    if asset_xml:
-        parts += ["  <asset>", *asset_xml, "  </asset>"]
-    parts += ["  <worldbody>", *world, "  </worldbody>"]
-    if exclude:
-        parts += ["  <contact>", *(f'    <exclude body1="{a}" body2="{b}"/>' for a, b in exclude), "  </contact>"]
-    if tendon_xml:
-        parts += ["  <tendon>", *tendon_xml, "  </tendon>"]
-    if led:
-        parts.append("  <equality>")
-        given = r.settings.get("coupling", {})
-        stiff = " ".join(f'{k}="{v(given.get(k, x))}"' for k, x in _COUPLING.items())
-        for b, (a, h) in led.items():
-            parts.append(f'    <joint name="{h.id}" joint1="{b}" joint2="{a}" '
-                         f'polycoef="{v((h.offset, h.ratio, 0.0, 0.0, 0.0))}" {stiff}/>')
-            if len(given) < len(_COUPLING):
-                out.note(f"hyperedges/{h.id}", f"coupling stiffness {stiff}", "default")
-        parts.append("  </equality>")
-    if actuator_xml:
-        parts += ["  <actuator>", *actuator_xml, "  </actuator>"]
-    if sensor_xml:
-        parts += ["  <sensor>", *sensor_xml, "  </sensor>"]
-    parts.append("</mujoco>")
-    return MJCFBody("\n".join(parts), base.id, base.anchor is not None, dict(t.link_of),
-                    {k: list(x) for k, x in t.links.items()}, joints, drivers, gears, sensors, assets,
-                    sidecar(r, TARGET, VERSION, out))
-
-
-def _collision_bits(r: Resolved, out: Out) -> Optional[dict]:
-    """Each collision group's `(contype, conaffinity)` (SPEC §9.1), or `None` when the space has no groups.
-
-    Bit 0 is `world`, matching MuJoCo's default scene geoms (1, 1); each group has a bit of its own, and its
-    affinity holds the bits of the groups it lists, so two shapes touch when either lists the other. `default` lists
-    everything."""
-    named = sorted(r.collision.groups)
-    if not named:
-        return None
-    if len(named) > 30:
-        out.refuse("collision/groups", f"{len(named)} collision groups; MuJoCo has 31 bits besides the world's")
-        return None
-    bit = {"world": 1, "default": 2, **{g: 4 << i for i, g in enumerate(named)}}
-    every = sum(bit.values())
-    bits = {"default": (2, every)}
-    for g in named:
-        bits[g] = (bit[g], sum(bit[x] for x in r.collision.groups[g] if x in bit))
-    return bits
-
-
-def save(body: MJCFBody, path: Union[str, Path]) -> Path:
-    """Write `body` to `path`, its meshes beside it (at their paths in the file) and its sidecar to
-    `<path>.json`. Returns `path`."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(body.xml + "\n")
-    _copy_assets(body.assets, path.parent)
-    Path(f"{path}.json").write_text(json.dumps(body.sidecar, indent=1) + "\n")
-    return path
-
-
-def _copy_assets(assets: dict[str, Path], root: Path) -> None:
-    """Copy each mesh to `root / rel`; an ASCII STL is written binary, the only STL MuJoCo reads."""
-    for rel, src in assets.items():
-        dst = root / rel
-        if dst.resolve() == Path(src).resolve():
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        with open(src, "rb") as fh:
-            ascii_stl = Path(src).suffix.lower() == ".stl" and fh.read(5).lower() == b"solid" and _is_ascii(src)
-        if ascii_stl:
-            M._mesh(str(src)).export(dst, file_type="stl")
-        else:
-            shutil.copyfile(src, dst)
-
-
-def _is_ascii(path) -> bool:
-    """Whether an STL that starts with `solid` is ASCII (a binary one may start so too: its size then fits its
-    face count)."""
-    size = Path(path).stat().st_size
-    with open(path, "rb") as fh:
-        head = fh.read(84)
-    return len(head) < 84 or 84 + 50 * int.from_bytes(head[80:84], "little") != size
-
-
-def _reach(r: Resolved, t, ln: str, p) -> float:
-    """The radius about `p` (link frame) that holds every collision shape of link `ln`: a touch site's size, so it
-    reads the link's contacts as VSim's per-link sensor does."""
-    out = 0.0
-    for m, T in t.members(ln):
-        b = r.nodes[m].body
-        for s in (b.collision if b is not None else ()):
-            F = T * s.frame
-            out = max(out, math.dist(F.p, p) + _extent(s))
-    return out or 0.01
-
-
-def _extent(s: RShape) -> float:
-    """The radius about a shape's origin that holds it."""
-    d = s.dims
-    if s.kind == "box":
-        return math.hypot(*d["size"]) / 2
-    if s.kind == "sphere":
-        return d["radius"]
-    if s.kind == "ellipsoid":
-        return max(d["radii"])
-    if s.kind == "cylinder":
-        return math.hypot(d["radius"], d["length"] / 2)
-    if s.kind == "capsule":
-        return d["radius"] + d["length"] / 2
-    if s.kind == "mesh":
+    def _check_points(self, path: str, collides: bool, where: str) -> None:
+        """Refuse a mesh that MuJoCo can't build: one of fewer than 4 points, or a flat one that collides."""
         import numpy as np
-        vs = np.asarray(M._mesh(str(mesh_path(s))).vertices) * np.asarray(d["scale"])
-        return float(np.linalg.norm(vs, axis=1).max())
-    return 0.0
+        points = M.corners(self._file(path, where), PurePosixPath(path).suffix[1:].lower())
+        if points is None:
+            return  # not one that can be read here, such as MSH
+        points = np.unique(points, axis=0)
+        if len(points) < 4:
+            self.out.refuse(where, f"{path}: {len(points)} points; MuJoCo needs at least 4")
+        elif collides and np.linalg.matrix_rank(points - points[0], tol=1e-9 * np.ptp(points, axis=0).max()) < 3:
+            self.out.refuse(where, f"{path}: flat; MuJoCo collides only a mesh with an inside")
+
+    def _form(self, shape: dict, where: str) -> str:
+        kind, d = _solid(shape)
+        if kind == "box":
+            return f'type="box" size="{v(c / 2 for c in d["size"])}"'
+        if kind == "sphere":
+            return f'type="sphere" size="{f(d["radius"])}"'
+        if kind == "ellipsoid":
+            return f'type="ellipsoid" size="{v(d["radii"])}"'
+        if kind in ("cylinder", "capsule"):
+            return f'type="{kind}" size="{f(d["radius"])} {f(d["length"] / 2)}"'
+        key = (d["file"], tuple(d["scale"]))
+        if key not in self.meshes:
+            path, data = self._mesh_file(d["file"], where)
+            self.meshes[key] = f"{PurePosixPath(d['file']).stem}.{len(self.meshes)}"
+            self.assets[path] = data
+            # As a shell, a mesh may be flat or open. Its mass is never used, since every inertial is written out.
+            self.asset_xml.append(f'    <mesh name={quoteattr(self.meshes[key])} file={quoteattr(path)} scale="{v(d["scale"])}" inertia="shell"/>')
+        return f'type="mesh" mesh={quoteattr(self.meshes[key])}'
+
+    def _mesh_file(self, path: str, where: str) -> tuple[str, bytes]:
+        """A mesh's path and contents in the output. A text STL is written as a binary one, whose name has its hash in it, so that it is
+        never that of another file."""
+        source, data = PurePosixPath(path), self._file(path, where)
+        kind = source.suffix.lower()
+        if kind not in _MESHES:
+            self.out.refuse(where, f"{path}: MuJoCo reads meshes in STL, OBJ and MSH files")
+        if kind == ".stl":
+            if _is_ascii(data):
+                data = _binary(data)
+                path = str(source.with_name(f"{source.stem}.{hashlib.sha256(data).hexdigest()[:12]}.stl"))
+            if (faces := int.from_bytes(data[80:84], "little")) > _FACES:
+                self.out.refuse(where, f"{source}: {faces} faces; MuJoCo reads at most {_FACES} from an STL file")
+        return path, data
+
+    def _file(self, path: str, where: str) -> bytes:
+        files = self.robot.model.reading.files
+        if files is None:
+            raise NoFolder(where, path)
+        return files[path]
+
+    def _surface(self, s: dict, where: str) -> list[str]:
+        """Friction, softness and margin of a colliding shape, and a report of what is unstated or has no match."""
+        out, attrs = self.out, []
+        friction = {k: x for k, x in (s.get("friction") or {}).items() if x is not None}
+        stated = {k: s[k] for k in ("stiffness", "damping") if s.get(k) is not None}
+        unstated = [] if "static" in friction or "dynamic" in friction else ["sliding friction"]
+        unstated += [f"{k} friction" for k in ("torsional", "rolling") if k not in friction]
+        unstated += ["restitution"] if s.get("restitution") is None else []
+        unstated += [f"contact {k}" for k in ("stiffness", "damping") if k not in stated]
+        if unstated:
+            out.note(where, f"{', '.join(unstated)}: MuJoCo's defaults", "default")
+        if friction:
+            slide = friction.get("dynamic", friction.get("static", _FRICTION["sliding"]))
+            if friction.get("static", slide) != slide:
+                out.note(where, "static friction; MuJoCo has one sliding coefficient (the dynamic one)", "dropped")
+            if friction.get("torsional") or friction.get("rolling"):  # MuJoCo leaves both out of a contact of 3 dimensions, its default
+                attrs.append(f'condim="{6 if friction.get("rolling") else 4}"')
+            attrs.append(f'friction="{v((slide, *(friction.get(k, _FRICTION[k]) for k in ("torsional", "rolling"))))}"')
+        if s.get("restitution") is not None:
+            out.note(where, "restitution; MuJoCo has no coefficient for it", "dropped")
+        if len(stated) == 2:
+            out.note(where, "contact stiffness and damping; MuJoCo scales both by the mass that a contact moves", "emulated")
+            attrs.append(f'solref="{v((-stated["stiffness"], -stated["damping"]))}"')
+        elif stated:
+            out.note(where, f"contact {next(iter(stated))}; MuJoCo needs both stiffness and damping", "dropped")
+        if s.get("margin") is not None:
+            attrs.append(f'margin="{f(s["margin"])}"')
+        return attrs
+
+    # --- sensors ---
+    def _sites(self, b: Body, n: str, tf: Tf) -> list[str]:
+        """A site for each sensor MuJoCo has, as large as its body, so that a touch sensor feels all of it."""
+        lines = []
+        for name, s in read(self.robot.element("nodes", n), "sensors.sensors", {}).items():
+            where, site, at = f"nodes/{n}/sensors/{name}", f"{n}.{name}", tf * pose_tf(s["pose"])
+            if s["kind"] not in _SENSORS:
+                self.out.note(where, f"a {s['kind']} sensor", "dropped")
+                continue
+            if s["noise"]:
+                self.out.note(where, "noise; MuJoCo stores it but does not apply it", "dropped")
+            others = [m for m in b.nodes if m != n and self.tree.colliders[m]]
+            if s["kind"] == "touch" and others:
+                self.out.note(where, f"feels what touches {', '.join(others)} too: one body with {n}", "emulated")
+            lines.append(f'<site name="{site}" {_place(at)} size="{f(self._reach(b, at.p))}"/>')
+            for suffix, tag in _SENSORS[s["kind"]].items():
+                ref = f'objtype="site" objname="{site}"' if tag.startswith("frame") else f'site="{site}"'
+                self.sensor_xml.append(f'    <{tag} name="{site}{suffix}" {ref}/>')
+                self.sensors[site + suffix] = (n, name)
+        return lines
+
+    def _reach(self, b: Body, p) -> float:
+        """The radius about `p` that holds every colliding shape of a body."""
+        out = 0.0
+        for n, tf in b.nodes.items():
+            geometry = self.robot.element("nodes", n).type.field("shapes.geometry", default={})
+            for name in self.tree.colliders[n]:
+                out = max(out, math.dist((tf * pose_tf(geometry[name]["pose"])).p, p) + self._extent(geometry[name]))
+        return out or 0.01
+
+    def _extent(self, shape: dict) -> float:
+        """The radius about a shape's origin that holds it."""
+        kind, d = _solid(shape)
+        if kind == "box":
+            return math.hypot(*d["size"]) / 2
+        if kind == "ellipsoid":
+            return max(d["radii"])
+        if kind == "cylinder":
+            return math.hypot(d["radius"], d["length"] / 2)
+        if kind == "capsule":
+            return d["radius"] + d["length"] / 2
+        if kind == "sphere":
+            return d["radius"]
+        points = M.corners(self._file(d["file"], "a touch sensor's site"), PurePosixPath(d["file"]).suffix[1:].lower())
+        return 0.0 if points is None else float(((points * d["scale"]) ** 2).sum(axis=1).max() ** 0.5)
+
+    # --- collisions ---
+    def _skips(self, a: str, b: str) -> bool:
+        """Whether MuJoCo never collides two bodies: they can't move against each other, or one's weld hangs on the other's,
+        unless that one can't move at all."""
+        wa, wb = self.tree.weld(a), self.tree.weld(b)
+        return wa == wb or WORLD not in (wa, wb) and (self._over(wa) == wb or self._over(wb) == wa)
+
+    def _over(self, name: str) -> Optional[str]:
+        """What a weld hangs on: another weld, or `None` for the world or a stage."""
+        b = self.tree.body[name]
+        return None if b.parent is None or len(b.joints) > 1 and not self.keep else self.tree.weld(b.parent)
+
+    def _bits(self) -> Optional[dict[str, tuple[int, int]]]:
+        """Each collision group's `contype` and `conaffinity` (§11.6), or `None` when the space has no groups.
+
+        Bit 0 is `world`, MuJoCo's default for a scene's geoms (1, 1). Each group has a bit of its own, and its affinity holds
+        the bits of the groups it lists, so two shapes touch when either lists the other. `default` lists everything."""
+        named = self.robot.space.field("collision.groups", default={})
+        if not named:
+            return None
+        if len(named) > _GROUPS:
+            self.out.refuse("collision/groups", f"{len(named)} collision groups; MuJoCo has bits for {_GROUPS}")
+            return dict.fromkeys([*named, "default"], (1, 1))
+        bit = {"world": 1, "default": 2, **{g: 4 << i for i, g in enumerate(named)}}
+        return {"default": (2, sum(bit.values())), **{g: (bit[g], sum(bit[x] for x in d["collides_with"])) for g, d in named.items()}}
+
+
+def _solid(shape: dict) -> tuple[str, dict]:
+    return next((k, d) for k, d in shape.items() if k != "pose" and d is not None)
+
+
+def _is_ascii(data: bytes) -> bool:
+    """Whether an STL file is text. A binary one may start with `solid` too; its size then fits its number of faces."""
+    return data.lstrip()[:5].lower() == b"solid" and (len(data) < 84 or 84 + 50 * int.from_bytes(data[80:84], "little") != len(data))
+
+
+def _binary(data: bytes) -> bytes:
+    """A text STL as the binary one MuJoCo reads."""
+    import trimesh
+    return trimesh.load(io.BytesIO(data), file_type="stl").export(file_type="stl")
+
+
+def save(converted: MJCF, path: Union[str, Path]) -> Path:
+    """Write the file to `path`, its meshes at their paths beside it, and its sidecar to `<path>.json`. Returns `path`."""
+    path = Path(path)
+    for at, data in ((path, (converted.xml + "\n").encode()), (Path(f"{path}.json"), (json.dumps(converted.sidecar, indent=1) + "\n").encode()),
+                     *((path.parent / rel, data) for rel, data in converted.assets.items())):
+        at.parent.mkdir(parents=True, exist_ok=True)
+        at.write_bytes(data)
+    return path

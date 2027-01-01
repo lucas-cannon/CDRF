@@ -6,8 +6,9 @@ import shutil
 import pytest
 
 import cdrf
-from cdrf.model import encode
-from cdrf_testutil import FIXTURES, coupled, make, messages, walker, gripper  # noqa: F401 (fixtures)
+from cdrf_testutil import FIXTURES, coupled, format4, gripper, make, messages, walker  # noqa: F401 (fixtures)
+
+encode = format4("cdrf.model").encode
 
 
 def space_of(doc: dict) -> dict:

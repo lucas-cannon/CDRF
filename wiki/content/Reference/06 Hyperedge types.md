@@ -8,6 +8,9 @@ Elements that span several nodes or edges: couplings, fixed and spatial tendons,
 Plain-words version: [[Concepts/Space/Hyperedge types/index|Hyperedge types]].
 <!-- /wiki -->
 ## 8. Hyperedge types
+
+> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
+> not written yet: see the table in the introduction.
 <!-- wiki -->
 What this is → [[Concepts/Space/Hyperedge types/index|Hyperedge types]]
 <!-- /wiki -->

@@ -4,9 +4,10 @@ import copy
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf
-from cdrf.model import encode
-from cdrf_testutil import coupled, make, messages
+from cdrf_testutil import coupled, format4, make, messages
+
+mjcf = format4("cdrf.convert.mjcf")
+encode = format4("cdrf.model").encode
 
 
 def tagged_data():

@@ -6,8 +6,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf
-from cdrf_testutil import ROOT, coupled, step
+from cdrf_testutil import ROOT, coupled, format4, step
+
+mjcf = format4("cdrf.convert.mjcf")
 
 pytest.importorskip("mujoco")
 
@@ -201,4 +202,4 @@ def test_the_gripper_writes_its_couplings(conv):
 
 @ALL
 def test_a_robot_without_couplings_gets_none(conv):
-    assert "<equality>" not in conv.convert(cdrf.read(ROOT / "examples" / "walker.cdrf")).xml
+    assert "<equality>" not in conv.convert(cdrf.read(ROOT / "old" / "walker.cdrf")).xml

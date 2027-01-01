@@ -6,8 +6,9 @@ import pytest
 from scipy.spatial.transform import Rotation
 
 import cdrf
-from cdrf.convert import mjcf
-from cdrf_testutil import arm_graph, arm_space, make, messages
+from cdrf_testutil import arm_graph, arm_space, format4, make, messages
+
+mjcf = format4("cdrf.convert.mjcf")
 
 
 def tf(xyz=(0, 0, 0), rpy=(0, 0, 0)):

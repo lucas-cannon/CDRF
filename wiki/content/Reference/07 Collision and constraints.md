@@ -10,6 +10,8 @@ Plain-words versions: [[Collision]], [[Constraints]].
 ## 9. Collision and constraints
 
 ### 9.1 Collision
+
+> **Format 4.0.** This section describes the format before it was split into schemas. Rigid shapes now have `collision` (§21).
 <!-- wiki -->
 What this is → [[Collision]]
 <!-- /wiki -->
@@ -36,94 +38,24 @@ What this is → [[Constraints]]
 <!-- /wiki -->
 
 ```json
-"constraints": [{"expr": "scale > 0.6", "description": "…"}, {"node_type": "Knee", "expr": "length >= 2 * radius"}]
+"constraints": [
+  {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"},
+  {"on": {"node": ["Knee"]}, "expr": "length >= 2 * knee_radius"}
+]
 ```
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `expr` **req** | Starlark expression returning bool or structured result | — | must hold |
-| `node_type` | node type name | — | checked on every node of that type; absent, once per graph |
-| `description` | text | — | documentation |
+| `expr` **req** | an expression, written without `${…}` | — | must be `True` |
+| `on` | one kind → patterns (§3.4) over its types | the robot | checked for each instance of those types; else once for each robot |
+| `description` | text | — | what the reader says when it fails |
 
-A graph that breaks a constraint is invalid. Results must be actual bools or the structured
-result below; numbers and strings are not accepted through truthiness. `description` supplies
-the diagnostic for a false boolean result. Every imported Space's constraints also apply.
-
-```json
-"constraints": [
-  {"expr": "len(graph.nodes('#motor')) <= 4", "description": "Motor count budget"},
-  {"expr": "sum([n.feature('cost') for n in graph.nodes()]) <= budget"},
-  {"expr": "graph.is_tree() and graph.depth() <= 4"}
-]
-```
-
-Starlark string literals may use single quotes inside JSON expressions. There are no special
-`node_count` or `tree_depth` declaration forms in CDRF 4.0. Costs, weights, mechanical analysis and
-other domain-specific calculations are author-defined features/functions, without built-in policy.
-
-#### Graph queries
-
-| API | Meaning |
-| --- | --- |
-| `graph.nodes(pattern=None)`, `edges`, `hyperedges` | element selections, using §3.4 selectors |
-| `graph.drives(pattern=None)`, `joints` | declared drives and instantiated joints; pattern selects owning nodes; an edge joint matches either endpoint |
-| `neighbors(node)`, `degree(node)` | unique adjacent nodes; incident edge-end count, with a self-edge contributing two |
-| `components()`, `is_connected()`, `is_acyclic()`, `is_tree()`, `cycle_count()` | attachment topology; cycle count is `edges - nodes + components` |
-| `root()`, `parent(node)`, `children(node)`, `ancestors(node)`, `descendants(node, pattern=None)` | rooted relationships |
-| `subtree(node, pattern=None)`, `leaves(pattern=None)`, `depth(node=None)` | subtree including its start, rooted terminals, node depth or greatest graph depth |
-| `path_nodes(a, b)`, `path_edges(a, b)`, `distance(a, b)` | unique tree path, its edges and its edge count |
-
-Methods in the last four rows are on `graph`. Node arguments accept an element or node ID.
-Collections are unique and deterministic in declaration/traversal order. A selector that matches
-no declared type is an error; a valid type may have no graph instances. Element selections reuse
-type/group/tag ownership and import rules. An omitted selector selects all elements of that kind.
-
-Elements expose `id`, `kind`, qualified `type`, qualified `tags`, `feature(name, default=...)`,
-`has_feature(name)`, and `field(path, default=...)`. The latter lazily evaluates a declared scalar
-field, such as a drive's `effort`; it does not infer a mass or a world-space pose. Paths traverse
-object fields and numeric list indices separated by dots. Missing reads fail unless an explicit
-default is supplied. Features remain literal declarations (§3.3).
-
-Edges expose stored `parent` and `child` elements. Joints and drives expose their owning element;
-joints expose a `driver` drive or `None`. Joint queries include selected anchor joints and passive
-joints. Drives are declarations on installed nodes, independent of how many joints use them.
-Hyperedges expose `members()` as a role-to-element dictionary. Element references in diagnostics
-contain both kind and ID, avoiding node/edge ID collisions.
-
-General topology tests work on empty, disconnected and cyclic attachment multigraphs. The empty
-graph is acyclic and disconnected, and is not a tree. Rooted relationships, depth, leaves and
-unique paths require a nonempty connected acyclic attachment graph. They orient away from the
-selected root regardless of stored edge direction, with the normal selected/default/anchored/first-node
-root fallback. Ancestors and descendants exclude the starting node; node paths include both endpoints.
-Hyperedges do not add branches, attachment connections, distance, or cycles. Spatial path lengths
-and built-in force analysis are outside this API; sum declared features along paths instead.
-
-#### Structured results
-
-In a declared `.star` module:
-
-```python
-load("cdrf", "result", "violation")
-
-def finger_budget(graph, maximum):
-    failures = []
-    for finger in graph.nodes("#finger"):
-        actual = len(graph.subtree(finger, "#motor"))
-        if actual > maximum:
-            failures.append(violation(
-                message="Finger motor budget exceeded",
-                elements=[finger],
-                values={"actual": actual, "maximum": maximum},
-            ))
-    return result(violations=failures)
-```
-
-A result contains `cdrf_result: true` and a `violations` list. Each violation contains a string
-`message`, a list of `{kind, id}` element references, and a JSON object `values`. Unknown element
-references and malformed result objects fail validation. An empty violation list succeeds.
-Syntax/asset/resource/dependency errors are failures of evaluation, distinct from false constraints.
-Python `Problem.details` retains constraint, graph, offending references and measured values;
-error details instead identify the failure kind. Error text retains Starlark source locations.
+1. The result **must** be a bool; a number or string does not count as true or false.
+2. The expression reads what §3.2 says: on an instance, what an expression on its type reads; for the robot,
+   parameters, fields and functions.
+3. A robot that breaks a constraint is invalid. The space's types are checked at their defaults for whether the expression can
+   be worked out, not for whether it holds.
+4. What an expression can't say, a rule of the space's own schema can (§14.5).
 
 <!-- wiki -->
 

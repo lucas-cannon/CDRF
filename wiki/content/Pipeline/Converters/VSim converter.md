@@ -2,6 +2,9 @@
 title: VSim converter
 tags: [leaf]
 ---
+> **Format 4.0.** This converter reads format 4.0 and is not on this branch. This page describes it as it was. Links to
+> other pages lead to the new form.
+
 ## Summary
 Writes a graph as a `.vsim` robot file for the VSim simulator. Geometry, inertial properties,
 joints and sensors come from the resolved graph.
@@ -39,7 +42,7 @@ vsim.save(vsim.convert(doc), "walker.vsim")
 - `vsim.apply(sidecar, …)` is the runtime helper for what VSim takes only through its API; nothing uses it yet.
 
 ## Reference
-- [[Reference/09 Converters#11.5 VSim|§11.5 VSim]]
+- [[Reference/09 Converters#11.9 VSim|§11.9 VSim]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent

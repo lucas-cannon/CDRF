@@ -2,74 +2,78 @@
 title: Joints
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on an [[Concepts/Space/Edge types/index|edge type]] (or an
-> [[Anchors|anchor]]). A graph edge may override a joint's start position.
+> **Lives in:** the [[Concepts/Space/index|space]], on an [[Concepts/Space/Edge types/index|edge type]], or on a node type for a part that is
+> [[Anchors|anchored]]. An edge of a robot may set its own start and range.
 
 ## Summary
-A joint is how a join moves: a hinge, a slide, a ball. Each knee in the walker swings on one hinge, turned by the
-knee's own motor. This is the one on the torso:
+A joint is one way two joined parts, or a part and the world, can move against each other: a turn or a slide. Each
+knee in the walker swings on one hinge. This is the one at the torso:
 
 ```json
-"joints": [{"type": "revolute", "driver": "child", "initial": 0.5}]
+"torso_knee": {
+  "joints":         {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "leg", "initial": {"hinge": 0.5}},
+  "joint_limits":   {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
+  "joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}},
+  "drives":         {"drives": {"motor": {"joint": "hinge", "end": "leg", "control": "torque", …}}}, …}
 ```
 
-No axis or limit is written: the joint takes them from the knee's `main` drive (axis y, ±1.5 rad).
-
 ## Details
-- **Types.** `revolute` (a hinge with limits), `continuous` (a hinge without), `prismatic` (a slide), `spherical`
-  (a ball), `universal` (two hinges at one point).
-- **Driver.** Whose motor turns it: `child` or `parent` (their `main` drive), `child.<drive>` / `parent.<drive>`
-  (a named one), or `none` (passive, unactuated).
-- **Inherited from the drive.** A driven joint takes `axis`, `limit` and `dynamics` from its drive wherever it
-  states none, field by field. The drive's axis is in its node's frame and is turned into the joint's reference
-  frame before zero offsets are applied.
-- **Zero offset.** A revolute or continuous hinge may set `zero_offset` in radians, or inherit it from its drive
-  (otherwise zero). At reported angle 0, its attached geometry is already rotated by that amount about the
-  positive hinge axis. Its limits and control targets remain relative to the new zero. This differs from
-  `initial`, which sets a starting angle, and `spring_ref`, which sets a spring's rest angle.
-- **Own fields.** `axis` (in the parent port frame) or `axes` for universal; `limit` `[lo, hi]` (a cone half-angle
-  for spherical); `dynamics` (damping, stiffness, spring rest position, dry friction, armature); `initial`, the start
-  position.
-- **In series.** Two (or more) joints on one edge sit one after the other at the parent port, parent side first; the second's
-  axis is in the frame after the first. A common pair is one parent-driven and one child-driven.
+Each joint has a name, and every schema that says something of it uses that name.
 
-| Kind | Written as |
-|---|---|
-| rigid | no joints |
-| child-driven | one joint, `driver: "child"` |
-| parent-driven | one joint, `driver: "parent"` |
-| double | two joints |
-| passive | `driver: "none"`, with its own axis and limit |
+- **`joints`**: what moves.
+  - `type` is `revolute` (a turn) or `prismatic` (a slide). `axis` is a direction in the join frame, through its origin.
+  - `moves` names the end that a positive value moves. It fixes the sign and no more: neither end is the parent.
+  - `order` lists joints in series, the first nearest the end that is held. Each axis is carried along by the joints
+    before it. The walker's torso has three in series, to the world.
+  - `initial` is where a simulation starts. An edge may set its own: the walker's right leg starts at −0.5 rad.
+  - `zero_offset` says how far the joint has moved, from the pose its ends are written in, when it reads 0. It turns
+    the robot's zero, not its parts.
+- **`joint_limits`**: how far, how hard and how fast.
+  - `stops` are mechanical: they stay where they are on the parts when a zero offset changes.
+  - `range` is the values the joint may take, as it reads. An edge may set its own. `limits` is what both allow.
+  - `effort` and `velocity` cap it either way.
+- **`joint_dynamics`**: `damping`, dry `friction` and `armature`.
+- **`springs`**: a `stiffness` and a `rest` that the joint is pulled towards.
+- **`drives`**: what drives it. A joint without one is passive. See [[Drives]].
+
+In Python, `cdrf.robot_joints(robot)` lists a robot's joints, and `cdrf.poses(robot, {("edges", "e0", "hinge"): 0.5})`
+gives every part's place with joints at those values.
+
+In format 4.0 a joint took its axis, limits and damping from the drive that turned it. There were also `continuous`
+hinges, now a `revolute` joint without limits, and `spherical` and `universal` joints. A ball joint can't be written
+yet, and a universal joint is two revolute ones in series.
 
 ## Rules
-- A hinge or slide needs an `axis`, and a revolute joint a `limit`: its own or its drive's. A `none` joint has no
-  drive, so it must state its own.
-- A drive has no `axes`, so a universal joint always states its own. A spherical joint needs none.
-- A drive a joint names must exist on its driver.
-- `continuous` has no `limit`, and ignores its drive's. A prismatic joint with no limit, its own or its drive's, slides without limit.
+- A revolute joint without limits turns without end; a prismatic one slides without end.
+- An `initial` outside the limits is refused. Without one, a joint starts at 0, or at the nearest value its limits
+  allow.
+- An `initial` or `range` that an edge sets replaces its type's whole map.
+- An edge type with a zero offset needs `frames` data, `{}` being enough.
 
 ## In simulators
-Each joint is named `<edge>/<k>` and its actuator takes the same name. Joints in series get a **stage** link between
-them (`<edge>/0.stage`), with mass from `<sim>:stage_mass` and `<sim>:stage_inertia`.
+In MJCF, from the [[MJCF converter]], a joint is named `<edge>/<k>` and its actuator takes the same name:
 
-| | VSim | MJCF | URDF |
-|---|---|---|---|
-| revolute, continuous, prismatic | written | written | written |
-| spherical, universal | refused | refused | refused |
-| damping, friction | written | written | written |
-| stiffness | written | written | Gazebo only (emulated) |
-| `zero_offset` | baked into zero-pose geometry and axes | same | same |
-| `spring_ref` | reported | written | Gazebo only |
-| armature | written | written | reported |
-| `initial` | reported unless 0 | same | same |
+| | Written as |
+|---|---|
+| revolute, prismatic | a hinge, a slide |
+| the limits | `range` |
+| `effort` | `actuatorfrcrange` |
+| `velocity` | dropped |
+| damping, friction, armature | `damping`, `frictionloss`, `armature` |
+| spring | `stiffness` and `springref` |
+| zero offset | in the geometry, so readings and targets need no change |
+| a start other than 0 | dropped: the file starts every joint at 0 |
 
-Every file starts its joints at 0. `initial` is in the [[Resolve|resolved]] joint for the application that sets the robot up.
+Joints in series get a **stage** body between them (`<edge>/0.stage`), with the mass that `solver.stage` states or a
+small default. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/05 Materials and edge types#Joints **E**|§7.2 Joints]]
+- [[Reference/23 Joints|§26 Joints]]
+- [[Reference/24 Joint limits|§27 Joint limits]] · [[Reference/25 Joint dynamics|§28 Joint dynamics]] ·
+  [[Reference/26 Springs|§29 Springs]]
 
 ## Relates To
 - [[Concepts/Space/Edge types/index|Edge types]]: parent
-- [[Drives]]: where axes and limits come from
-- [[Edges]]: per-edge `initial`
-- [[Couplings]]: joints moving together
+- [[Drives]]: what drives a joint
+- [[Edges]]: each edge's own start and range
+- [[Anchors]]: joints to the world

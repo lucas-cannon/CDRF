@@ -1,6 +1,6 @@
-"""Starlark expressions and JSON interpolation, with scalar-isolated batches.
+"""Starlark expressions and `${…}` interpolation (SPEC §3.1).
 
-Python's AST is used only to collect static name reads for editor/search hints.
+Python's AST is used only to find which names an expression reads, so that the core can work those values out first.
 All execution and language syntax validation belong to the Starlark runtime.
 """
 from __future__ import annotations
@@ -41,7 +41,7 @@ _CALLS |= set("sin cos tan asin acos atan atan2 sqrt floor ceil exp log pow clam
 
 
 def names(tree: Expression) -> set[str]:
-    """Conservative static free reads; dynamic graph/module reads are resolved at runtime."""
+    """The names `tree` reads, each with the attributes that follow it (`mass.com`), in every branch."""
     found = set()
     class Reads(ast.NodeVisitor):
         bound = set()
@@ -87,49 +87,60 @@ def names(tree: Expression) -> set[str]:
         visit_ListComp = comprehension
         visit_DictComp = comprehension
     try:
-        Reads().visit(ast.parse(tree.source, mode="eval"))
+        Reads().visit(ast.parse("(" + tree.source + "\n)", mode="eval"))
     except SyntaxError:
         # Starlark remains authoritative. Never use the host AST to execute code.
         pass
     return found
 
 
-_NAMESPACE = '''load("cdrf", "distinct", "average", "result", "violation")
-def _cdrf_namespace(value):
-    if type(value) == "dict":
-        return struct(**{k: _cdrf_namespace(v) for k, v in value.items()})
-    return value
-'''
+_LIBRARY = 'load("cdrf", "distinct", "average")\n'
 
 
 def scope_source(scope: Mapping[str, Any]):
-    nested = {}
-    for name, value in scope.items():
-        parts = name.split(".")
-        target = nested
-        for part in parts[:-1]:
-            child = target.setdefault(part, {})
-            if not isinstance(child, dict):
+    """Starlark that binds each name of `scope`, and the values it needs. `"mass.com"` is bound as the attribute
+    `com` of `mass`; a value that is itself a dictionary stays one."""
+    tree, bindings = {}, {}
+    for i, (name, value) in enumerate(scope.items()):
+        *path, last = name.split(".")
+        if any(not part.isidentifier() or part.startswith("_cdrf_") for part in (*path, last)):
+            raise ExprError(f"invalid or reserved expression scope name {name!r}", "name")
+        target = tree
+        for part in path:
+            target = target.setdefault(part, {})
+            if not isinstance(target, dict):
                 raise ExprError(f"scope name collision at {name!r}", "name")
-            target = child
-        if parts[-1] in target and isinstance(target[parts[-1]], dict):
+        if last in target:
             raise ExprError(f"scope name collision at {name!r}", "name")
-        target[parts[-1]] = value.item() if hasattr(value, "item") else value
-    if any(not name.isidentifier() or name.startswith("_cdrf_") for name in nested):
-        raise ExprError("invalid or reserved expression scope name", "name")
-    source = _NAMESPACE + "\n".join(f'{name} = _cdrf_namespace(_cdrf_scope[{name!r}])' for name in nested) + "\n"
-    return source, {"_cdrf_scope": nested}
+        if isinstance(value, Source):
+            target[last] = value.text
+        else:
+            target[last] = f"_cdrf_{i}"
+            bindings[f"_cdrf_{i}"] = value.item() if hasattr(value, "item") else value
+
+    def text(node):
+        return node if isinstance(node, str) else "struct(" + ", ".join(f"{k}={text(v)}" for k, v in node.items()) + ")"
+    return "".join(f"{name} = {text(node)}\n" for name, node in tree.items()), bindings
 
 
-def evaluate(tree: Expression, scope: Mapping[str, Any], text: str = "<expr>"):
-    context = scope.get("__cdrf_context__")
+@dataclass(frozen=True)
+class Source:
+    """A name bound to a piece of Starlark instead of a value."""
+    text: str
+
+
+def evaluate(tree: Expression, scope: Mapping[str, Any], text: str = "<expr>", prelude: str = "",
+             given: Mapping[str, Any] | None = None, callbacks: Mapping[str, Any] | None = None,
+             execution: Execution | None = None):
+    """The value of `tree`, reading names from `scope`.
+
+    - `prelude`: Starlark run first, for what `scope`'s `Source` entries use, reading `given` and calling `callbacks`.
+    - `execution`: whose modules and time budget to use; a new one when absent.
+    """
     try:
-        if context is not None:
-            if not callable(getattr(context, "evaluate", None)):
-                raise ExprError("reserved expression context name", "name")
-            return context.evaluate(tree.source, {k: v for k, v in scope.items() if k != "__cdrf_context__"})
         source, bindings = scope_source(scope)
-        result = Execution().evaluate(source + "(" + tree.source + "\n)", bindings, filename=text)
+        result = (execution or Execution()).evaluate(
+            _LIBRARY + prelude + source + "(" + tree.source + "\n)", {**bindings, **(given or {})}, callbacks, filename=text)
         if isinstance(result, float) and not math.isfinite(result):
             raise ExprError("expression result is not a finite number", "math")
         return result
@@ -191,12 +202,13 @@ def fields(text):
         pos = i + 1
 
 
-def value(v, scope: Mapping[str, Any]):
+def value(v, scope: Mapping[str, Any], **options):
+    """`v` with its expressions worked out; `options` are `evaluate`'s. A literal comes back as it is."""
     if not is_expr(v):
         return v
     pieces, pos = [], 0
     for start, end, source in fields(v):
-        result = evaluate(parse(source), scope, source)
+        result = evaluate(parse(source), scope, source, **options)
         if start == 0 and end == len(v):
             return result
         if not isinstance(result, (str, int, float, bool)):
@@ -209,37 +221,3 @@ def value(v, scope: Mapping[str, Any]):
 
 def field_names(v) -> set[str]:
     return set().union(*(names(parse(source)) for _, _, source in fields(v))) if is_expr(v) else set()
-
-
-def _is_col(v):
-    return hasattr(v, "dtype") and getattr(v, "ndim", 0) == 1
-
-
-def row_scope(scope, index):
-    return {k: (v[index].item() if hasattr(v[index], "item") else v[index]) if _is_col(v) else v for k, v in scope.items()}
-
-
-def evaluate_many(tree, scope: Mapping[str, Any], n: int, text: str = "<expr>"):
-    import numpy as np
-    values, errors = [], {}
-    for index in range(n):
-        try:
-            values.append(evaluate(tree, row_scope(scope, index), text))
-        except ExprError as exc:
-            errors[index] = exc
-            values.append(0.0)
-    return np.array(values, dtype=object), errors
-
-
-def value_many(v, scope: Mapping[str, Any], n: int):
-    import numpy as np
-    if not is_expr(v):
-        return v, {}
-    values, errors = [], {}
-    for index in range(n):
-        try:
-            values.append(value(v, row_scope(scope, index)))
-        except ExprError as exc:
-            errors[index] = exc
-            values.append("")
-    return np.array(values, dtype=object), errors

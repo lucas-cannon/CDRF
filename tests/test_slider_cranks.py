@@ -6,8 +6,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf
-from cdrf_testutil import ROOT, make, messages, step
+from cdrf_testutil import ROOT, format4, make, messages, step
+
+mjcf = format4("cdrf.convert.mjcf")
 
 mujoco = pytest.importorskip("mujoco")
 

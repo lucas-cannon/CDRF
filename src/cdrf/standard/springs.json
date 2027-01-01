@@ -1,0 +1,16 @@
+{
+  "schema": "springs",
+  "version": "1.0",
+  "description": "Springs that pull a joint towards a value.",
+  "builds_on": {"graph": "1.0", "joints": "1.0"},
+  "value_types": {
+    "Spring": {"class": {
+      "stiffness": {"type": "real", "min": 0, "unit": "N·m/rad or N/m"},
+      "rest": {"type": "real", "unit": "rad or m", "default": 0, "description": "the value it pulls towards, as the joint reads"}
+    }}
+  },
+  "on": {
+    "graph.edge_types": {"joints": {"type": "map<item<joints.joint>,Spring>", "default": {}}},
+    "graph.node_types": {"joints": {"type": "map<item<joints.joint>,Spring>", "default": {}}}
+  }
+}

@@ -12,6 +12,8 @@ VSim has no true cylinder: a `<cylinder>` collides and weighs like a capsule. CD
   [[Sidecar]] says so for every one.
 - The tests that compare MJCF and URDF with VSim swap cylinders for capsules first.
 
+**In format 5.0** this stands for when the VSim converter is brought to the new form. It is not on this branch.
+
 ## Relates To
 - [[Decisions/index|Decisions]]: parent
 - [[Shapes]]: geometries

@@ -10,19 +10,20 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-dependencies = ["jsonschema>=4.18", "rfc8785>=0.1.4", "trimesh>=4", "scipy>=1.10", "numpy>=1.24", "starlark-pyo3==2026.1.3"]
+dependencies = ["rfc8785>=0.1.4", "trimesh>=4", "scipy>=1.10", "numpy>=1.24", "starlark-pyo3==2026.1.3"]
 
 [project.scripts]
 cdrf = "cdrf.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "mujoco>=3.2"]
+# MuJoCo below 4.1 for the first version: from 4.1 on, the damping of a slack cord no longer acts.
+dev = ["pytest>=8", "mujoco>=3.2,<4.1", "jsonschema>=4.18"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-cdrf = ["schema/*.json", "*.star"]
+cdrf = ["standard/*.json", "standard/*.star", "standard/sets/*.json", "*.star"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

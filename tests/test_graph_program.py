@@ -6,9 +6,11 @@ from dataclasses import replace
 import pytest
 
 import cdrf
-from cdrf.program import GraphProgram, constraint_problems
 from cdrf.starlark_runtime import StarlarkError
-from cdrf_testutil import make
+from cdrf_testutil import format4, make
+
+GraphProgram = format4("cdrf.program").GraphProgram
+constraint_problems = format4("cdrf.program").constraint_problems
 
 
 def sample(constraints=(), *, base=None, modules=None, measurements=None):
