@@ -2,7 +2,14 @@
 
 def two_ends(x):
     n = len(x.field("graph.ends"))
-    return [] if n == 2 else ["an edge type has two ends, and this has %d" % n]
+    problems = [] if n == 2 else ["an edge type has two ends, and this has %d" % n]
+    return problems + ["end '%s' takes no port type" % name for name, end in x.field("graph.ends").items() if not end["port_type"]]
+
+def ends_take_port_types_there_are(x):
+    there = {port["type"]: True for n in x.elements("node_types") for port in n.field("graph.ports").values()}
+    return ["edge type '%s': end '%s' takes port type '%s', and no port has it" % (e.id, name, t)
+            for e in x.elements("edge_types") for name, end in e.field("graph.ends").items()
+            for t in end["port_type"] if t not in there]
 
 def fits_its_type(x):
     problems = []
@@ -13,11 +20,10 @@ def fits_its_type(x):
         if end == None:
             problems.append("end '%s' is not attached" % name)
             continue
-        type = nodes.element("nodes", end["node"]).type().id
-        if type not in allowed["node"]:
-            problems.append("end '%s' takes %s, and '%s' is a %s" % (name, ", ".join(allowed["node"]), end["node"], type))
-        elif end["port"] not in allowed["port"]:
-            problems.append("end '%s' takes port %s, not '%s'" % (name, ", ".join(allowed["port"]), end["port"]))
+        type = nodes.element("nodes", end["node"]).field("graph.ports")[end["port"]]["type"]
+        if type not in allowed["port_type"]:
+            problems.append("end '%s' takes port type %s, and %s.%s is of type '%s'" % (
+                name, ", ".join(allowed["port_type"]), end["node"], end["port"], type))
     return problems
 
 def port_once(x):

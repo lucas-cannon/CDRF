@@ -282,7 +282,7 @@ class Element:
               beside: Optional[dict] = None, entries: Optional[dict] = None):
         """One value checked against its type, its expressions worked out.
 
-        - `limits`: the declarations whose `min`, `max` and `unique` hold here.
+        - `limits`: the declarations whose `min`, `max`, `unique` and `plain` hold here.
         - `literal`: refuse expressions: only the space's types hold any.
         - `change`: let schemas change it (§14.4).
         - `beside`, `entries`: the class entries already read, and their declarations, for a type written `x@entry`.
@@ -292,6 +292,8 @@ class Element:
             if X.is_expr(raw):
                 if literal:
                     raise Bad(at, "only the data on the space's types holds expressions")
+                if any(d.get("plain") for d in limits):
+                    raise Bad(at, "expected a plain value, not an expression")
                 raw = self._evaluate(raw, at)
             v = scalar("string" if kind in ("enum", "file") else kind, raw, at)
             if kind == "file" and v not in table(self.model.space.raw.get("files")):

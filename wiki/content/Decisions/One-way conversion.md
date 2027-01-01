@@ -17,6 +17,9 @@ start a CDRF file; after that, the CDRF file is the source and nothing reads a s
 - **Runtime.** Applications build simulator files from explicit CDRF graphs, individually or in batches.
   The same direction holds: graph to simulator file, never back.
 
+**In format 5.0** this stands. The importers are of format 4.0 and not on this branch, so a file is started by hand or
+by a design tool.
+
 ## Relates To
 - [[Decisions/index|Decisions]]: parent
 - [[Pipeline/Converters/index|Converters]]: the one direction

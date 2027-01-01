@@ -8,7 +8,8 @@ join comes from **schemas**: short definitions, each holding one thing, that a f
 > `frames`, `components` and `symmetries` schemas: enough to say which parts there are, how they join, where they sit and
 > which turns leave them the same. Bodies have `shapes`, `visual`, `collision`, `mass`, `materials`, `contact` and
 > `rigid_body`. How they move is in `joints`, `joint_limits`, `joint_dynamics`, `springs`, `drives`, `sensors` and
-> `limit_sweep`. The MJCF converter follows. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
+> `limit_sweep`; `rigid_merging` and `solver` say how to simulate it. A file can name a set of schemas, `kinematics` or
+> `rigid_body_sim`, instead of each one. The MJCF converter is back; those for VSim and URDF are not. A 4.0 file is refused; the 4.0 code is in [old/](old/README.md).
 
 **[Read the wiki](https://willsumerfield.github.io/CDRF/)**, or go straight to a
 [complete example](https://willsumerfield.github.io/CDRF/complete-example).
@@ -36,6 +37,9 @@ cdrf.poses(walker, {("edges", "e0", "hinge"): 0.5})["f0"].p  # and with the left
 walker.element("nodes", "l0").field("rigid_body.inertial")["mass"]  # 0.00656, from its shape and density
 cdrf.collision_pairs(walker)                       # the parts to check against each other: [("torso", "l1"), …]
 file.robot({...}, "candidate")                     # one more robot in the same space, checked
+
+from cdrf.convert import mjcf
+mjcf.save(mjcf.convert(walker), "out/walker.xml")  # for MuJoCo, with out/walker.xml.json: what it could not hold
 ```
 
 The `cdrf` command does the same without Python:
@@ -45,6 +49,7 @@ cdrf check examples/walker.cdrf
 cdrf hash examples/walker.cdrf
 cdrf files examples/walker.cdrf
 cdrf inspect examples/walker.cdrf
+cdrf convert examples/walker.cdrf --to mjcf -o out/walker.xml
 ```
 
 Depends on `rfc8785` (the hash) and `starlark-pyo3==2026.1.3` (expressions and rules). `trimesh`, `scipy` and `numpy`

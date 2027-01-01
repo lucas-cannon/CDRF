@@ -2,63 +2,68 @@
 title: Materials
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]]. Shapes name a material; a graph never does.
+> **Lives in:** the [[Concepts/Space/index|space]], in a section of its own, `material_types`. Shapes name a material; a robot never does.
 
 ## Summary
-A material says what a part is made of: how heavy it is for its size, how grippy, how bouncy, how soft on contact.
+A material says what a shape is made of: how heavy it is for its size, how grippy, how bouncy, how soft on contact.
 The walker uses one plastic for everything:
 
 ```json
-"materials": {"plastic": {"density": 1000, "friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}}
+"material_types": {"plastic": {"materials": {"density": 1000},
+                               "contact": {"surface": {"friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}}}}
 ```
 
-and its flat foot overrides the friction on that one shape:
+Each part says which of its shapes are made of it, and the flat foot gives its sole a better grip:
 
 ```json
-"Foot/Flat": {"body": {"collision": [{"box": {…}, "material": "plastic", "friction": {"static": 1.5, "dynamic": 1.2}}]}}
+"Foot/Flat": {"materials": {"shapes": {"sole": {"material": "plastic"}}},
+              "contact": {"shapes": {"sole": {"friction": {"static": 1.5, "dynamic": 1.2}}}}, …}
 ```
 
 ## Details
-- **Density** (kg/m³) gives mass: a shape's mass is density × volume, unless the body states its own inertial. See
-  [[Mass and inertia]].
-- **Friction**: `static` and `dynamic` coefficients, plus `torsional` and `rolling` (in metres).
-- **Restitution**: 0 (no bounce) to 1.
-- **Contact**: a soft-contact spring `stiffness` (N/m) and `damping` (N·s/m).
-- **Margin** (m): how far apart two shapes start to touch.
-- **Simulator-only settings**: `mujoco` (`condim`, `solimp`, `solref`, `priority`) and `vsim` (`roughness`), for
-  what only one simulator has. See [[Settings]].
-- **Elastic**: Young's modulus, Poisson's ratio and damping, for [[Deformable bodies]].
-- **Per-shape overrides.** A collision shape may override `friction`, `restitution`, `contact`, `margin`, `mujoco`,
-  `vsim` or `density` for itself only. Each is replaced whole, except `mujoco` and `vsim`, field by field: overriding
-  `friction` with just `dynamic` drops the material's `static` too.
-- **A default material.** A shape that names none takes the space's `settings.material`, if set.
-- **Expressions** in a material read only [[Parameters]].
+Two schemas share the work:
+
+- **`materials`** has the materials themselves, with their **density** (kg/m³), and which one each shape is made of.
+  Density gives mass: see [[Mass and inertia]].
+- **`contact`** says how a material's **surface** touches others:
+  - `friction`: `static` and `dynamic` coefficients, plus `torsional` and `rolling` (in metres);
+  - `restitution`: 0 (no bounce) to 1;
+  - `stiffness` (N/m) and `damping` (N·s/m) of a soft contact;
+  - `margin` (m): how far apart two shapes start to touch.
+
+**One shape's own surface.** `contact.shapes` on a node type gives a shape what it has instead of its material's. Each
+entry is replaced on its own, but `friction` is taken whole: overriding it with just `dynamic` drops the material's
+`static` too. `contact.surfaces` holds the result for each shape.
+
+A material may have [[Features]] and read [[Parameters]], so a robot can change a density by a parameter.
+
+Format 4.0 also had settings for one simulator on a material, a default material for the space, and elasticity for
+[[Deformable bodies]]. None is in format 5.0.
 
 ## Rules
-- A deformable body's material must have `elastic`, with both `youngs_modulus` and `poisson_ratio`.
-- A missing contact field, or a shape with no material (its own or the settings'), takes the converter's default, and the converter reports
-  it.
-- A missing density isn't defaulted: the shape adds no mass. See [[Mass and inertia]].
+- A shape has at most one material. One without says nothing of what it is made of.
+- What a surface leaves unstated is not stated: the simulator's own value holds, and the converter reports it.
 
 ## In simulators
-| | VSim | MJCF | URDF |
-|---|---|---|---|
-| density | the link's density when all its shapes share one and none of its bodies has an `inertial`, else the resolved inertial | resolved inertial | resolved inertial |
-| friction | reported: VSim sets it through its API, not its file | sliding (`dynamic`, else `static`), torsional, rolling (whether MuJoCo uses the last two depends on `mujoco.condim`); `static` reported when it differs | Gazebo `mu1`/`mu2` (`static`, else `dynamic`), one pair per link; torsional, rolling and a `dynamic` that differs reported |
-| contact | reported | `solref`, which needs both fields: one alone is reported | Gazebo `kp`/`kd`, whichever are stated, one pair per link |
-| restitution | reported | reported | reported |
-| margin | the link's `contactOffset` (its shapes' largest) | `margin` | reported |
-| `mujoco` | reported | written on the geom; `solref` replaces contact | reported |
-| `vsim` | reported: set through its API | reported | reported |
+In MJCF, from the [[MJCF converter]]:
 
-How two touching materials combine is up to each simulator.
+| | Written as |
+|---|---|
+| density | nothing: every body's mass and inertia are worked out and written |
+| friction | `friction`, with `dynamic` (else `static`) as MuJoCo's sliding coefficient. A `static` that differs is dropped. `condim` is set when `torsional` or `rolling` is stated above 0 |
+| `stiffness` and `damping` | `solref`, which needs both: one alone is dropped. Reported as emulated, since MuJoCo scales them by mass |
+| `margin` | `margin` |
+| `restitution` | dropped |
+
+How two touching surfaces combine is up to the simulator. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/05 Materials and edge types#7.1 Materials **E**|§7.1 Materials]]
+- [[Reference/20 Materials|§23 Materials]]
+- [[Reference/21 Contact|§24 Contact]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
 - [[Shapes]]: what names a material
 - [[Mass and inertia]]: how density becomes mass
+- [[Collision]]: which shapes can touch
 - [[Sidecar]]: where reports go
-- [[Settings]]: the space's default material and scene-wide settings
