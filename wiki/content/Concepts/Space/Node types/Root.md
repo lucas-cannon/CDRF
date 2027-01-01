@@ -2,37 +2,39 @@
 title: Root
 tags: [leaf]
 ---
-> **Lives in:** both. The [[Concepts/Space/index|space]] marks which node types may be a root; the
-> [[Concepts/Graph/index|graph]] names its root node.
+> **Lives in:** a robot, on one of its [[Nodes|nodes]].
 
 ## Summary
-The root is the part a robot is built out from: its body, with the limbs hanging off it. It is how a robot says
-"start here"; the graph is still not a tree, and may loop or have several anchored parts. The walker has no root yet
-and relies on its anchor instead. To give it one, mark the `Torso` type and name the node in the graph:
+The root is the node a robot is laid out from: "start here". Every separate piece of a robot marks exactly one. The
+walker is one piece, and its root is the torso:
 
 ```json
-"node_types": {"Torso": {"root": true, …}},
-"graphs": {"walker": {"root": "torso", "nodes": {"torso": {"type": "Torso", …}}, …}}
+"torso": {"type": "Torso", "frames": {"root": true, "anchor": {}}}
 ```
 
 ## Details
-- `root: true` on a node type means its nodes *may* be a root. Such a type can still appear as an ordinary part
-  elsewhere.
-- `graph.root` names one node, whose type must have `root: true`.
-- `space.default_root` optionally names an eligible node type. When `graph.root` is absent, exactly one existing
-  node must have that type. Zero or multiple matches require an explicit `graph.root`; no node is created.
-- Tree converters make the root their **base**: the link everything else hangs from. Without either an explicit root or a Space default, they take the
-  first anchored node, else the first node. See [[Layout]].
+- **Always stated.** A reader never picks a root by itself, from an [[Anchors|anchor]] or from the order of the file.
+  A robot of two fingers that aren't joined has two roots.
+- **Any node may be one.** Its type doesn't have to allow it.
+- **Where it is.** An anchored root is at its anchor. A root without one starts at the world's origin.
+- **What it changes.** Which node is the root changes no part's place relative to the others, nor the sign of a joint.
+  It decides how the robot is written as a tree, and which way is "towards the root" for a force sensor.
+- **Asking for it.** Constraints call `frames.roots()`, `frames.parent(id)`, `frames.children(id)`,
+  `frames.subtree(id)` and `frames.depth()`.
+
+In format 4.0 a robot named one root, its type had to allow it, and without one the first anchored node was taken.
 
 ## Rules
-- A graph's `root` must name a node whose type has `root: true`.
-- `root: false` is left out of the [[Space hash]], so adding the flag to old spaces as `false` changes nothing.
+- A piece with no root, or with more than one, is refused.
+
+## In simulators
+In MJCF each root is a body directly under the world, and its piece hangs from it as a tree. An anchored node that is
+*not* a root is refused. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/04 Node types|§6 Node types]] (`root`)
-- [[Reference/08 Graph|§10 Graph]] (`graph.root`)
+- [[Reference/15 Frames#18.3 Roots|§18.3 Roots]]
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
-- [[Anchors]]: how the root is held
-- [[Layout]]: the root as base
+- [[Anchors]]: how a node is held to the world
+- [[Layout]]: what starts from the root

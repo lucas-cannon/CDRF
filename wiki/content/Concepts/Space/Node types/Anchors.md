@@ -2,48 +2,51 @@
 title: Anchors
 tags: [leaf]
 ---
-> **Lives in:** both. The [[Concepts/Space/index|space]] lists a node type's anchor options; a graph
-> [[Nodes|node]] picks one.
+> **Lives in:** both. A robot's [[Nodes|node]] says where it is held to the world, or its type does for every node of it.
 
 ## Summary
-An anchor says how a part is held to the world: bolted down, sliding on rails, or free. The walker's torso can
-either float free or be held in a plane, sliding in x and z and turning about y, which is how a 2D walker is tested:
+An anchor is where a part is held to the world. Without joints of its own the part is held still; with them it can
+slide or turn from there. The walker's torso can slide in x and z and turn about y, which is how a 2D walker is
+tested. Its type has the joints:
 
 ```json
-"anchor": {"type": "anchor", "default": "planar",
-           "values": {"free": null,
-                      "planar": {"joints": [{"type": "prismatic",  "axis": [1, 0, 0], "driver": "none", "limit": [-100, 100]},
-                                            {"type": "prismatic",  "axis": [0, 0, 1], "driver": "none", "limit": [-100, 100]},
-                                            {"type": "continuous", "axis": [0, 1, 0], "driver": "none"}]}}}
+"Torso": {"joints": {"joints": {"x": {"type": "prismatic", "axis": [1, 0, 0]},
+                                "z": {"type": "prismatic", "axis": [0, 0, 1]},
+                                "pitch": {"type": "revolute", "axis": [0, 1, 0]}},
+                     "order": ["x", "z", "pitch"]}, …}
 ```
 
-and the graph picks `"torso": {"type": "Torso", "features": {"anchor": "planar"}}`.
+and the robot holds the torso at the world's origin:
+`"torso": {"type": "Torso", "frames": {"root": true, "anchor": {}}}`. Leave the anchor out, and the same torso floats
+free.
 
 ## Details
-- An anchor is a [[Features|feature]] named `anchor`, of type `anchor`. Its `values` map option names to `null`
-  (floats) or an anchor.
-- An anchor is a `frame` and a list of `joints` running from the **world frame** to that frame, in order. `joints`
-  must be given; an empty list welds the node to the world.
-- Anchor joints are written as on an edge (see [[Joints]]), but their `driver` is `self`, `self.<drive>` or `none`:
-  a motorised rail is driven by the anchored node's own drive.
-- An axis written on an anchor joint is in the world frame; one taken from a drive is in the node's frame.
-- Any number of nodes may be anchored; the [[Root]], else the first anchored node, is where tree converters start.
+- **`frames.anchor`** is a [[Frames and units|pose]] in the world frame. On a node it holds that node; on a node type,
+  every node of the type, though a node may set its own.
+- **Joints to the world** are a node type's `joints`, written as on an edge type (see [[Joints]]) but without `moves`:
+  the world is always held. They do nothing while a node has no anchor. Limits, springs and drives go beside them: the
+  torso's `joint_limits.range` keeps it within 100 m.
+- **Any number of nodes** may be anchored. An anchor makes no node the [[Root]], and a root needs none.
+
+In format 4.0 an anchor was a feature whose options each listed joints. In the new form a part that some robots hold
+and others don't has its anchor on the nodes.
 
 ## Rules
-- A node type without an `anchor` feature always floats.
-- Where the world frame itself sits (the spawn pose) is not part of CDRF.
+- A node of a type with an anchor can't be let go again.
+- Joints to the world have no zero offset: the anchor is where the node is at rest.
+- Where the world frame itself is put, in a simulator or a room, is not part of CDRF.
 
 ## In simulators
-Anchor joints become joints between the world and the base; a floating base becomes a free body
-(`<freejoint/>` in MJCF; URDF leaves it to the loader). Joints in series get stage links between them, sized by
-`<sim>:stage_mass` and `<sim>:stage_inertia` on the anchored node (`<sim>` is `vsim`, `mujoco` or `urdf`). Names are
-`<node>.anchor/<k>`. Today's converters refuse an anchored node that isn't the base.
+In MJCF the joints of an anchor are between the world and the root's body, named `<node>.anchor/<k>`, with a stage
+body between each two. A root without an anchor gets a `<freejoint/>`. An anchored node that isn't a root is refused.
+The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/04 Node types#6.5 Anchors|§6.5 Anchors]]
-- [[Reference/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]] (converters)
+- [[Reference/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]]
+- [[Reference/23 Joints#26.1 Fields|§26.1 Fields]]: joints to the world
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
-- [[Root]]: usually the anchored part
-- [[Layout]]: how converters pick a base
+- [[Root]]: often the anchored part
+- [[Joints]]: how it may move from there
+- [[Layout]]: where an anchored root starts
