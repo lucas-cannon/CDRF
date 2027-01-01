@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import Callable, Iterable, Optional
 
 from .problems import NotFinished, Stop
 
@@ -53,20 +53,52 @@ class CheckLimits:
             raise ValueError("cancelled must be a function, or None")
 
 
+LEVELS = ("nothing", "checks", "results", "everything")  # of `Speed.remember`, each with all of the one before
+
+
 @dataclass(frozen=True)
 class Speed:
     """What may be reused to save time. Nothing here can change an answer: the same robots pass, with the same problems in
     the same order and the same values. Only where values depend on each other in a chain so long that Python's own limit on
-    nested calls is reached (some 160 of them) may one setting give up a link before another.
+    nested calls is reached (some 160 of them) may one setting refuse a robot that another reads.
 
     - `load_modules`: `"once"` loads each Starlark file once and keeps it while the space is open. `"every_run"` loads it
       again for each run, which is slow: it is what the tests compare the rest with.
+    - `remember`: what is kept of a configured type, which is a type with one robot's settings filled in, for later robots that
+      have the same one. `"nothing"`; `"checks"`: that its checks, rules and constraints passed; `"results"`: also what schemas'
+      Python worked out, such as a mass; `"everything"`: all its values. Only what is safe to reuse is ever kept (`remember.py`).
+    - `max_remembered`: how many configured types are kept. When there are more, the one used longest ago goes.
+    - `remember_after`: in how many valid robots one must have been seen before it is kept.
+    - `remember_continuous`: when false, a type is not kept if the robot sets a continuous value on it, or a continuous
+      parameter it reads. Continuous is a real number with no fixed list of values.
+    - `never_remember`: names of types that are not kept.
+    - `should_remember`: a function given the kind (such as `"node"`), the type's name, what the robot sets on it and in how many
+      valid robots it was seen; it is kept when that answers true. It is asked last, and only about what the others let through.
     """
     load_modules: str = "once"
+    remember: str = "everything"
+    max_remembered: int = 5000
+    remember_after: int = 1
+    remember_continuous: bool = True
+    never_remember: Iterable[str] = ()
+    should_remember: Optional[Callable[[str, str, dict, int], bool]] = None
 
     def __post_init__(self):
         if self.load_modules not in ("once", "every_run"):
             raise ValueError(f"load_modules must be 'once' or 'every_run', not {self.load_modules!r}")
+        if self.remember not in LEVELS:
+            raise ValueError(f"remember must be one of {', '.join(map(repr, LEVELS))}, not {self.remember!r}")
+        for name in ("max_remembered", "remember_after"):
+            if type(getattr(self, name)) is not int or getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+        if not isinstance(self.remember_continuous, bool):
+            raise ValueError("remember_continuous must be True or False")
+        names = None if isinstance(self.never_remember, str) or not isinstance(self.never_remember, Iterable) else tuple(self.never_remember)
+        if names is None or not all(isinstance(n, str) for n in names):
+            raise ValueError("never_remember must be a list of names of types")
+        object.__setattr__(self, "never_remember", names)
+        if self.should_remember is not None and not callable(self.should_remember):
+            raise ValueError("should_remember must be a function, or None")
 
 
 @dataclass(frozen=True)
@@ -75,12 +107,17 @@ class Diagnostics:
 
     - `on_step`: a function told of each part of the work: a `Part` when it begins, `None` when the latest one still open
       ends. It is for a profiler, such as `benchmarks/profiler.py`, and slows the work.
+    - `verify_remembered`: work everything out again even if it is remembered, and raise `RememberedDiffers` when the two are
+      not the same. It is for the tests of a schema, whose Python must give the same result for the same input (§14.4).
     """
     on_step: Optional[Callable[[Optional[Part]], None]] = None
+    verify_remembered: bool = False
 
     def __post_init__(self):
         if self.on_step is not None and not callable(self.on_step):
             raise ValueError("on_step must be a function, or None")
+        if not isinstance(self.verify_remembered, bool):
+            raise ValueError("verify_remembered must be True or False")
 
 
 @dataclass(frozen=True)

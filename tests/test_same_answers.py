@@ -16,10 +16,21 @@ from newform import EXAMPLE, ROOT, edit, schema, using
 sys.path.insert(0, str(ROOT / "benchmarks"))
 import time_rules  # noqa: E402
 
-REFERENCE = Settings(speed=Speed(load_modules="every_run"))
+REFERENCE = Settings(speed=Speed(load_modules="every_run", remember="nothing"))
 SETTINGS = {
-    "the defaults": Settings(),
+    "the defaults": Settings(),  # the fastest
     "with a profiler": Settings(diagnostics=Diagnostics(on_step=lambda part: None)),
+    "nothing remembered": Settings(speed=Speed(remember="nothing")),
+    "checks remembered": Settings(speed=Speed(remember="checks")),
+    "results remembered": Settings(speed=Speed(remember="results")),
+    "everything remembered, modules loaded every run": Settings(speed=Speed(load_modules="every_run", remember="everything")),
+    "few types remembered": Settings(speed=Speed(max_remembered=3)),
+    "one type remembered": Settings(speed=Speed(max_remembered=1, remember="results")),
+    "remembered when seen twice": Settings(speed=Speed(remember_after=2)),
+    "nothing continuous remembered": Settings(speed=Speed(remember_continuous=False)),
+    "some types never remembered": Settings(speed=Speed(never_remember=["Torso", "plastic", "knee_knee"])),
+    "types remembered by a function": Settings(speed=Speed(should_remember=lambda kind, name, settings, times: (len(name) + times) % 2)),
+    "what is remembered verified": Settings(diagnostics=Diagnostics(verify_remembered=True)),
 }
 
 # --- a space where everything can go wrong -----------------------------------------------------------------------------
@@ -48,8 +59,73 @@ def far(x):
                                  "number": {"type": "NotSeven", "default": 1}}},
              rules=[{"on": "graph.nodes", "check": c} for c in ("divides", "spins", "dives", "asks_for_what_is_not_there")]
              + [{"on": "robot", "check": "far", "always": True}])
-SPACE = using(time_rules.across_a_join(), ODD)
+
+
+class Sly:
+    """Python that looks past the type it is asked about, or not, depending on a parameter."""
+    def parts(x):
+        return len(x.robot.elements("nodes"))
+
+    def far(x):
+        return float(len(x.robot.elements("nodes"))) if x.parameter("knee_radius") > 0.008 else 0.0
+
+    def twice_far(x):
+        return 2 * x.field("sly.far")
+
+    def heavy(x):
+        return x.element("material_types", "plastic").field("materials.density") * x.feature("length", default=1.0)
+
+    def one(x):  # which of these two fails depends on which is asked for first
+        return Sly._other(x, "sly.other")
+
+    def other(x):
+        return Sly._other(x, "sly.one")
+
+    def _other(x, name):
+        try:
+            return x.field(name) + 1
+        except ValueError as e:
+            return len(str(e))
+
+    def peek(x):
+        return sum(n.type.field("sly.other") for n in x.elements("nodes") if n.id == "more")
+
+    def told_where(value, x, at):
+        return value + at
+
+
+# On types, where a result may be remembered: each of these would be wrong in some later robot if it were reused there.
+SLY = schema("sly", """
+def even(v):
+    return [] if v % 2 == 0 else ["is odd"]
+def few_parts(x):
+    return [] if len(x.robot().elements("nodes")) <= x.field("sly.most") else ["is in too large a robot"]
+def not_too_much(x):
+    return [] if not x.field("sly.list") or sum(x.field("sly.list")) * x.parameter("scale") <= 10 else ["is too much"]
+def sees_a_heavy_material(x):
+    return [] if x.element("material_types", "plastic").field("materials.density") <= x.field("sly.densest") else ["is of too heavy a material"]
+def not_in_wind(x):
+    return [] if x.element("material_types", "plastic").parameter("wind") < 5 else ["is blown away"]
+def of_one_node(x):
+    return [n.id + " is long" for n in x.robot().elements("nodes") if n.id == "l0" and n.feature("length", default=0) > 0.075]
+""", Sly, builds_on={"graph": "1.0", "materials": "1.0"},
+             value_types={"Even": {"is": "integer", "check": "even"}, "Place": {"is": "string"}},
+             on={"graph.node_types": {
+                 "list": {"type": "list<Even>", "default": [], "settable": True}, "place": {"type": "Place", "default": "", "settable": True},
+                 "most": {"type": "integer", "default": 1000, "settable": True}, "densest": {"type": "real", "default": 1e9, "settable": True},
+                 "own_id": {"type": "string", "optional": True},
+                 "parts": {"type": "integer", "derive": "parts"}, "far": {"type": "real", "derive": "far"},
+                 "twice_far": {"type": "real", "derive": "twice_far"}, "heavy": {"type": "real", "derive": "heavy"},
+                 "one": {"type": "integer", "derive": "one"}, "other": {"type": "integer", "derive": "other"}},
+                 "robot": {"peek": {"type": "integer", "derive": "peek"}}},
+             rules=[{"on": "graph.node_types", "check": c} for c in ("few_parts", "not_too_much", "sees_a_heavy_material", "not_in_wind", "of_one_node")])
+MOVER = schema("mover", code=Sly, builds_on={"sly": "1.0"}, changes={"sly.Place": "told_where"})
+MADE = (ODD, SLY, MOVER)
+SPACE = using(time_rules.across_a_join(), *MADE)
 SPACE["space"]["schemas"]["components"] = {"version": "1.0"}  # the benchmark leaves it out
+SPACE["space"]["node_types"]["Knee"]["sly"] = {"own_id": "${str(_cdrf_ref['of'])}"}  # the core's own names, which no author should use
+SPACE["space"]["node_types"]["Torso"]["sly"] = {}
+SPACE["space"]["parameters"]["wind"] = {"type": "real", "default": 0}
 LIMITS = CheckLimits(seconds_per_robot=600, seconds_to_load=600, steps_per_run=300)  # no time limit: it is not exact
 
 BROKEN = {
@@ -73,6 +149,33 @@ BROKEN = {
     "a rule that asks for what is not there": ("nodes|l0|odd|asks", "l9"),
     "a rule that never ends": ("nodes|l0|odd|turns", 10**9),
     "a rule that calls too deep": ("nodes|l0|odd|depth", 1000),
+    "a check on a type's value that refuses": ("nodes|l0|sly|list", [3]),
+    "a tuple for a list": ("nodes|l0|sly|list", (2, 4)),
+    "a list for a map": ("nodes|l0|features", []),
+    "a list for a schema's data": ("nodes|l0|sly", []),
+    "a rule on a type that reads a parameter": ("nodes|l0|sly|list", [4, 4, 4]),
+    "a rule on a type that reads a material": ("nodes|l0|sly|densest", 10),
+    "a rule on a type that reads the robot": ("nodes|l0|sly|most", 5),
+    "a rule on a type that reads a parameter by way of a material": ("parameters|wind", 9),
+    "a field that its type fixes": ("nodes|l0|sly|own_id", "l0"),
+}
+FINE = {  # valid, and the same types as one above or as each other, but for one thing
+    "a list": ("nodes|l0|sly|list", [2, 4]),
+    "the same list elsewhere": ("nodes|l1", {"type": "Knee", "features": {"length": 0.05}, "sly": {"list": [2, 4]}}),
+    "a list, and another scale": ("nodes|l0|sly|list", [2, 4], "parameters|scale", 1.6),
+    "another list": ("nodes|l0|sly|list", [4, 2]),
+    "whole numbers": ("parameters|scale", 1),
+    "the same numbers with a point": ("parameters|scale", 1.0),
+    "another scale": ("parameters|scale", 1.9),
+    "another length": ("nodes|l0|features|length", 0.06),
+    "the same length on another part": ("nodes|l1|features|length", 0.06),
+    "as large as it may be": ("nodes|l0|sly|most", 6),
+    "a place": ("nodes|l0|sly|place", "here"),
+    "the same place elsewhere": ("nodes|l1", {"type": "Knee", "features": {"length": 0.05}, "sly": {"place": "here"}}),
+    "wide knees": ("parameters|knee_radius", 0.009),
+    "no heavy material": ("nodes|l0|sly|densest", 1500, "parameters|scale", 1.2),
+    "a limit of its own": ("edges|e2|joint_limits", {"range": {"hinge": [-0.1, 0.1]}}),
+    "the same limit on another join": ("edges|e4|joint_limits", {"range": {"hinge": [-0.1, 0.1]}}),
 }
 
 
@@ -118,6 +221,13 @@ def robots(m):
         out[how] = time_rules.broken(m, how, rng)
     for how, (path, value) in BROKEN.items():
         out[how] = edit(plain, path, value)
+    for how, (path, value, *more) in FINE.items():
+        out[how] = edit(edit(plain, path, value), *more) if more else edit(plain, path, value)
+    for how in ("as large as it may be", "wide knees"):  # the same types in a larger robot
+        larger = out[how + ", larger"] = edit(out[how], "nodes|more", {"type": "Knee"})
+        larger["edges"]["e5"] = edit(larger["edges"]["e4"], "graph|ends|knee|node", "more")
+        larger["edges"]["e4"] = {"type": "knee_knee", "graph": {"ends": {"upper": {"node": "r0", "port": "out"}, "lower": {"node": "more", "port": "in"}}}}
+    out["no heavy material, heavier"] = edit(out["no heavy material"], "parameters|scale", 1.9)
     out["two things"] = edit(out["a rule that refuses"], "nodes|torso|frames", {})
     for i in range(100):
         out[f"changed {i}"] = changed(rng.choice([plain, out["valid 0"]]), rng)
@@ -136,35 +246,38 @@ def outcome(f):
 
 
 def opened(settings):
-    return cdrf.read(SPACE, extra=(ODD,), settings=Settings(settings.speed, LIMITS, settings.diagnostics))
+    return cdrf.read(SPACE, extra=MADE, settings=Settings(settings.speed, LIMITS, settings.diagnostics))
 
 
 @pytest.fixture(scope="module")
 def wanted():
-    """name → (the robot's JSON, its outcome the slow way)."""
+    """name → (the robot's JSON, its outcome the slow way, the same when it is read without checks)."""
     m = opened(REFERENCE)
-    return {name: (r, outcome(lambda: m.robot(r))) for name, r in robots(m).items()}
+    return {name: (r, outcome(lambda: m.robot(r)), outcome(lambda: m.robot(r, check=False))) for name, r in robots(m).items()}
 
 
 def test_the_robots_try_everything(wanted):
     """Or the comparison would show little."""
     for name in BROKEN | dict.fromkeys(time_rules.BROKEN):
         assert wanted[name][1][0] == ("not finished" if name in ("a rule that never ends", "a rule that calls too deep") else "invalid"), name
-    for name in ("the example", "valid 0", "valid 1", "valid 2", "valid 3", "long legs"):
-        assert wanted[name][1][0] == "valid", wanted[name][1]
-    found = [w for name, (_, w) in wanted.items() if name.startswith("changed")]
+    for name in ("the example", "valid 0", "valid 1", "valid 2", "valid 3", "long legs", *FINE):
+        assert wanted[name][1][0] == "valid", (name, wanted[name][1])
+    assert wanted["as large as it may be, larger"][1][0] == wanted["no heavy material, heavier"][1][0] == "invalid"
+    assert wanted["wide knees, larger"][1][0] == "valid" != wanted["wide knees, larger"][1][1] != wanted["wide knees"][1][1]
+    assert sum(unchecked[0] == "valid" and checked[0] == "invalid" for _, checked, unchecked in wanted.values()) >= 10
+    found = [w for name, (_, w, _) in wanted.items() if name.startswith("changed")]
     assert sum(w[0] == "valid" for w in found) >= 20 and sum(w[0] == "invalid" for w in found) >= 20
     assert sum(len(w[1]) > 1 for w in found if w[0] == "invalid") >= 5
 
 
 @pytest.mark.parametrize("name", SETTINGS)
 def test_the_same_robots(name, wanted):
-    """Each twice, in mixed order, so that what is kept of one robot is there for any other."""
-    m, order = opened(SETTINGS[name]), [*wanted, *wanted]
+    """Each twice, and once more without checks, in mixed order, so that what is kept of one robot is there for any other."""
+    m, order = opened(SETTINGS[name]), [(robot, check) for robot in wanted for check in (True, True, False)]
     random.Random(2).shuffle(order)
-    for robot in order:
-        r, want = wanted[robot]
-        assert outcome(lambda: m.robot(r)) == want, robot
+    for robot, check in order:
+        r, checked, unchecked = wanted[robot]
+        assert outcome(lambda: m.robot(r, check=check)) == (checked if check else unchecked), (robot, check)
 
 
 @pytest.mark.parametrize("name", SETTINGS)
@@ -182,13 +295,13 @@ def test_the_same_runs_are_stopped(name, wanted):
     assert {"valid", "too many steps", "calls nested too deeply", "too many Starlark modules"} < reasons
 
 
-@pytest.mark.parametrize("name", SETTINGS)
+@pytest.mark.parametrize("name", ["the defaults", "with a profiler"])  # nothing is remembered before there is a robot
 def test_the_same_spaces(name):
     rng, kinds = random.Random(4), set()
     for _ in range(25):
         data = changed(SPACE["space"], rng)
         data = {**SPACE, "space": data}
-        want, got = (outcome(lambda: cdrf.read(data, extra=(ODD,), settings=Settings(s.speed, LIMITS, s.diagnostics)))
+        want, got = (outcome(lambda: cdrf.read(data, extra=MADE, settings=Settings(s.speed, LIMITS, s.diagnostics)))
                      for s in (REFERENCE, SETTINGS[name]))
         assert got == want
         kinds.add(got[0])

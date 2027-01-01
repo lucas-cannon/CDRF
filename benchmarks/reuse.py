@@ -4,6 +4,9 @@ A configured type is a node or edge type with one robot's settings filled in. It
 sets on it, and the value of each robot parameter it read. This is a way to measure, not a proposal: it swaps parts of the core
 in this process only.
 
+The core now remembers types itself (`cdrf/remember.py`). This stays for what it does with joins, and to compare with. It needs a
+space opened with `Speed(remember="nothing")`.
+
 - Remembered, once a valid robot had it: the type's values, which of its fields have none, its derived values, the checks on
   them, the rules on types and the constraints on types, and that its features are in range. The same for types without
   instances, such as materials.

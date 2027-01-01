@@ -16,7 +16,9 @@ from typing import Any, Iterable, Optional
 from . import expr as X
 from .hashing import PartialHash, partial_hash, space_hash
 from .problems import WHOLE as LARGEST
-from .problems import Bad, Missing, NeedsRobot, NoFolder, NotFinished, Problem, Stop, Unavailable, ValidationError, pointer, table, unusable
+from .problems import (Bad, Missing, NeedsRobot, NoFolder, NotFinished, Problem, RememberedDiffers, Stop, Unavailable,
+                       ValidationError, pointer, table, unusable)
+from .remember import BEYOND, Memory, Seen
 from .schemas import NAME, Reading, Schema, Type
 from .settings import CANCELLED, TOO_MUCH_WORK, CheckLimits, Part, Settings, Watch
 from .starlark_runtime import Execution, StarlarkError
@@ -127,6 +129,7 @@ class Element:
         self.robot, self.instance, self.where = robot, instance, where
         self.type: Optional[Element] = None
         self._values: dict = {}
+        self._seen: Optional[Seen] = None  # of a type in a robot, when something may be remembered
         self._changed_by: dict[str, str] = {}  # where a value was changed → the schema that did
 
     def __repr__(self):
@@ -166,6 +169,8 @@ class Element:
         if declared is None:
             raise Missing(f"the space has no parameter '{name}'")
         given = table(self.robot.raw.get("parameters")) if self.robot else {}
+        if self.robot is not None:
+            self.model.reads(name)
         if name not in given:
             return literal(declared["type"], declared["default"], "/space" + pointer("parameters", name, "default"))
         at = self.robot.where + pointer("parameters", name)
@@ -217,25 +222,42 @@ class Element:
         return any(s.settable and f in self._given(schema.name) for f, s in schema.on.get(self.section, {}).items())
 
     def _get(self, schema: Schema, f: str):
-        key = (schema.name, f)
+        key, model, seen = (schema.name, f), self.model, self._seen
         v = self._values.get(key, _NONE)
         if v is _BUSY:
+            model.reads(BEYOND)  # which of the two fails depends on which was asked for first
             raise Bad(self.where + pointer(schema.name, f), "its value depends on itself")
         if v is not _NONE:
+            if seen is not None:
+                model.reads(*seen.read_by.get(key, ()))
             return v
+        if seen is not None:
+            if key in seen.absent:
+                model.reads(*seen.read_by.get(key, ()))
+                raise Missing(seen.absent[key])
+            outer, model._read_now = model._read_now, set()
+            sure, seen.sure = seen.sure, seen.known is not None and key in seen.known.sure and not model.verify
         self._values[key] = _BUSY
-        watch = self.model.watch
+        watch = model.watch
         watch.enter(("value", schema.name, f, self.section))
         try:
             v = self._work_out(schema, f)
             watch.check()
             self._values[key] = v
             return v
-        except BaseException:
+        except BaseException as e:
             del self._values[key]
+            if seen is not None:
+                if isinstance(e, Missing):
+                    seen.absent[key] = str(e)
+                else:
+                    model.reads(BEYOND)  # a schema's Python may go on without the value
             raise
         finally:
             watch.leave()
+            if seen is not None:
+                seen.sure, seen.read_by[key], model._read_now = sure, model._read_now, outer
+                model.reads(*seen.read_by[key])
 
     def _work_out(self, schema: Schema, f: str):
         spec, at = schema.on[self.section][f], self.where + pointer(schema.name, f)
@@ -331,7 +353,7 @@ class Element:
                     else:
                         raise Bad(at + pointer(f), "required, but missing")
                 v = {f: v[f] for f in d["class"]}
-            if "check" in d and (self.robot is None or self.robot.checked) and (said := self.model.said_of(self.model.schemas[t.owner], d["check"], v, at)):
+            if "check" in d and self._to_check() and (said := self.model.said_of(self.model.schemas[t.owner], d["check"], v, at)):
                 raise Bad(at, "; ".join(said))
             return self._changed(t, v, at, limits) if change else v
         if kind in ("list", "array", "select", "pick"):
@@ -375,6 +397,10 @@ class Element:
             raise Bad(at, f"there is no {t.name} {raw!r}{of} (there is {', '.join(have) or 'none'})")
         return raw
 
+    def _to_check(self) -> bool:
+        """Whether the `check` of a value type has to run on the value being read."""
+        return self.robot is None or self.robot.checked and not (self._seen is not None and self._seen.sure)
+
     @staticmethod
     def _pick(patterns: list, pools: dict, what: str, at: str) -> list:
         """The names patterns match, in order. Every pattern matches something, and something matches in every pool."""
@@ -400,6 +426,7 @@ class Element:
             return self.model.space
         if self.robot is None:
             raise NeedsRobot(f"{self.where}: '{section}' are known only in a robot")
+        self.model.reads(BEYOND)
         return self.robot
 
     def _target(self, t: Type, raw, at: str) -> "Element":
@@ -432,6 +459,8 @@ class Element:
         """`v` after the schemas that change its type (§14.4). Two schemas changing one value is refused."""
         for schema in self.model.changers.get((t.owner, t.name), ()):
             name = schema.changes[(t.owner, t.name)]
+            if self.instance is not None and at.startswith(self.instance.where):
+                self.model.reads(BEYOND)  # the change is told a place that no other robot has
             new = self.model.step(("change", schema.name, name, self.section),
                                   self._python, schema, name, at, copied(v), self._reads(schema), at)
             if new is None or new == v:
@@ -483,6 +512,8 @@ class Element:
     # --- expressions ---
     def _evaluate(self, text: str, at: str, bare: bool = False):
         """The value of a string with `${…}` in it, or of one `bare` expression."""
+        if "_cdrf_" in text:
+            self.model.reads(BEYOND)  # it may read what the core put there for its own use, such as which robot this is
         try:
             if bare:
                 tree = X.parse(text)
@@ -534,6 +565,7 @@ class Element:
                 continue
             if self.instance is None:
                 raise NeedsRobot(f"{self.where}: '{name}' is known only in a robot")
+            self.model.reads(BEYOND)
             spec = schema.on[self.instance.section][f]
             pointed = self.instance._get(schema, f).get(name)
             if pointed is None:
@@ -566,6 +598,7 @@ class Whole(Element):
         super().__init__(model, section, id, raw, where=where)
         self._sections: dict[str, dict[str, Element]] = {}
         self._alone: dict[tuple, Element] = {}
+        self._noted: list[Element] = []  # the types that have notes
         self.key = next(self._keys)
         self.checked = True
 
@@ -573,7 +606,8 @@ class Whole(Element):
         """In a robot: a type of a kind without instances, with this robot's parameters."""
         if (section, id) not in self._alone:
             t = self.model.space.element(section, id)
-            self._alone[section, id] = Element(self.model, section, id, t.raw, self, where=t.where)
+            new = self._alone[section, id] = Element(self.model, section, id, t.raw, self, where=t.where)
+            self.model.recognise(new)
         return self._alone[section, id]
 
     def elements(self, section: str, types: Optional[Iterable[str]] = None) -> list[Element]:
@@ -621,6 +655,7 @@ class Reads:
     def robot(self):
         if self._e.robot is None:
             raise NeedsRobot(f"{self._e.where}: there is no robot yet")
+        self._e.model.reads(BEYOND)
         return self._wrap(self._e.robot)
 
     @property
@@ -707,6 +742,10 @@ class Model:
         self._execution: Optional[Execution] = None  # of the run being done now
         self._kept: Optional[tuple[tuple, Execution]] = None  # the one that later runs go on with, and the limits it is for
         self._hash: Optional[str] = None
+        self._memory: Optional[Memory] = None
+        self.verify = self.settings.diagnostics.verify_remembered
+        self._read_now: Optional[set[str]] = None  # what the result being worked out has read, when that is noted
+        self._read_by_rule: list[set[str]] = []    # the same for each type a rule is running on
         self.callbacks = {"_cdrf_ask": self._ask}
         for s in self.schemas.values():
             for kind, k in s.kinds.items():
@@ -723,6 +762,8 @@ class Model:
                     if spec.reads:
                         key = spec.type.key
                         self.across.setdefault(self.types_of[sec], []).append((s, f, (key.owner, key.name)))
+        if self.settings.speed.remember != "nothing":
+            self._memory = Memory(self, self.settings.speed)
         self.space = Whole(self, "space", str(raw["space"].get("name", "")), raw["space"], "/space")
         self.robots: dict[str, Whole] = {}
         problems: list[Problem] = []
@@ -827,10 +868,9 @@ class Model:
 
     def _start_run(self) -> Execution:
         """What a new run of Starlark happens in: with the modules that earlier ones loaded, when they are loaded once."""
-        limits = self.watch.limits
         # A robot may have limits of its own, and would hit some of these while loading a module. So they must be those the modules
         # were loaded under, for every setting of `load_modules` to stop the same runs.
-        under = (limits.steps_per_run, limits.call_depth, limits.module_bytes, limits.modules)
+        under = self._under()
         if self._kept is not None and self._kept[0] == under:
             self._kept[1].start(self.watch)
             return self._kept[1]
@@ -839,15 +879,27 @@ class Model:
             self._kept = under, new  # in place of the other, so that there is never more than one
         return new
 
+    def _under(self) -> tuple:
+        """The limits that decide which runs of Starlark are stopped, but for the time."""
+        limits = self.watch.limits
+        return limits.steps_per_run, limits.call_depth, limits.module_bytes, limits.modules
+
     def _ask(self, what: str, ref: dict, *args, **fallback):
-        watch = self.watch
+        watch, outer, by = self.watch, self._read_now, ref.get("by")
         watch.tell(("answer", "", what, ref["section"]))
+        if by is not None:
+            self._read_now = self._read_by_rule[by]
         try:
-            return self._answer(what, self._find(ref), args, fallback)
+            answer = self._answer(what, self._find(ref), args, fallback)
+            if by is not None and answer and what in ("type", "robot", "space", "element", "elements"):
+                for r in answer if what == "elements" else [answer]:
+                    r["by"] = by  # what is asked of these counts for it too
+            return answer
         except Exception as e:
             self._raised = e
             raise
         finally:
+            self._read_now = outer
             watch.tell()
 
     def _find(self, ref: dict) -> Element:
@@ -867,6 +919,7 @@ class Model:
         if what == "robot":
             if e.robot is None:
                 raise NeedsRobot(f"{e.where}: there is no robot yet")
+            e.model.reads(BEYOND)
             return e.robot.ref
         if what == "space":
             return e.space.ref
@@ -890,14 +943,18 @@ class Model:
 
     def _run_rule(self, schema: Schema, check: str, elements: list[Element], problems: list) -> None:
         source = _VIEW + f'load("{schema.name}", _cdrf_rule="{check}")\n[_cdrf_rule(_cdrf_view(r)) for r in _cdrf_refs]'
+        refs = [e.ref for e in elements]
+        self._read_by_rule = read = [set() for _ in elements]
+        for i, e in enumerate(elements):
+            if e._seen is not None:
+                refs[i]["by"] = i
 
         def run(some):
             return self.step(("rule", schema.name, check, elements[0].section), self.starlark,
-                             lambda ex: ex.evaluate(source, {"_cdrf_refs": [e.ref for e in some]}, self.callbacks,
-                                                    f"{schema.name}.{check}"))
+                             lambda ex: ex.evaluate(source, {"_cdrf_refs": some}, self.callbacks, f"{schema.name}.{check}"))
         answers = None
         try:
-            answers = run(elements)
+            answers = run(refs)
         except NotFinished as e:
             if e.reason != TOO_MUCH_WORK or len(elements) == 1:
                 raise
@@ -906,15 +963,16 @@ class Model:
             pass
         if answers is None:  # find which ones, and let the others have their answer
             answers = []
-            for e in elements:
+            for i, e in enumerate(elements):
                 try:
-                    answers += run([e])
+                    answers += run([refs[i]])
                 except NeedsRobot as err:
                     if e.robot is not None:
                         problems.append(Problem((e.instance or e).where, f"rule {schema.name}.{check} could not be checked: {err}"))
                     answers.append([])
                 except Unavailable as err:
                     self.note(f"{e.where}: rule {schema.name}.{check} was not checked: {err}")
+                    read[i].add(BEYOND)  # so that it is not remembered as passed
                     answers.append([])
                 except Bad as err:
                     problems.append(err.problem)
@@ -928,6 +986,62 @@ class Model:
                 problems.append(Problem(at, f"rule {schema.name}.{check} must return a list of strings, not {said!r}"))
             else:
                 problems += [Problem(at, m) for m in said]
+        for e, what in zip(elements, read):
+            if e._seen is not None:
+                e._seen.passed[schema.name, check] = what  # or the robot is refused, and leaves nothing
+
+    # --- what is remembered ---
+    def reads(self, *what: str) -> None:
+        """The result being worked out reads these parameters, or `BEYOND`."""
+        if self._read_now is not None:
+            self._read_now.update(what)
+
+    def recognise(self, x: Element) -> None:
+        """Note what the results of a type in a robot read from now on, and take over what is remembered of it."""
+        if self._memory is None:
+            return
+        seen = self._memory.see(x)
+        if seen.base is None and x.instance is not None:
+            return  # nothing else reads it unnoticed, so its notes would serve nobody; those of a material do
+        x._seen = seen
+        x.robot._noted.append(x)
+        if seen.base is not None and (known := self._memory.find(seen.base, x.robot, self._under())) is not None:
+            seen.known = known
+            if not self.verify:
+                # Shared when nothing more will be worked out.
+                x._values, seen.absent, seen.read_by = (map(dict, (known.values, known.absent, known.read_by)) if known.again else
+                                                        (known.values, known.absent, known.read_by))
+
+    def _passed(self, x: Element, what) -> bool:
+        """Whether a rule or constraint on a type is remembered to have found nothing wrong."""
+        return x._seen is not None and x._seen.known is not None and what in x._seen.known.passed
+
+    def _check_type(self, problems: list, x: Element, schema: Schema, fields: Iterable[str]) -> None:
+        """The values a type has of one schema, in a robot or the space, but for those that are remembered."""
+        known = x._seen.known if x._seen is not None else None
+        for f in fields if known is None or self.verify else known.again.get(schema.name, ()):
+            if known is not None and self.verify and (schema.name, f) in known.sure:
+                self._same_again(x, schema, f)
+            else:
+                self._try(problems, x._get, schema, f, inside=x.where + pointer(schema.name, f) if x.robot else "")
+
+    def _same_again(self, x: Element, schema: Schema, f: str) -> None:
+        known, key, v, why = x._seen.known, (schema.name, f), _NONE, None
+        at = x.where + pointer(*key)
+        try:
+            v = x._get(schema, f)
+        except Missing as e:
+            why = str(e)
+        except (Bad, NeedsRobot, Unavailable) as e:
+            raise RememberedDiffers(f"{at}: was fine when it was remembered, and now: {e}") from e
+        if key in known.values and v != known.values[key] or key in known.absent and why != known.absent[key]:
+            was, now = (repr(x) if x is not _NONE else "no value" for x in (known.values.get(key, _NONE), v))
+            raise RememberedDiffers(f"{at}: was {was} when it was remembered, and is now {now}")
+
+    def _still_passes(self, what: str, problems: list) -> None:
+        """`problems`: what a rule or constraint that is remembered to have passed finds now."""
+        if problems:
+            raise RememberedDiffers(f"{what} passed when it was remembered, and now: {problems[0]}")
 
     def note(self, text: str) -> None:
         if text not in self.notes:
@@ -1040,9 +1154,9 @@ class Model:
                     elif f in fields and f in free:
                         problems.append(Problem(at + pointer(f), f"the type '{e.type.id}' leaves its own '{f}' free, "
                                                                  "and this element has a field of that name too"))
-            for holder, specs in ((e, fields), (e.type, of_type)):
-                for f in specs:
-                    self._try(problems, holder._get, s, f, inside=holder.where + pointer(s.name, f) if holder.robot else "")
+            for x, specs in ((e, fields), (e.type, of_type)):
+                if specs:
+                    self._check_type(problems, x, s, specs)
 
     def _finish(self, problems: list, elements: list[Element]) -> None:
         """Rules and constraints, once every value is of its type: they may rely on that."""
@@ -1057,6 +1171,11 @@ class Model:
             for section, check, always in s.rules:
                 if section in by_section:
                     on = [e for e in by_section[section] if always or e._applies(s) or e.type and e.type._applies(s)]
+                    if passed := [e for e in on if self._passed(e, (s.name, check))]:
+                        on = [e for e in on if not self._passed(e, (s.name, check))]
+                        if self.verify:
+                            self._run_rule(s, check, passed, found := [])
+                            self._still_passes(f"rule {s.name}.{check}", found)
                     if on:
                         self._run_rule(s, check, on, problems)
         in_robot = elements[0].robot is not None
@@ -1085,25 +1204,38 @@ class Model:
             chosen = self._try(problems, self.space._pick, patterns, {"": list(self.types[section])}, section, at + pointer("on", kind))
             targets = [e.type or e for e in elements if (e.type or e).section == section and (e.type or e).id in (chosen or ())]
         for e in targets:
-            here, name = (e.instance or e).where, ""
-            try:
-                held = self.step(("constraint", "", at, e.section), e._evaluate, c["expr"], at + "/expr", True)
-            except (Bad, NeedsRobot) as err:
-                if isinstance(err, Bad):
-                    problems.append(err.problem)
-                elif in_robot:
-                    problems.append(Problem(at + "/expr", f"could not be worked out: {err}"))
-                continue
-            except Unavailable as err:
-                self.note(f"{at} was not checked: {err}")
-                continue
-            if not isinstance(held, bool):
-                problems.append(Problem(at + "/expr", f"must be true or false, not {held!r}"))
-            elif not held and in_robot:  # a type at its defaults need not hold: only robots do
-                if e.instance is None and e.section in self.alone:  # say in which robot
-                    here, name = e.robot.where, f"{e.id} "
-                problems.append(Problem(here, name + "breaks the constraint " + c.get("description", c["expr"])
-                                        + (f" ({c['expr']})" if "description" in c else "")))
+            if not self._passed(e, at):
+                self._hold(problems, c, at, e, in_robot)
+            elif self.verify:
+                self._hold(found := [], c, at, e, in_robot)
+                self._still_passes(f"the constraint at {at}", found)
+
+    def _hold(self, problems: list, c: dict, at: str, e: Element, in_robot: bool) -> None:
+        """Whether a constraint holds for one element."""
+        here, name, outer = (e.instance or e).where, "", self._read_now
+        self._read_now = read = None if e._seen is None else set()
+        try:
+            held = self.step(("constraint", "", at, e.section), e._evaluate, c["expr"], at + "/expr", True)
+        except (Bad, NeedsRobot) as err:
+            if isinstance(err, Bad):
+                problems.append(err.problem)
+            elif in_robot:
+                problems.append(Problem(at + "/expr", f"could not be worked out: {err}"))
+            return
+        except Unavailable as err:
+            self.note(f"{at} was not checked: {err}")
+            return
+        finally:
+            self._read_now = outer
+        if not isinstance(held, bool):
+            problems.append(Problem(at + "/expr", f"must be true or false, not {held!r}"))
+        elif not held and in_robot:  # a type at its defaults need not hold: only robots do
+            if e.instance is None and e.section in self.alone:  # say in which robot
+                here, name = e.robot.where, f"{e.id} "
+            problems.append(Problem(here, name + "breaks the constraint " + c.get("description", c["expr"])
+                                    + (f" ({c['expr']})" if "description" in c else "")))
+        elif e._seen is not None:
+            e._seen.passed[at] = read
 
     def robot(self, raw: dict, name: str = "robot", *, check: bool = True, check_limits: Optional[CheckLimits] = None) -> Whole:
         """One robot of this space, checked; `raw` as in the file's `robots`.
@@ -1149,12 +1281,15 @@ class Model:
             raise ValidationError([*wrong_space, Problem(at, "values depend on each other in too long a chain")]) from None
         if wrong_space:
             raise ValidationError(wrong_space)
+        if self._memory is not None:
+            self._memory.keep(r._noted, self._under())
         return r
 
     def _fill_robot(self, r: Whole, raw: dict, at: str, problems: list) -> None:
         if self._entries(problems, raw.get("parameters", {}), self.space.raw.get("parameters", {}), at + "/parameters"):
             for p in raw.get("parameters", {}):
                 self._try(problems, r.parameter, p)
+        recognised = not problems  # by the values of its parameters, among others
         for section, types in self.types_of.items():
             r._sections[section] = {}
             held = raw.get(section, {})
@@ -1172,6 +1307,8 @@ class Model:
                     continue
                 e = r._sections[section][i] = Element(self, section, i, x, r, where=here)
                 e.type = Element(self, types, t.id, t.raw, r, instance=e, where=t.where)
+                if recognised:
+                    self.recognise(e.type)
                 if self._entries(problems, x.get("features", {}), t.raw.get("features", {}), here + "/features"):
                     for f in x.get("features", {}):
                         self._try(problems, e.feature, f)
