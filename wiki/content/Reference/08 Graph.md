@@ -40,8 +40,8 @@ On a node type:
 2. A port's `type` alone decides which ends take it. Ports that the same ends take share a type, whatever node types they
    are on; two ports that some edge type must tell apart, such as a knee's `in` and `out`, have types of their own.
 3. A type is a plain name: it is declared by being used, and is compared letter for letter, never as a pattern.
-4. A type **may** be an expression, so that a feature picks it. One that reads what is joined to what goes round in a circle and
-   is refused.
+4. A type is plain text, never an expression. Which ports fit which is then the same in every robot, and a program can work it
+   out once from the space.
 
 ### 10.2 Ends
 
@@ -70,8 +70,7 @@ An edge says what is at each:
 1. The two ends have names and no order. Neither is a parent.
 2. The port at each end **must** be of a type that end takes. An end can't name a node type or a port: what must be told
    apart needs a port type of its own.
-3. Every port type an end takes **must** be the type of some port in the space, at the features' defaults, so that a misspelt
-   one is found. Where a port's type waits for a robot (§14.7), this is not checked.
+3. Every port type an end takes **must** be the type of some port in the space, so that a misspelt one is found.
 4. No port of a node carries two edges in a robot.
 5. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
    as `graph.is_tree()`.

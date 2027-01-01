@@ -73,6 +73,7 @@ A field is a type (§14.3) written as a string, or an object:
 | `optional` | bool | `false` | may be left out, and then has no value |
 | `min`, `max` | numbers | unbounded | bounds of every number in it |
 | `unique` | bool | `false` | no entry twice in any list in it |
+| `plain` | bool | `false` | no number, string or bool in it may be an expression |
 | `unit`, `description` | text | — | documentation |
 | `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
 | `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind |
@@ -102,7 +103,7 @@ A field is a type (§14.3) written as a string, or an object:
 A **value type** is an entry in `value_types`:
 
 - `{"class": {"x": "real", "y": {"type": "real", "default": 0}}}`: an object with these entries, each declared as a field
-  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
+  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `plain`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
 Either form **may** also have `check`: a function in the schema's Starlark file that gets a value of the type and returns a
