@@ -2,6 +2,10 @@
 title: Where
 tags: [leaf]
 ---
+> **Format 4.0.** Format 5.0 has no `where`. This page describes that of format 4.0. In the new form a
+> [[Constraints|constraint]] on an edge type does the same, reading the parts at its ends by the ends' names:
+> `{"on": {"edge": ["thumb_tip"]}, "expr": "finger.mount == 'up'"}`. Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], on an [[Concepts/Space/Edge types/index|edge type]].
 
 ## Summary

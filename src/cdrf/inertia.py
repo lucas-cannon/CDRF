@@ -28,6 +28,14 @@ def entries(i: Mat) -> dict[str, float]:
     return {"ixx": i[0][0], "iyy": i[1][1], "izz": i[2][2], "ixy": i[0][1], "ixz": i[0][2], "iyz": i[1][2]}
 
 
+def _cube(r: float) -> float:
+    """`r ** 3`, and infinite where that raises: the value is then refused where it is checked."""
+    try:
+        return r ** 3
+    except OverflowError:
+        return math.inf
+
+
 def primitive(kind: str, dims: dict, density: float) -> MassProps:
     """A uniform solid in its own frame (centred; cylinder and capsule axes along z).
 
@@ -42,7 +50,7 @@ def primitive(kind: str, dims: dict, density: float) -> MassProps:
         return MassProps(m, z, tensor(m * (y * y + h * h) / 12, m * (x * x + h * h) / 12, m * (x * x + y * y) / 12))
     if kind == "sphere":
         r = dims["radius"]
-        m = density * 4 / 3 * math.pi * r * r * r
+        m = density * 4 / 3 * math.pi * _cube(r)
         return MassProps(m, z, tensor(*(0.4 * m * r * r,) * 3))
     if kind == "ellipsoid":
         a, b, c = dims["radii"]
@@ -55,11 +63,26 @@ def primitive(kind: str, dims: dict, density: float) -> MassProps:
         return MassProps(mc, z, tensor(side, side, mc * r * r / 2))
     if kind != "capsule":
         raise ValueError(f"no solid formula for {kind!r}")
-    ms = density * 4 / 3 * math.pi * r * r * r  # the two caps make one sphere
+    ms = density * 4 / 3 * math.pi * _cube(r)  # the two caps make one sphere
     # each hemisphere's COM is 3r/8 from its flat face; the flat face sits h/2 from the centre
     cap_side = ms * (0.4 * r * r) / 2 * 2 - ms * (3 * r / 8) ** 2 + ms * (h / 2 + 3 * r / 8) ** 2
     side = mc * (3 * r * r + h * h) / 12 + cap_side
     return MassProps(mc + ms, z, tensor(side, side, mc * r * r / 2 + 0.4 * ms * r * r))
+
+
+def corners(data: bytes, kind: str):
+    """The corners of every triangle of a mesh, three rows each, as a numpy array; `None` when it can't be read.
+
+    Only where they are, since a look may need libraries that are not installed.
+    """
+    import numpy as np
+    import trimesh
+    try:
+        scene = trimesh.load_scene(io.BytesIO(data), file_type=kind)
+        return np.concatenate([trimesh.transform_points(scene.geometry[name].triangles.reshape(-1, 3), place)
+                               for place, name in (scene.graph[node] for node in scene.graph.nodes_geometry)])
+    except Exception:  # the library raises whatever its parsers do
+        return None
 
 
 @lru_cache(maxsize=256)
@@ -71,19 +94,16 @@ def mesh(data: bytes, kind: str, hull: bool) -> Optional[MassProps]:
     """
     import numpy as np
     import trimesh
+    points = corners(data, kind)
+    if points is None:
+        return None
     try:
-        scene = trimesh.load_scene(io.BytesIO(data), file_type=kind)
-        corners = []  # of every triangle: only where they are, since a look may need libraries that are not installed
-        for node in scene.graph.nodes_geometry:
-            place, name = scene.graph[node]
-            corners.append(trimesh.transform_points(scene.geometry[name].triangles.reshape(-1, 3), place))
-        corners = np.concatenate(corners)
-        m = trimesh.Trimesh(corners, np.arange(len(corners)).reshape(-1, 3))  # which merges corners in one place
+        m = trimesh.Trimesh(points, np.arange(len(points)).reshape(-1, 3))  # which merges corners in one place
         if hull:
             m = m.convex_hull
         if not m.is_volume:  # closed, wound one way, and not inside out
             return None
-    except Exception:  # the library raises whatever its parsers do
+    except Exception:  # as above
         return None
     m.density = 1.0
     return MassProps(float(m.mass), tuple(float(c) for c in m.center_mass),

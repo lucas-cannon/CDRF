@@ -47,5 +47,5 @@ Not in this version, though format 4.0 had them: pneumatic, muscle and adhesion 
 - [[Reference/index|Reference]]: parent
 - [[Reference/23 Joints|§26 Joints]]: what a drive points at
 - [[Reference/24 Joint limits|§27 Joint limits]]: effort and velocity
-- [[Drives]]: the same idea in plain words, still as in format 4.0
+- [[Drives]]: the same idea in plain words
 <!-- /wiki -->
