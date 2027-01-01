@@ -128,7 +128,7 @@ A field on one of the space's **types** holds a literal or an expression. A stri
 
 1. Data on the space itself, on a robot and on an instance is literal, and so is every default.
 2. An expression takes the place of one number, string or bool, never of a whole list, map or class.
-3. A pattern, a pointer and a map's key are never expressions.
+3. A pattern, a pointer, a map's key and a field its schema marks `plain` (§14.2), such as a port's type, are never expressions.
 
 Expressions, constraints (§9.2) and schemas' rules (§14.5) are Starlark, run by `starlark-pyo3` 2026.1.3: standard Starlark
 with floating-point numbers and the `struct` extension, plus the library below.
@@ -757,14 +757,18 @@ On a node type:
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `graph.ports` | name → port | `{}` | the places an edge can attach |
-| `graph.ports.*.type` | string | none | what sort of port it is, in the author's words |
+| `graph.ports.*.type` **req** | string | — | what sort of port it is, in the author's words: ends name the types they take |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}}
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
 1. A port has a name and nothing about where it is: that is in `frames.ports` (§18).
-2. A port's `type` has no rule attached: ports of different types join wherever an edge type says so.
+2. A port's `type` alone decides which ends take it. Ports that the same ends take share a type, whatever node types they
+   are on; two ports that some edge type must tell apart, such as a knee's `in` and `out`, have types of their own.
+3. A type is a plain name: it is declared by being used, and is compared letter for letter, never as a pattern.
+4. A type is plain text, never an expression. Which ports fit which is then the same in every robot, and a program can work it
+   out once from the space.
 
 ### 10.2 Ends
 
@@ -773,8 +777,7 @@ An edge type names its two **ends** and what each takes:
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `graph.ends` **req** | name → end | — | exactly two |
-| `graph.ends.*.node` **req** | patterns over node types | — | the node types allowed at this end |
-| `graph.ends.*.port` **req** | patterns over their ports | — | the ports it may take |
+| `graph.ends.*.port_type` **req** | list of port types | — | the types of port it takes, on any node type: at least one, none twice |
 
 An edge says what is at each:
 
@@ -785,16 +788,18 @@ An edge says what is at each:
 | `graph.ends.*.port` **req** | port name | — | the port of it that is used |
 
 ```json
-"torso_knee": {"graph": {"ends": {"torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
-                                  "leg":   {"node": ["Knee"],  "port": ["in"]}}}},
+"torso_knee": {"graph": {"ends": {"torso": {"port_type": ["slot"]},
+                                  "leg":   {"port_type": ["knee_in"]}}}},
 "e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"},
                                                 "leg":   {"node": "l0",    "port": "in"}}}}
 ```
 
 1. The two ends have names and no order. Neither is a parent.
-2. Each end's node **must** be of a type its end allows, and its port one the end allows.
-3. No port of a node carries two edges in a robot.
-4. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
+2. The port at each end **must** be of a type that end takes. An end can't name a node type or a port: what must be told
+   apart needs a port type of its own.
+3. Every port type an end takes **must** be the type of some port in the space, so that a misspelt one is found.
+4. No port of a node carries two edges in a robot.
+5. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
    as `graph.is_tree()`.
 
 ### 10.3 Roles and members
@@ -1154,6 +1159,7 @@ A field is a type (§14.3) written as a string, or an object:
 | `optional` | bool | `false` | may be left out, and then has no value |
 | `min`, `max` | numbers | unbounded | bounds of every number in it |
 | `unique` | bool | `false` | no entry twice in any list in it |
+| `plain` | bool | `false` | no number, string or bool in it may be an expression |
 | `unit`, `description` | text | — | documentation |
 | `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
 | `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind. The names are known before the values, which may wait for a robot (§14.7) |
@@ -1184,7 +1190,7 @@ A field is a type (§14.3) written as a string, or an object:
 A **value type** is an entry in `value_types`:
 
 - `{"class": {"x": "real", "y": {"type": "real", "default": 0}}}`: an object with these entries, each declared as a field
-  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
+  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `plain`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
 Either form **may** also have `check`: a function in the schema's Starlark file that gets a value of the type and returns a
@@ -1474,9 +1480,9 @@ On an edge type:
 | `frames.ends` | end name → pose | `{}` | the port at each end, in the join frame |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {}, "out": {}}},
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}},
          "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}},
-"bent": {"graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+"bent": {"graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
          "frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}},
 "torso": {"type": "Torso", "frames": {"root": true, "anchor": {"xyz": [0, 0, 0.5]}}}
 ```

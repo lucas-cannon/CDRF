@@ -37,7 +37,7 @@
     },
     "node_types": {
       "Torso": {
-        "graph": {"ports": {"slot0": {"type": "leg"}, "slot1": {"type": "leg"}}},
+        "graph": {"ports": {"slot0": {"type": "slot"}, "slot1": {"type": "slot"}}},
         "frames": {"ports": {
           "slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
           "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}
@@ -61,7 +61,7 @@
         "features": {
           "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
         },
-        "graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}},
+        "graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}},
         "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}},
         "shapes": {"geometry": {"link": {
           "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
@@ -74,7 +74,7 @@
         "sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
       },
       "Foot/Flat": {
-        "graph": {"ports": {"in": {"type": "leg"}}},
+        "graph": {"ports": {"in": {"type": "foot_in"}}},
         "frames": {"ports": {"in": {}}},
         "shapes": {"geometry": {"sole": {"pose": {"xyz": [0.01, 0, 0]}, "box": {"size": [0.02, 0.012, 0.004]}}}},
         "collision": {"shapes": {"sole": {}}},
@@ -86,7 +86,7 @@
         "features": {
           "pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}
         },
-        "graph": {"ports": {"in": {"type": "leg"}}},
+        "graph": {"ports": {"in": {"type": "foot_in"}}},
         "frames": {"ports": {"in": {}}},
         "shapes": {"geometry": {"ball": {"pose": {"xyz": [0.006, 0, 0]}, "sphere": {"radius": 0.006}}}},
         "collision": {"shapes": {"ball": {}}},
@@ -97,8 +97,8 @@
     "edge_types": {
       "torso_knee": {
         "graph": {"ends": {
-          "torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
-          "leg": {"node": ["Knee"], "port": ["in"]}
+          "torso": {"port_type": ["slot"]},
+          "leg": {"port_type": ["knee_in"]}
         }},
         "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "leg", "initial": {"hinge": 0.5}},
         "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
@@ -107,8 +107,8 @@
       },
       "knee_knee": {
         "graph": {"ends": {
-          "upper": {"node": ["Knee"], "port": ["out"]},
-          "lower": {"node": ["Knee"], "port": ["in"]}
+          "upper": {"port_type": ["knee_out"]},
+          "lower": {"port_type": ["knee_in"]}
         }},
         "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"},
         "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
@@ -117,8 +117,8 @@
       },
       "knee_foot": {
         "graph": {"ends": {
-          "knee": {"node": ["Knee"], "port": ["out"]},
-          "foot": {"node": ["re:Foot/.*"], "port": ["in"]}
+          "knee": {"port_type": ["knee_out"]},
+          "foot": {"port_type": ["foot_in"]}
         }},
         "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "foot"},
         "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}},
@@ -134,7 +134,7 @@
   },
   "robots": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:53c3dfc51724c3178fb00320d5315bf1d8c8d35f465bcddd6eff9433d53eae2d"},
+      "space": {"name": "examples/walker", "hash": "sha256:c38a36ea9ff4b6fe2a3236db056c04359f72e00fedbc6958364525dbcc3ad5bd"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
         "torso": {"type": "Torso", "frames": {"root": true, "anchor": {}}},
