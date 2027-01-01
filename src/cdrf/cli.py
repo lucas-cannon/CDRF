@@ -74,6 +74,10 @@ def _convert(args) -> int:
     target = import_module(f"cdrf.convert.{args.to}")
     out = args.output or args.file.with_suffix(EXTENSIONS[args.to])
     made = target.convert(m.robots[args.robot or next(iter(m.robots))], strict=args.strict)
+    inputs = [args.file, *(args.file.parent / p for p in m.raw["space"].get("files", {}))]
+    for path in (out, Path(f"{out}.json")):
+        if path.exists() and any(i.exists() and path.samefile(i) for i in inputs):
+            raise ValueError(f"{path} is a file that the robot is read from; choose another output with -o")
     target.save(made, out)
     for n in m.notes:
         print(f"note: {n}")

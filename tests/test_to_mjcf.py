@@ -31,7 +31,9 @@ def arm(end="Tip", **space):
     def solid(name, density=1000, **shape):
         return {"shapes": {"geometry": {name: shape}}, "collision": {"shapes": {name: {}}}, "rigid_body": {"density": density}}
     touch = {"sensors": {"sensors": {"touch": {"kind": "touch", "pose": {"xyz": [0.01, 0, 0]}}}}}
-    small = solid("box", 500, box={"size": [0.01, 0.01, 0.002]})
+
+    def small():
+        return solid("box", 500, box={"size": [0.01, 0.01, 0.002]})
     join = {"graph": {"ends": {"arm": {"port_type": ["out"]}, "end": {"port_type": ["in"]}}}}
     return {"cdrf": "5.0", "space": {
         "name": "t/arm", "schemas": {"rigid_body_sim": {"version": "1.0"}}, **space,
@@ -39,7 +41,7 @@ def arm(end="Tip", **space):
             "Torso": part({"s0": {"xyz": [0.02, 0, 0]}}, **solid("ball", sphere={"radius": 0.02})),
             "Arm": part({"in": {}, "out": {"xyz": [0.05, 0, 0]}},
                         **solid("rod", cylinder={"radius": 0.006, "length": 0.05}, pose={"xyz": [0.025, 0, 0], "rpy": [0, math.pi / 2, 0]})),
-            "Tip": part({"in": {}}, **touch), "Cap": part({"in": {}}, **small), "Pad": part({"in": {}}, **small, **touch)},
+            "Tip": part({"in": {}}, **touch), "Cap": part({"in": {}}, **small()), "Pad": part({"in": {}}, **small(), **touch)},
         "edge_types": {
             "torso_arm": {
                 "graph": {"ends": {"torso": {"port_type": ["s0"]}, "arm": {"port_type": ["in"]}}}, "frames": {},
@@ -322,6 +324,43 @@ def test_an_inertia_is_written_whole(off_diagonal, tmp_path):
     assert turn @ np.diag(m.body("t").inertia) @ turn.T == pytest.approx(np.array(want))
 
 
+@pytest.mark.parametrize("mass, told", [
+    ({"total": 0.1}, True), ({"total": 1, "inertia": {"ixx": 0, "iyy": 0.01, "izz": 0.01, "ixy": 0, "ixz": 0, "iyz": 0}}, True),
+    ({"total": 1, "inertia": {"ixx": 0.8, "iyy": 0.1, "izz": 0.7, "ixy": 0, "ixz": 0, "iyz": 0}}, False),
+    ({"total": 1, "inertia": {"ixx": 0.45, "iyy": 0.45, "izz": 0.8, "ixy": -0.35, "ixz": 0, "iyz": 0}}, False)])
+def test_an_inertia_that_mujoco_would_refuse(mass, told, tmp_path):
+    """A point mass, a thin rod, and plates, one of them turned, whose inertias fit only but for a rounding."""
+    made = converted(edits(arm("Cap"), {f"{TYPES}|Arm|mass": mass, "space|rigid_merging": {"merge": False}}))
+    given = mass.get("inertia", dict.fromkeys(("ixx", "iyy", "izz"), 0))
+    assert compiled(made, tmp_path)[0].body("a").inertia.sum() == pytest.approx(given["ixx"] + given["iyy"] + given["izz"], abs=1e-9)
+    assert ("inertia of 0" in notes(made, "edges/a", "default")) == told
+
+
+def test_what_has_mass_but_is_no_body_is_reported():
+    assert "a stated mass" in notes(converted(edit(arm(), f"{TYPES}|Tip|mass", {"total": 5})), "nodes/e")
+
+
+def test_a_hyperedge_is_reported():
+    data = edit(arm(), "space|hyperedge_types", {"pair": {"graph": {"roles": {"of": {"node": ["Torso", "Arm"]}}}}})
+    data = edit(data, "robots|r|hyperedges", {"h": {"type": "pair", "graph": {"members": {"of": {"node": "t"}}}}})
+    assert notes(converted(data), "hyperedges/h") == "a hyperedge: the converter writes none"
+
+
+def chain(n):
+    data = arm("Cap")
+    r = data["robots"]["r"]
+    data["space"]["edge_types"]["torso_arm"]["graph"]["ends"]["torso"] = {"port_type": ["s0", "out"]}
+    del r["nodes"]["e"], r["edges"]["e"]
+    for i in range(n):
+        r["nodes"][f"a{i}"] = {"type": "Arm"}
+        r["edges"][f"a{i}"] = {"type": "torso_arm", "graph": {"ends": {"torso": {"node": f"a{i - 1}" if i else "a", "port": "out"}, "arm": {"node": f"a{i}", "port": "in"}}}}
+    return data
+
+
+def test_a_chain_too_long_for_mujoco_is_refused(tmp_path):
+    refused(chain(600), "more than 490 bodies in a row")
+
+
 def test_shapes_without_rigid_body_data_weigh_nothing():
     data = arm("Cap")
     del data["space"]["node_types"]["Cap"]["rigid_body"]
@@ -391,6 +430,17 @@ def test_contact_numbers_written_and_reported():
 def test_half_a_softness_is_reported():
     made = converted(touching({"stiffness": 100}))
     assert "contact damping" in notes(made, SHAPE, "default") and "stiffness" in notes(made, SHAPE) and "solref" not in made.xml
+
+
+@pytest.mark.parametrize("friction, dimensions", [({"dynamic": 1}, 3), ({"torsional": 0.05}, 4), ({"rolling": 0.01}, 6), ({"torsional": 0, "rolling": 0}, 3)])
+def test_stated_friction_acts(friction, dimensions, tmp_path):
+    """MuJoCo leaves torsional and rolling friction out of a contact unless it is told how many dimensions it has."""
+    m, _ = compiled(converted(touching({"friction": friction})), tmp_path)
+    assert m.geom("a.collision0").condim[0] == dimensions
+
+
+def test_a_contacts_stiffness_is_mujocos_own():
+    assert "scales both by the mass" in notes(converted(touching({"stiffness": 100, "damping": 5})), SHAPE, "emulated")
 
 
 @pytest.mark.parametrize("friction, want", [
@@ -469,6 +519,9 @@ def test_collision_groups_become_bits():
         (tx, ax), (ty, ay) = table[x], table[y]
         assert bool(tx & ay or ty & ax) == (y in listed[x] or x in listed[y] or x == y == "world"), (x, y)
     refused(edit(data, "space|collision|groups", {**groups, **{f"g{i}": {"collides_with": []} for i in range(28)}}), "31 collision groups")
+    most = edit(data, "space|collision|groups", {**groups, **{f"g{i}": {"collides_with": ["world"]} for i in range(26)}})
+    mujoco.MjModel.from_xml_string(converted(most).xml)
+    refused(edit(most, "space|collision|groups|one_more", {"collides_with": []}), "30 collision groups")
 
 
 # --- drives --------------------------------------------------------------------------------------------------------------
@@ -639,7 +692,55 @@ def test_meshes_are_written_beside_the_file(kind, tmp_path):
         m, _ = compiled(made, folder)
         assert m.nmesh == 1 and m.geom("e.collision0").rbound[0] == pytest.approx(math.sqrt(0.01 ** 2 * 2 + 0.02 ** 2), rel=1e-5)
     assert all(p.read_bytes() == data for p, data in before.items())
-    assert list(made.assets) == ["meshes/cu&be" + {"stl": ".stl", "stl_ascii": ".binary.stl", "obj": ".obj"}[kind]]
+    [asset] = made.assets
+    assert asset == f"meshes/cu&be.{kind}" if kind != "stl_ascii" else asset.startswith("meshes/cu&be.") and asset.endswith(".stl")
+
+
+def two_meshes(folder, second, name):
+    """A text STL of 2 cm on the cap, and another mesh of 10 cm on the arm."""
+    import trimesh
+    source = meshed(folder, "stl_ascii", name="p")
+    trimesh.creation.box((0.1, 0.1, 0.1)).export(folder / name, file_type=second)
+    data = json.loads(source.read_text())
+    data["space"]["files"][name] = "sha256:" + "0" * 64
+    data["space"]["node_types"]["Arm"]["shapes"]["geometry"]["rod"] = {"mesh": {"file": name}}
+    source.write_text(json.dumps(data))
+    cdrf.update_files(source)
+    source.write_text(json.dumps(pinned(json.loads(source.read_text()), base=folder)))
+    return source
+
+
+@pytest.mark.parametrize("second, name", [("stl", "meshes/p.binary.stl"), ("stl_ascii", "meshes/p.STL"), ("stl_ascii", "meshes/q.stl")])
+def test_two_meshes_stay_two(second, name, tmp_path):
+    made = mjcf.convert(cdrf.read(two_meshes(tmp_path, second, name)))
+    m, _ = compiled(made, tmp_path / "out")
+    assert len(made.assets) == 2 and [m.geom(g).rbound[0] for g in ("e.collision0", "a.collision0")] == pytest.approx([math.sqrt(6) * 0.01, math.sqrt(3) * 0.05], rel=1e-5)
+
+
+def test_meshes_that_mujoco_cannot_build(tmp_path):
+    square, triangle = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3\nf 1 3 4\n", "v 0 0 0\nv 1 0 0\nv 1 1 0\nf 1 2 3\n"
+
+    def made(text, looks):
+        source = meshed(tmp_path, "obj")
+        (tmp_path / "meshes" / "cube.obj").write_text(text)
+        data = edit(json.loads(source.read_text()), f"{TYPES}|Cap|mass", {"total": 1, "inertia": {"ixx": 1, "iyy": 1, "izz": 1}})
+        data = edits(data, {f"{TYPES}|Cap|visual": {"shapes": {"box": {}}}, f"{TYPES}|Cap|collision": {}} if looks else {})
+        source.write_text(json.dumps(data))
+        cdrf.update_files(source)
+        source.write_text(json.dumps(pinned(json.loads(source.read_text()), base=tmp_path)))
+        return mjcf.convert(cdrf.read(source))
+    assert compiled(made(square, True), tmp_path / "out")[0].nmesh == 1
+    for text, looks, message in ((square, False, "flat"), (triangle, True, "3 points")):
+        with pytest.raises(cdrf.ValidationError, match=message):
+            made(text, looks)
+
+
+def test_text_stl_is_told_from_binary():
+    import trimesh
+    box = trimesh.creation.box()
+    text, binary = (box.export(file_type=k) for k in ("stl_ascii", "stl"))
+    assert mjcf._is_ascii(text.encode()) and mjcf._is_ascii(b"\n " + text.encode())
+    assert not mjcf._is_ascii(binary) and not mjcf._is_ascii(b"solid" + binary[5:])
 
 
 def test_a_mesh_mujoco_cannot_read_or_collide(tmp_path):
@@ -697,5 +798,10 @@ def test_the_command_refuses(write, tmp_path, capsys):
     assert "only a space" in said({k: v for k, v in arm().items() if k != "robots"}) and "(dropped)" in said(arm(), "--strict")
     assert "name one with --robot (r, r2)" in said(two) and "holds no robot 'z'" in said(two, "--robot", "z")
     assert not (tmp_path / "out.xml").exists()
+    for name, more in (("w.cdrf", "w.cdrf"), ("w.json", "w")):  # the output, or its sidecar, would be the file itself
+        source = write(arm(), name)
+        before = (tmp_path / name).read_bytes()
+        assert main(["convert", source, "--to", "mjcf", "-o", str(tmp_path / more)]) == 1
+        assert "is a file that the robot is read from" in capsys.readouterr().err and (tmp_path / name).read_bytes() == before
     assert main(["convert", write(two, "x.cdrf"), "--to", "mjcf", "-o", out, "--robot", "r2"]) == 0
     assert json.loads((tmp_path / "out.xml.json").read_text())["robot"] == "r2"

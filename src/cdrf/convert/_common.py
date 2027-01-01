@@ -261,6 +261,9 @@ def inertial(b: Body, robot, out: Out) -> Optional[M.MassProps]:
         mass = t.field("rigid_body.inertial", default=None)
         if mass is not None:
             parts.append(M.transformed(M.MassProps(mass["mass"], tuple(mass["com"]), mass["inertia"]), tf))
+            continue
+        if t.field("mass.total", default=None) is not None:
+            out.note(f"nodes/{n}", "a stated mass: the part has no rigid_body data, so it is not a body", "dropped")
         elif t.field("shapes.geometry", default={}):
             out.note(f"nodes/{n}", "has shapes and no rigid_body data: taken to weigh nothing", "default")
     return M.combine(parts) if parts else None

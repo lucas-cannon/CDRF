@@ -7,6 +7,7 @@ MuJoCo's defaults unless the file states them. No floor or light: attach the rob
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
@@ -19,7 +20,7 @@ from .. import inertia as M
 from ..frames import Tf
 from ..problems import NoFolder
 from ..standard.frames import pose_tf
-from ._common import WORLD, Body, BodyJoint, Out, bodies, check_schemas, exclusions, f, inertial, one_robot, read, sidecar, stage, v
+from ._common import STAGE_INERTIA, WORLD, Body, BodyJoint, Out, bodies, check_schemas, exclusions, f, inertial, one_robot, read, sidecar, stage, v
 
 TARGET = "mjcf"
 REQUIRES = ("graph", "frames", "rigid_body", "joints")
@@ -33,6 +34,10 @@ _SENSORS = {"touch": {"": "touch"}, "force": {"": "force"}, "torque": {"": "torq
             "magnetometer": {"": "magnetometer"}, "velocimeter": {"": "velocimeter"}, "frame": {".pos": "framepos", ".quat": "framequat"}}
 _INTEGRATORS = {"semi_implicit": "Euler", "implicit": "implicit", "rk4": "RK4"}
 _MESHES = (".stl", ".obj", ".msh")  # what MuJoCo reads
+_FACES = 200_000  # the most it reads from an STL
+_TINY = 1e-15  # kg m²: an inertia it takes for none
+_DEPTH = 490  # bodies in a row: its XML reader stops at 500 elements inside each other
+_GROUPS = 29  # with the bits of `world` and `default`, all that fit a signed 32-bit number
 
 
 @dataclass
@@ -112,6 +117,8 @@ class _Writer:
             for j in sorted(b.joints, key=lambda j: j.name):
                 if j.start:
                     out.note(j.where, f"initial {j.start}; the file starts at 0", "dropped")
+        for h in self.robot.elements("hyperedges"):
+            out.note(f"hyperedges/{h.id}", "a hyperedge: the converter writes none", "dropped")
         loose = [r for r in t.roots if t.anchors[r] is None]
         for r in loose[1:]:
             out.note(f"nodes/{r}", f"starts at the world's origin, as {loose[0]} does", "default")
@@ -159,6 +166,9 @@ class _Writer:
                       f'{ind}  <inertial pos="0.0 0.0 0.0" mass="{f(mass)}" diaginertia="{v((i, i, i))}"/>']
             at, ind = Tf(), ind + "  "
         inner = ind + "  "
+        if depth + len(stages) > _DEPTH:
+            out.refuse(b.where, f"more than {_DEPTH} bodies in a row, stages included; MuJoCo cannot read that")
+            return []
         lines.append(f'{ind}<body name="{b.name}" {_place(at, turned=False)}>')
         if b.parent is None and anchor is None:
             lines.append(f"{inner}<freejoint/>")
@@ -179,11 +189,29 @@ class _Writer:
                 return []  # massless, as in the file; MuJoCo checks that whatever moves has mass
             mass, i = stage(self.robot.space, b.where, self.out)
             return [f'<inertial pos="0.0 0.0 0.0" mass="{f(mass)}" diaginertia="{v((i, i, i))}"/>']
-        e = M.entries(m.inertia)
+        e = M.entries(self._solid_inertia(b, m))
         diagonal = all(e[k] == 0 for k in ("ixy", "ixz", "iyz"))
         tensor = (f'diaginertia="{v(e[k] for k in ("ixx", "iyy", "izz"))}"' if diagonal else
                   f'fullinertia="{v(e[k] for k in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz"))}"')
         return [f'<inertial pos="{v(m.com)}" mass="{f(m.mass)}" {tensor}/>']
+
+    def _solid_inertia(self, b: Body, m: M.MassProps) -> list:
+        """The inertia of a body, or the nearest that MuJoCo takes: about each principal axis more than 0, and about none more
+        than about the other two together. A thin plate can miss that by a rounding, and a point mass has none at all."""
+        import numpy as np
+        about, axes = np.linalg.eigh(np.array(m.inertia, dtype=float))  # smallest first
+        if about[0] > _TINY and about[0] + about[1] > about[2] * (1 + 1e-10):
+            return m.inertia
+        if about[0] <= _TINY:
+            self.out.note(b.where, f"an inertia of 0 about some axis; MuJoCo needs more, and gets {STAGE_INERTIA} kg m²", "default")
+            about = np.where(about <= _TINY, STAGE_INERTIA, about)
+            about.sort()
+        about[2] = min(about[2], (about[0] + about[1]) * (1 - 1e-10))
+        if not any(m.inertia[r][c] for r in range(3) for c in range(3) if r != c):
+            order = np.argsort(np.argsort(np.diag(m.inertia), kind="stable"), kind="stable")
+            return np.diag(about[order]).tolist()
+        whole = axes @ np.diag(about) @ axes.T
+        return ((whole + whole.T) / 2).tolist()
 
     # --- joints and drives ---
     def _joint(self, j: BodyJoint) -> str:
@@ -246,6 +274,8 @@ class _Writer:
                 where = f"nodes/{n}/{tag}/{name}"
                 form = self._form(geometry[name], where)
                 attrs = [f'class="{tag}"', form, _place(tf * pose_tf(geometry[name]["pose"]))]
+                if geometry[name]["mesh"] is not None:
+                    self._check_points(geometry[name]["mesh"]["file"], tag == "collision", where)
                 if tag == "collision":
                     if geometry[name]["mesh"] is not None and how["convex"] != "hull":
                         self.out.note(where, f"convex {how['convex']!r}: MuJoCo collides the mesh's hull", "emulated")
@@ -261,6 +291,18 @@ class _Writer:
                 lines.append(f'<geom name="{n}.{tag}{i}" {" ".join(attrs)}/>')
         return lines
 
+    def _check_points(self, path: str, collides: bool, where: str) -> None:
+        """Refuse a mesh that MuJoCo can't build: one of fewer than 4 points, or a flat one that collides."""
+        import numpy as np
+        points = M.corners(self._file(path, where), PurePosixPath(path).suffix[1:].lower())
+        if points is None:
+            return  # not one that can be read here, such as MSH
+        points = np.unique(points, axis=0)
+        if len(points) < 4:
+            self.out.refuse(where, f"{path}: {len(points)} points; MuJoCo needs at least 4")
+        elif collides and np.linalg.matrix_rank(points - points[0], tol=1e-9 * np.ptp(points, axis=0).max()) < 3:
+            self.out.refuse(where, f"{path}: flat; MuJoCo collides only a mesh with an inside")
+
     def _form(self, shape: dict, where: str) -> str:
         kind, d = _solid(shape)
         if kind == "box":
@@ -273,16 +315,27 @@ class _Writer:
             return f'type="{kind}" size="{f(d["radius"])} {f(d["length"] / 2)}"'
         key = (d["file"], tuple(d["scale"]))
         if key not in self.meshes:
-            path = PurePosixPath(d["file"])
-            if path.suffix.lower() not in _MESHES:
-                self.out.refuse(where, f"{path}: MuJoCo reads meshes in STL, OBJ and MSH files")
-            data = self._file(d["file"], where)
-            if path.suffix.lower() == ".stl" and _is_ascii(data):
-                path, data = path.with_suffix(".binary.stl"), _binary(data)
+            path, data = self._mesh_file(d["file"], where)
             self.meshes[key] = f"{PurePosixPath(d['file']).stem}.{len(self.meshes)}"
-            self.assets[str(path)] = data
-            self.asset_xml.append(f'    <mesh name={quoteattr(self.meshes[key])} file={quoteattr(str(path))} scale="{v(d["scale"])}"/>')
+            self.assets[path] = data
+            # As a shell, a mesh may be flat or open. Its mass is never used, since every inertial is written out.
+            self.asset_xml.append(f'    <mesh name={quoteattr(self.meshes[key])} file={quoteattr(path)} scale="{v(d["scale"])}" inertia="shell"/>')
         return f'type="mesh" mesh={quoteattr(self.meshes[key])}'
+
+    def _mesh_file(self, path: str, where: str) -> tuple[str, bytes]:
+        """A mesh's path and contents in the output. A text STL is written as a binary one, whose name has its hash in it, so that it is
+        never that of another file."""
+        source, data = PurePosixPath(path), self._file(path, where)
+        kind = source.suffix.lower()
+        if kind not in _MESHES:
+            self.out.refuse(where, f"{path}: MuJoCo reads meshes in STL, OBJ and MSH files")
+        if kind == ".stl":
+            if _is_ascii(data):
+                data = _binary(data)
+                path = str(source.with_name(f"{source.stem}.{hashlib.sha256(data).hexdigest()[:12]}.stl"))
+            if (faces := int.from_bytes(data[80:84], "little")) > _FACES:
+                self.out.refuse(where, f"{source}: {faces} faces; MuJoCo reads at most {_FACES} from an STL file")
+        return path, data
 
     def _file(self, path: str, where: str) -> bytes:
         files = self.robot.model.reading.files
@@ -305,10 +358,13 @@ class _Writer:
             slide = friction.get("dynamic", friction.get("static", _FRICTION["sliding"]))
             if friction.get("static", slide) != slide:
                 out.note(where, "static friction; MuJoCo has one sliding coefficient (the dynamic one)", "dropped")
+            if friction.get("torsional") or friction.get("rolling"):  # MuJoCo leaves both out of a contact of 3 dimensions, its default
+                attrs.append(f'condim="{6 if friction.get("rolling") else 4}"')
             attrs.append(f'friction="{v((slide, *(friction.get(k, _FRICTION[k]) for k in ("torsional", "rolling"))))}"')
         if s.get("restitution") is not None:
             out.note(where, "restitution; MuJoCo has no coefficient for it", "dropped")
         if len(stated) == 2:
+            out.note(where, "contact stiffness and damping; MuJoCo scales both by the mass that a contact moves", "emulated")
             attrs.append(f'solref="{v((-stated["stiffness"], -stated["damping"]))}"')
         elif stated:
             out.note(where, f"contact {next(iter(stated))}; MuJoCo needs both stiffness and damping", "dropped")
@@ -382,8 +438,8 @@ class _Writer:
         named = self.robot.space.field("collision.groups", default={})
         if not named:
             return None
-        if len(named) > 30:
-            self.out.refuse("collision/groups", f"{len(named)} collision groups; MuJoCo has bits for 30")
+        if len(named) > _GROUPS:
+            self.out.refuse("collision/groups", f"{len(named)} collision groups; MuJoCo has bits for {_GROUPS}")
             return dict.fromkeys([*named, "default"], (1, 1))
         bit = {"world": 1, "default": 2, **{g: 4 << i for i, g in enumerate(named)}}
         return {"default": (2, sum(bit.values())), **{g: (bit[g], sum(bit[x] for x in d["collides_with"])) for g, d in named.items()}}
@@ -395,7 +451,7 @@ def _solid(shape: dict) -> tuple[str, dict]:
 
 def _is_ascii(data: bytes) -> bool:
     """Whether an STL file is text. A binary one may start with `solid` too; its size then fits its number of faces."""
-    return data[:5].lower() == b"solid" and (len(data) < 84 or 84 + 50 * int.from_bytes(data[80:84], "little") != len(data))
+    return data.lstrip()[:5].lower() == b"solid" and (len(data) < 84 or 84 + 50 * int.from_bytes(data[80:84], "little") != len(data))
 
 
 def _binary(data: bytes) -> bytes:
