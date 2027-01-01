@@ -2,6 +2,9 @@
 title: Compliance
 tags: [leaf]
 ---
+> **Format 4.0.** No schema of format 5.0 holds compliance yet. This page describes that of format 4.0. Links to other
+> pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], on an [[Concepts/Space/Edge types/index|edge type]].
 
 ## Summary

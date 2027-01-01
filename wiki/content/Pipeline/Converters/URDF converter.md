@@ -2,6 +2,9 @@
 title: URDF converter
 tags: [leaf]
 ---
+> **Format 4.0.** This converter reads format 4.0 and is not on this branch. This page describes it as it was. Links to
+> other pages lead to the new form.
+
 ## Summary
 Writes a graph as URDF, the ROS robot format, with the extras that ROS, Gazebo and MuJoCo's URDF loader read. It is
 tested the same way and on the same bodies as the [[MJCF converter]], through MuJoCo's URDF loader. Gazebo and ROS

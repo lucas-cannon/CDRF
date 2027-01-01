@@ -2,6 +2,9 @@
 title: Tendons
 tags: [leaf]
 ---
+> **Format 4.0.** No schema of format 5.0 holds tendons yet: they wait for a second version, and so does
+> `examples/gripper.cdrf`. This page describes those of format 4.0. Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], a kind of
 > [[Concepts/Space/Hyperedge types/index|hyperedge type]].
 

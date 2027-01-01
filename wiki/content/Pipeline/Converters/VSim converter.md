@@ -2,6 +2,9 @@
 title: VSim converter
 tags: [leaf]
 ---
+> **Format 4.0.** This converter reads format 4.0 and is not on this branch. This page describes it as it was. Links to
+> other pages lead to the new form.
+
 ## Summary
 Writes a graph as a `.vsim` robot file for the VSim simulator. Geometry, inertial properties,
 joints and sensors come from the resolved graph.

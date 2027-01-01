@@ -3,8 +3,8 @@ title: Sidecar
 tags: [leaf]
 ---
 ## Summary
-No simulator file can hold everything CDRF can describe. The sidecar is a small JSON file written next to the
-output (`walker.xml` → `walker.xml.json`) that reports what was lost or changed. A slice of the walker's MJCF sidecar:
+The sidecar is a JSON file written next to a converter's output (`walker.xml` → `walker.xml.json`), reporting what the
+target couldn't hold. No simulator file can hold everything CDRF can describe. A slice of the walker's MJCF sidecar:
 
 ```json
 {"cdrf": "5.0", "target": "mjcf", "robot": "walker",
@@ -20,18 +20,20 @@ output (`walker.xml` → `walker.xml.json`) that reports what was lost or change
   was, and the `action`: `default` (a value the converter picked), `emulated` (built another way) or `dropped`.
 - **`applied`**: what a runtime helper should set up through the simulator's API after
   loading. Empty today.
-- **`features`**: the value of every [[Features|feature]], by element. Format 4.0 had only the user's own, as `user_features`.
-- **`robot`**, **`space`**: which robot it is, and the space it came from.
-- **`tags`** *(4.0)*: when any element has tags, maps `nodes`, `edges` and `hyperedges` to their original graph-element ids
-  and sorted qualified tag names. Kind separation keeps equal ids distinct; merged nodes retain separate entries.
-  Tag-free outputs omit this field. Tags are retained metadata and do not cause strict conversion to fail.
+- **`features`**: the value of every [[Features|feature]], by element.
+- **`robot`**, **`space`**: which robot it is, and the space it came from. When a schema of the space isn't known,
+  `space` has a `partial_hash` instead of a `hash`: see [[Space hash]].
+
+In format 4.0 `features` held only those that no expression read, as `user_features`, and `tags` held the type tags of
+every element.
 
 ## Rules
 - A converter prefers, in order: native; sidecar with a helper; emulate and report; drop and report.
 - With `--strict`, emulating or dropping refuses the conversion instead; defaults are still allowed.
 
 ## Reference
-- [[Reference/09 Converters#11.4 What the target cannot hold|§11.4 What the target cannot hold]]
+- [[Reference/09 Converters#11.4 What the target cannot hold|§11.4 What the target cannot hold]] ·
+  [[Reference/09 Converters#11.5 The sidecar|§11.5 The sidecar]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent
