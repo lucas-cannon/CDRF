@@ -5,12 +5,15 @@ import json
 from pathlib import Path
 
 import cdrf
+from cdrf.schemas import named_sets
 from cdrf.starlark_runtime import ModuleSource
 
 ROOT = Path(__file__).resolve().parents[1]
 # Its graph only, so that a schema added to the example changes no test of the core. EXAMPLE has everything there is.
 WALKER = json.loads((ROOT / "tests" / "fixtures" / "walker_graph.cdrf").read_text())
 EXAMPLE = json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+# The example names a set; here its schemas are spelled out, which means the same, so that a test can take one away.
+EXAMPLE["space"]["schemas"] = {name: {"version": v} for name, v in named_sets()["rigid_body_sim"]["1.0"].items()}
 
 
 def schema(name, star=None, code=None, version="1.0", **definition) -> cdrf.Schema:

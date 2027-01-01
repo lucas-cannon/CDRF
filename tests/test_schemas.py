@@ -311,7 +311,7 @@ def test_the_standard_schemas_are_sound():
     assert set(cdrf.standard_schemas()) == {"graph", "components", "frames", "shapes", "visual", "collision", "mass", "materials", "contact",
                                             "rigid_body",
                                             "joints", "joint_limits", "joint_dynamics", "springs", "drives", "sensors", "limit_sweep",
-                                            "symmetries"}
+                                            "symmetries", "rigid_merging", "solver"}
     for s in cdrf.standard_schemas().values():
         assert s.version == (1, 0) and s.raw["description"]
 

@@ -1,0 +1,21 @@
+{
+  "schema": "solver",
+  "version": "1.0",
+  "description": "How a simulator should step this robot, in terms that simulators share.",
+  "starlark": "solver.star",
+  "value_types": {
+    "Positive": {"is": "real", "check": "above_zero"},
+    "Stage": {"class": {
+      "mass": {"type": "Positive", "unit": "kg"},
+      "inertia": {"type": "Positive", "unit": "kg m^2", "description": "the same about every axis"}
+    }}
+  },
+  "on": {
+    "space": {
+      "timestep": {"type": "Positive", "unit": "s", "optional": true, "description": "the time between two steps"},
+      "integrator": {"type": "enum<semi_implicit|implicit|rk4>", "optional": true, "description": "how speeds and positions are carried over a step"},
+      "iterations": {"type": "integer", "min": 1, "optional": true, "description": "the most rounds the constraint solver takes in a step"},
+      "stage": {"type": "Stage", "optional": true, "description": "what a body weighs that a converter adds, or that has no mass of its own"}
+    }
+  }
+}

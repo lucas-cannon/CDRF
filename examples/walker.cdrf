@@ -1,7 +1,7 @@
 {
   "cdrf": "5.0",
   "meta": {
-    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. Its graph, where everything sits, its bodies, joints, drives and sensors, until the other schemas are written.",
+    "description": "The planar walker in the new form: a torso with two leg slots, knees, and flat or ball feet. It names one set of schemas, rigid_body_sim, which holds all a simulator of rigid bodies reads.",
     "license": "Apache-2.0"
   },
   "schemas": {
@@ -10,20 +10,7 @@
   "space": {
     "name": "examples/walker",
     "schemas": {
-      "graph": {"version": "1.0"},
-      "frames": {"version": "1.0"},
-      "shapes": {"version": "1.0"},
-      "visual": {"version": "1.0"},
-      "collision": {"version": "1.0"},
-      "mass": {"version": "1.0"},
-      "materials": {"version": "1.0"},
-      "contact": {"version": "1.0"},
-      "rigid_body": {"version": "1.0"},
-      "joints": {"version": "1.0"},
-      "joint_limits": {"version": "1.0"},
-      "joint_dynamics": {"version": "1.0"},
-      "drives": {"version": "1.0"},
-      "sensors": {"version": "1.0"}
+      "rigid_body_sim": {"version": "1.0"}
     },
     "parameters": {
       "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
@@ -134,7 +121,7 @@
   },
   "robots": {
     "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:c38a36ea9ff4b6fe2a3236db056c04359f72e00fedbc6958364525dbcc3ad5bd"},
+      "space": {"name": "examples/walker", "hash": "sha256:8227d5e8f476de2ba3964de0b3d50d40b7972ee04858eef749d9333cb27d414b"},
       "parameters": {"scale": 1.0, "knee_radius": 0.006},
       "nodes": {
         "torso": {"type": "Torso", "frames": {"root": true, "anchor": {}}},

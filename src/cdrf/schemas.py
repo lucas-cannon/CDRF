@@ -322,6 +322,48 @@ def standard_schemas() -> dict[str, Schema]:
     return found
 
 
+@functools.lru_cache(maxsize=1)
+def named_sets() -> dict[str, dict]:
+    """The named sets that ship with `cdrf` (SPEC §14.8): name → version → schema → version.
+
+    What a version of a set holds never changes, since the space hash covers it: a set that gains a schema gets a new
+    version, and keeps the old one.
+    """
+    return {path.stem: loads(path.read_bytes())["versions"] for path in sorted((STANDARD / "sets").glob("*.json"))}
+
+
+def newest(name: str) -> dict[str, str]:
+    """The schemas of a named set in its latest version."""
+    versions = named_sets()[name]
+    return versions[max(versions, key=version)]
+
+
+def _spelled_out(entries: dict, where: str, have: dict, problems: list) -> list[tuple[str, Any, str]]:
+    """The `schemas` entries as `(name, entry, place in the file)`, with each named set replaced by what it holds. A schema's
+    own entry comes before a set's, and of two sets' the later minor version."""
+    out = {n: (e, f"{where}/{n}") for n, e in entries.items() if n not in named_sets()}
+    from_sets: dict[str, tuple] = {}
+    for n in entries:
+        if n not in named_sets():
+            continue
+        at, e, versions = f"{where}/{n}", entries[n], named_sets()[n]
+        if n in have:
+            problems.append(Problem(at, f"a schema cannot be called '{n}': that is the name of a set"))
+        elif not isinstance(e, dict) or set(e) != {"version"}:
+            problems.append(Problem(at, f"'{n}' is a set of schemas: its entry has a version and nothing else"))
+        elif not isinstance(e["version"], str) or e["version"] not in versions:
+            problems.append(Problem(at, f"there is no version {e['version']!r} of the set '{n}' here (there is {', '.join(versions)})"))
+        else:
+            for s, v in versions[e["version"]].items():
+                if s in out:
+                    continue
+                if s in from_sets and version(v)[0] != version(from_sets[s][0]["version"])[0]:
+                    problems.append(Problem(at, f"two major versions of schema '{s}' in one file: from the sets named here"))
+                if s not in from_sets or version(v) > version(from_sets[s][0]["version"]):
+                    from_sets[s] = ({"version": v}, at)
+    return [(n, e, at) for n, (e, at) in {**out, **from_sets}.items()]
+
+
 # --- which schemas a file is read with ---------------------------------------------------------------------------
 @dataclass
 class Reading:
@@ -330,12 +372,14 @@ class Reading:
     - `used`: those in the set, each after what it builds on.
     - `known`: every definition found, in the set or not: the space hash needs them.
     - `left_out`: the optional ones that are not in the set.
+    - `optional`: every one the file marks as optional, read or not.
     - `in_space`: the names the space gives, with their `(major, minor)`.
     - `files`: the contents of the space's files by path, or `None` when there was no folder to read them from.
     """
     used: dict[str, Schema] = field(default_factory=dict)
     known: dict[str, Schema] = field(default_factory=dict)
     left_out: set = field(default_factory=set)
+    optional: set = field(default_factory=set)
     in_space: dict[str, tuple] = field(default_factory=dict)
     notes: list = field(default_factory=list)
     files: Optional[dict[str, bytes]] = None
@@ -345,7 +389,7 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
     """Sort out the schemas a file names.
 
     - `space`, `beside`: the `schemas` entries in the space and beside it.
-    - `wanted`: the names of the set the file is read against; `None` for every schema there is.
+    - `wanted`: the names of the set the file is read against, named sets among them; `None` for every schema there is.
     - `extra`: definitions the caller supplies, besides the standard ones and the space's own.
     - `load_file`: path in the space's files table → `Schema`.
 
@@ -354,11 +398,10 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
     problems: list[Problem] = []
     out = Reading()
     have = {**standard_schemas(), **{s.name: s for s in extra}}
-    wanted = None if wanted is None else set(wanted)
+    wanted = None if wanted is None else {s for n in wanted for s in (newest(n) if n in named_sets() else [n])}
     named: dict[str, tuple] = {}
     for where, entries in (("/space/schemas", space), ("/schemas", beside)):
-        for n, e in entries.items():
-            at = f"{where}/{n}"
+        for n, e, at in _spelled_out(entries, where, have, problems):
             if not isinstance(e, dict) or set(e) - {"version", "optional", "file"}:
                 problems.append(Problem(at, "expected {version, optional, file}"))
                 continue
@@ -389,6 +432,7 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
     if problems:
         raise ValidationError(problems)
     out.in_space = {n: e[0] for n, e in named.items() if e[3]}
+    out.optional = {n for n, e in named.items() if e[1]}
     done: set[str] = set()
 
     def text(v):

@@ -1,0 +1,25 @@
+{
+  "set": "rigid_body_sim",
+  "description": "All that a simulator of rigid bodies reads of a robot.",
+  "versions": {
+    "1.0": {
+      "graph": "1.0",
+      "frames": "1.0",
+      "shapes": "1.0",
+      "visual": "1.0",
+      "collision": "1.0",
+      "mass": "1.0",
+      "materials": "1.0",
+      "contact": "1.0",
+      "rigid_body": "1.0",
+      "joints": "1.0",
+      "joint_limits": "1.0",
+      "joint_dynamics": "1.0",
+      "springs": "1.0",
+      "drives": "1.0",
+      "sensors": "1.0",
+      "rigid_merging": "1.0",
+      "solver": "1.0"
+    }
+  }
+}
