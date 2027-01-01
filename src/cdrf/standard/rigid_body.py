@@ -24,10 +24,10 @@ def inertial(x) -> Optional[dict]:
         if density is None:
             return None
         hull = solid == "collision" and colliders[name]["convex"] == "hull"
-        part = _solid(x, geometry[name], hull)
+        part = _solid(x, geometry[name], hull, density)
         if part is None:
             return None
-        parts.append(M.of_density(part, density))
+        parts.append(part)
     if not parts:
         return None
     return _entry(M.combine(parts) if any(p.mass for p in parts) else M.MassProps(0.0, (0.0, 0.0, 0.0), M.tensor(0.0, 0.0, 0.0)))
@@ -41,16 +41,16 @@ def _density(x, shape: str) -> Optional[float]:
     return x.element("material_types", made[shape]["material"]).field("materials.density", default=None)
 
 
-def _solid(x, shape: dict, hull: bool) -> Optional[M.MassProps]:
-    """A shape filled at density 1, in the node frame; `None` for a mesh with no inside."""
+def _solid(x, shape: dict, hull: bool, density: float) -> Optional[M.MassProps]:
+    """A shape filled, in the node frame; `None` for a mesh with no inside."""
     (kind, size), = ((k, v) for k, v in shape.items() if k != "pose" and v is not None)
     if kind != "mesh":
-        part = M.primitive(kind, size, 1.0)
+        part = M.primitive(kind, size, density)
     else:
         part = M.mesh(x.file(size["file"]), size["file"].rpartition(".")[2].lower(), hull)
         if part is None:
             return None
-        part = M.stretched(part, size["scale"])
+        part = M.of_density(M.stretched(part, size["scale"]), density)
     return M.transformed(part, pose_tf(shape["pose"]))
 
 

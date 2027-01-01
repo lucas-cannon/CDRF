@@ -1,20 +1,26 @@
-"""`cdrf`: check, hash and summarise `.cdrf` files.
+"""`cdrf`: check, hash, convert and summarise `.cdrf` files.
 
     cdrf check F      every problem, one per line; exit 1 if any
     cdrf hash F       the space hash, and whether each robot names it; a partial hash when a schema is not known here
     cdrf files F      write the present hash of every file the space uses into its table
     cdrf inspect F    a plain-text summary
+    cdrf convert F --to mjcf [-o OUT] [--robot NAME] [--strict]
+                      one robot as a simulator's file, with its meshes and its sidecar
 """
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from collections import Counter
+from importlib import import_module
 from pathlib import Path
 
 from .core import Model
 from .files import partial_hash, read, space_hash, update_files
 from .problems import Missing, NeedsRobot, Unavailable, ValidationError
+
+EXTENSIONS = {"mjcf": ".xml"}  # target, a module of `cdrf.convert` → what its file is called
 
 
 def _check(args) -> int:
@@ -54,6 +60,25 @@ def _files(args) -> int:
     for path in changed:
         print(f"{path}: updated")
     print("the space's hash is now another: see `cdrf hash`" if changed else "every hash is up to date")
+    return 0
+
+
+def _convert(args) -> int:
+    m = read(args.file)
+    if not m.robots:
+        raise ValueError(f"{args.file} holds only a space; convert needs a robot")
+    if args.robot is None and len(m.robots) > 1:
+        raise ValueError(f"{args.file} holds {len(m.robots)} robots; name one with --robot ({', '.join(m.robots)})")
+    if args.robot is not None and args.robot not in m.robots:
+        raise ValueError(f"{args.file} holds no robot {args.robot!r} (there is {', '.join(m.robots)})")
+    target = import_module(f"cdrf.convert.{args.to}")
+    out = args.output or args.file.with_suffix(EXTENSIONS[args.to])
+    made = target.convert(m.robots[args.robot or next(iter(m.robots))], strict=args.strict)
+    target.save(made, out)
+    for n in m.notes:
+        print(f"note: {n}")
+    counts = Counter(e["action"] for e in made.sidecar["report"])
+    print(f"{out} ({out}.json reports {', '.join(f'{n} {a}' for a, n in sorted(counts.items())) or 'nothing'})")
     return 0
 
 
@@ -111,15 +136,21 @@ def main(argv=None) -> int:
 
     - `argv`: arguments without the program name; `None` reads `sys.argv`.
     """
-    parser = argparse.ArgumentParser(prog="cdrf", description="Check, hash and summarise CDRF files.")
+    parser = argparse.ArgumentParser(prog="cdrf", description="Check, hash, convert and summarise CDRF files.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, run, text in (("check", _check, "list every problem; exit 1 if any"),
                             ("hash", _hash, "print the space hash; exit 1 if a robot names another"),
                             ("files", _files, "update the hashes in the space's files table"),
-                            ("inspect", _inspect, "print a summary")):
+                            ("inspect", _inspect, "print a summary"),
+                            ("convert", _convert, "write one robot as a simulator's file, with its meshes and its sidecar")):
         p = sub.add_parser(name, help=text, description=text)
         p.add_argument("file", type=Path, help="a .cdrf file")
         p.set_defaults(run=run)
+        if run is _convert:
+            p.add_argument("--to", required=True, choices=list(EXTENSIONS), help="the simulator's format")
+            p.add_argument("-o", "--output", type=Path, help="default: the input with the target's extension")
+            p.add_argument("--robot", help="the robot to convert; default: the file's only one")
+            p.add_argument("--strict", action="store_true", help="refuse to emulate or drop anything")
     args = parser.parse_args(argv)
     try:
         return args.run(args)

@@ -3,7 +3,6 @@
 They are skipped, not deleted: the build Action that brings a part back rewrites its tests in the new form and takes
 its lines out of `WAITING`. An Action is named by its Hash in the owner's work graph.
 """
-MJCF = "the MJCF converter: build Action t7sjp"
 SECOND = "couplings, tendons and soft parts: the second version, no build Action yet"
 GONE = "slider-cranks are not in the new form"
 OPEN = "no build Action has it: whether it comes back is the owner's to decide"
@@ -16,18 +15,20 @@ def replaced(by: str) -> str:
 CORE, HASH, SCHEMAS, GRAPH, FRAMES, BODIES = (replaced(f"tests/{f}.py") for f in (
     "test_core", "test_space_hash", "test_schemas", "test_graph", "test_frames", "test_bodies"))
 JOINTS, DRIVES = replaced("tests/test_joints.py"), replaced("tests/test_drives_sensors.py")
+MJCF, SETS = replaced("tests/test_to_mjcf.py"), replaced("tests/test_sets.py")
+SIMULATOR = f"settings for one simulator: {OPEN}"
 ROOT = "naming a root is not in the new form: a robot is built out from its anchored nodes (tests/test_frames.py)"
 
 # file → reason, or file → {test: reason}, where "*" stands for the file's other tests
 WAITING = {
     "test_batch": "many robots at once is not in the new form: build Action wx49h measures whether it is needed",
-    "test_cli": {"*": replaced("tests/test_command_line.py"),
-                 "test_convert_writes_the_file_and_sidecar": MJCF, "test_convert_defaults_to_the_inputs_name": MJCF,
-                 "test_convert_refuses_a_space_and_strict_losses_without_writing": MJCF},
-    "test_convert": MJCF,
+    "test_cli": {"*": replaced("tests/test_command_line.py"), "test_convert_writes_the_file_and_sidecar": MJCF,
+                 "test_convert_defaults_to_the_inputs_name": MJCF, "test_convert_refuses_a_space_and_strict_losses_without_writing": MJCF},
+    "test_convert": {"*": MJCF, "test_compliance_is_reported_on_rigid_and_jointed_edges": SECOND},
     "test_couplings": SECOND,
     "test_derive": f"derived spaces and imports: {OPEN}",
-    "test_drives": MJCF,
+    "test_drives": {"*": MJCF, "test_a_followers_position_drive_moves_its_leader": SECOND,
+                    "test_the_gripper_drives_its_anchor_joints": SECOND, "test_the_gripper_reaches_its_targets_with_mujocos_defaults": SECOND},
     "test_edit": f"the Python editing helpers: {OPEN}",
     "test_files": CORE,
     "test_graph_program": {
@@ -45,7 +46,8 @@ WAITING = {
     },
     "test_hash": HASH,
     "test_light_check": CORE,
-    "test_mjcf": MJCF,
+    "test_mjcf": {"*": MJCF,
+                  "test_fixtures_compile_in_mujoco": f"{MJCF}, on walker and robots made there; the gripper waits for couplings, {SECOND}"},
     "test_namespaces": f"namespaces and imports: {OPEN}",
     "test_numeric_values": CORE,
     "test_prototype_parity": "format 4.0; its poses are in tests/test_frames.py, its bodies in tests/test_bodies.py, and joints are compared on walker in tests/test_joints.py",
@@ -64,9 +66,10 @@ WAITING = {
         "test_format_only_elements_resolve": SECOND,
         "test_imports_qualify_names_and_read_their_own_parameters": f"imports: {OPEN}",
     },
-    "test_rigid_merge": MJCF,
+    "test_rigid_merge": {"*": MJCF, "test_merge_controls_require_booleans": SETS},
     "test_root_selection": ROOT,
-    "test_settings": MJCF,
+    "test_settings": {"*": SIMULATOR, "test_the_integrator_is_written_and_compiles": MJCF, "test_settings_change_the_space_hash": SETS,
+                      "test_collision_bits_make_shapes_touch_exactly_when_the_groups_say": MJCF},
     "test_slider_cranks": GONE,
     "test_structural_constraints": GRAPH,
     "test_tags": f"tags: {OPEN}",
@@ -88,7 +91,7 @@ WAITING = {
     },
     "test_zero_offset": {
         "*": JOINTS,
-        "test_serial_offsets_preserve_kinematics": f"the motion is in tests/test_joints.py; {MJCF}",
+        "test_serial_offsets_preserve_kinematics": MJCF,
         "test_anchor_offsets_preserve_existing_pivots_in_series": "a joint to the world has no zero offset in the new form: the anchor's pose says it",
         "test_offset_does_not_shift_position_targets_or_spring_rest": MJCF, "test_omitted_and_zero_offsets_have_identical_output": MJCF,
     },
