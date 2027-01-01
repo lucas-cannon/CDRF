@@ -35,7 +35,7 @@ A program that can't do what `convex` asks **must** say so.
 
 ```json
 "space": {"collision": {"exclude": [{"node_types": [["Palm"], ["re:Finger/.*"]]}]}, …},
-"graphs": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
+"robots": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
 ```
 
 1. `collides_with` lists groups of the space, `default` and `world`; it is required. `world` is everything outside the robot.
@@ -61,5 +61,5 @@ In Python, `cdrf.collision_pairs(robot)` gives the pairs, in the order of `nodes
 - [[Reference/index|Reference]]: parent
 - [[Reference/16 Shapes|§19 Shapes]]: the shapes it names
 - [[Reference/21 Contact|§24 Contact]]: what happens where two shapes touch
-- [[Collision]]: in plain words, still as in format 4.0
+- [[Collision]]: in plain words
 <!-- /wiki -->

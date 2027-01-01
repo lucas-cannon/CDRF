@@ -3,34 +3,41 @@ title: Space hash
 tags: [leaf]
 ---
 ## Summary
-A space's hash is its fingerprint: a SHA-256 of its contents, written in a fixed form so the same space always gives
-the same hash. A graph names its space by name *and* hash, so a robot can't be built against a space that has since
+A space's hash is its identity: a SHA-256 of its contents in a canonical form, so the same space always gives
+the same hash. A robot names its space by name *and* hash, so it can't be read against a space that has since
 changed underneath it.
 
 ```python
-cdrf.space_hash(doc.space)   # "sha256:c125faa2d46b…"
+cdrf.read("examples/walker.cdrf").space_hash   # "sha256:8227d5e8f476…"
 ```
 
 ## Details
-The hash is `sha256:` + the hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
-Canonicalization). The canonical form is the `space` with:
-- every `description`, every import `path` and every `root: false` removed (they don't change what the space
-  means);
-- every other default in the reference's §13 table written out, so writing one explicitly doesn't change the hash
-  (except `dynamics` on driven joints, whose missing fields come from the drive). A default that isn't in that
-  table, like `shared: false`, does change the hash when written out;
-- rotations kept as written: `rpy` stays `rpy`, `quat` stays `quat`.
+There is one hash, of the whole space: `sha256:` and the hex SHA-256 of its **canonical form**, serialised by RFC 8785
+(JSON Canonicalization). The canonical form is the `space` with:
+- every named set of schemas replaced by the schemas it holds, and each schema reduced to its name and major version;
+- every field that equals its schema's default left out, so writing one explicitly doesn't change the hash;
+- the core's own `description`s, and every empty section, left out.
 
-Assets enter through their hashes; imports through theirs. `meta` is outside the space and never hashed.
+**What is not in it:** robots, `meta`, the schemas that only robots use, and the rules of the standard schemas.
+**Files** enter through their own hashes, and so do the definitions of schemas that the space brings.
+
+**A partial hash.** Defaults can only be left out by who knows them. A reader that lacks the definition of an
+*optional* schema can't work the space hash out. It gives the hash of the part it knows, marked `partial:sha256:…`,
+with the schemas it leaves out, and says that the hash a robot names was not checked. It is never taken for the space
+hash. In Python it is `file.partial_hash`.
+
+`cdrf hash F` prints the hash, and whether each robot in the file names it.
 
 ## Rules
 - Two spaces with the same canonical form are the same space.
-- A graph whose `space.hash` doesn't match is invalid.
+- A robot whose `space.hash` doesn't match is invalid.
+- A schema's default never changes within a major version, since that would change what hashed files mean.
 
 ## Reference
-- [[Reference/10 Hash and defaults|§12–13 Hash and defaults]]
+- [[Reference/10 Hash and defaults#12. Space hash|§12 Space hash]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent
 - [[Concepts/Space/index|Space]]: what is hashed
-- [[Imports]] · [[Assets]]: pinned by their hashes
+- [[Assets]]: files, pinned by their hashes
+- [[Command line]]: `cdrf hash`

@@ -2,79 +2,68 @@
 title: Drives
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]]. An edge
-> type's [[Joints|joint]] says which drive turns it.
+> **Lives in:** the [[Concepts/Space/index|space]], on the [[Concepts/Space/Edge types/index|edge type]] whose joint it drives, or on a
+> [[Concepts/Space/Node types/index|node type]] for a joint to the world.
 
 ## Summary
-A drive is a motor, or something like one, carried by a part. The walker's knee carries a small torque motor,
-`main`, and the joint above each knee is turned by it. Because the motor belongs to the knee, a knee brings its motor
-wherever it goes.
+A drive is what drives a joint, such as a motor. It points at its joint. In the walker every hinge has a small torque
+motor; this is the one between two knees, mounted in the lower one:
 
 ```json
-"drives": {"main": {"control": "torque", "gear": 0.93, "effort": 3.4, "velocity": 6.81,
-                    "action_range": [-1, 1], "axis": [0, 1, 0], "limit": [-1.5, 1.5],
-                    "dynamics": {"damping": 0.137, "armature": 0.0001}}}
+"knee_knee": {"drives": {"drives": {"motor": {"joint": "hinge", "end": "lower", "control": "torque",
+                                              "gear": 0.93, "action_range": [-1, 1]}}}, …}
 ```
 
 ## Details
-- **Control modes.** `torque` (the action is a torque), `position` and `velocity` (the action is a target, with
-  `gains` `kp kd ki`), `pneumatic` (a cylinder whose pressure follows the action), `muscle` (MuJoCo's muscle model)
-  and `adhesion` (pulls the part's shapes onto whatever they touch).
-- **Scaling.** `gear` turns an action `u` into `gear·u` N·m or N. `action_range` clips the action; `effort` and
-  `velocity` cap force and speed; `time_constant` adds a first-order lag.
-- **Joint defaults.** `axis`, `limit`, `zero_offset` and `dynamics` on a drive are defaults for every joint it turns. That's why the
-  walker's edge types write no axis: the knee's drive supplies `[0, 1, 0]`. A drive's `axis` is in its node's frame.
-- **Which drive.** A joint with `driver: "child"` uses the child's `main`; `child.<name>` picks another.
-- **Transmission.** By default a drive acts on the joints (and tendons) that name it. With
-  `{"site": …, "direction": …}` it instead pushes at a site, like a thruster.
+- **Control.** `torque` (the action is a torque or force), or `position` and `velocity` (the action is a target, with
+  `gains` `kp`, `ki` and `kd`). Left out, the joint is driven and nobody has said how.
+- **Scaling.** Under `torque` control, `gear` turns an action `u` into `gear·u` N·m or N. `action_range` clips the
+  action, and `time_constant` adds a first-order lag.
+- **Where it is mounted.** `end` names the end whose part carries the motor. It changes nothing in how the joint
+  moves; it is for what depends on where the motor is.
+- **What is not here.** The axis, limits, damping and armature are the [[Joints|joint]]'s, in schemas of their own,
+  and hold whether or not anything drives it. So is the most torque: `joint_limits.effort`, measured at the joint,
+  after the gear.
+- **Asking about it.** Constraints call `drives.all()`, as the walker's `len(drives.all()) <= 8` does.
+
+In format 4.0 a drive was on a part, and a joint said whose drive turned it and took its axis and limits from there.
+Pneumatic, muscle and adhesion drives, thrust at a site and drives on [[Tendons]] were format 4.0's too, and have no
+schema yet.
 
 ## Rules
-- `gains` only with `position` or `velocity`. The `pneumatic`, `muscle` and `adhesion` blocks only with their
-  mode, where they are required.
-- An `adhesion` or site-transmission drive acts on its own node, and no joint may name it.
-- A drive a joint names must exist on its driver.
-- `zero_offset` is for revolute and continuous joints only. It can read a normal node feature of any name;
-  naming a feature `zero_offset` alone does nothing. An explicit joint value overrides the drive's, including 0.
-
-For example, a node type can declare selectable physical zero poses and wire them to its drive:
-
-```json
-"features": {"zero_offset": {"type": "real", "values": [-0.3, 0, 0.3], "default": 0, "unit": "rad"}},
-"drives": {"main": {"control": "torque", "axis": [0, 0, 1], "limit": [-1, 1],
-                    "zero_offset": "${zero_offset}"}}
-```
+- Every drive points at a joint of the same type, and no two at one joint. A joint without one is passive.
+- `gains` need `position` or `velocity` control.
 
 ## In simulators
-| | VSim | MJCF | URDF |
-|---|---|---|---|
-| `torque` | `<motor>` with `gear` | `<motor>` with `gear` | ROS `<transmission>`, gear as `mechanicalReduction` |
-| `position` | reported | `<position>`: `kp`, and `kd` as `kv` | reported |
-| `velocity` | reported | `<velocity>`: `kp` as `kv` | reported |
-| `pneumatic`, `muscle` | reported | reported | reported |
-| `action_range` | the motor's limits | `ctrlrange` | reported |
-| `effort`, `velocity` | on the joint's `<limit>`; reported when the joint has no limit | `effort` as `actuatorfrcrange`; `velocity` reported | on the joint's `<limit>` |
-| `time_constant` | reported | reported | reported |
-| adhesion and site-transmission drives | reported | reported | reported |
+In MJCF, from the [[MJCF converter]], an actuator with its joint's name:
 
-The table is for drives on joints. In MJCF, [[Tendons]] can have `torque`, `position` and `velocity` drives too, with
-`L` in place of `q`; a spatial tendon's only pulls. So can [[Slider cranks]], with the pin's travel in place of `q`.
+| | Written as |
+|---|---|
+| `torque` | `<motor>` with `gear` |
+| `position` | `<position>`: `kp`, and `kd` as `kv` |
+| `velocity` | `<velocity>`: `kp` as `kv` |
+| `action_range` | `ctrlrange` |
+| `joint_limits.effort` | the joint's `actuatorfrcrange` |
+| no `control`; `position` or `velocity` without `kp` | the drive is dropped |
+| `time_constant`, `ki`, `kd` of a `velocity` drive | dropped |
 
-In MJCF, with action `u`, joint position `q` and speed `q̇`:
-- **Forces.** `position` applies `kp·(u − q) − kd·q̇`, and `velocity` applies `kp·(u − q̇)`. `effort` caps both. A
-  drive without `kp` is dropped whole. `ki`, and `kd` on a `velocity` drive, are dropped. All of these are reported.
-- **Gear.** `u` is the target itself, so any `gear` other than 1 is dropped and reported.
+With action `u`, joint position `q` and speed `q̇`:
+- **Forces.** `position` applies `kp·(u − q) − kd·q̇`, and `velocity` applies `kp·(u − q̇)`. `effort` caps both.
+- **Gear.** For those two `u` is the target itself, so a `gear` other than 1 is dropped and reported.
 - **Stability.** Strong damping on a light part can go unstable: the joint jitters, misses its target or blows up.
   `effort` can hide it by capping the force, so MuJoCo may give no warning. It happens with MuJoCo's default
   integrator, Euler, roughly when `kd·timestep` (`kp·timestep` for a `velocity` drive) is over twice the joint's
-  effective inertia, armature included. Lower the gain, shorten the timestep, or try
-  `implicitfast` (the space's `settings.mujoco.integrator`, see [[Settings]]). The timestep is the task's.
+  effective inertia, armature included. Lower the gain, shorten the time step, or state the `implicit` integrator in
+  `solver` ([[Reference/32 Solver|§35]]).
+
+The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/04 Node types|§6.4 Drives]]
+- [[Reference/27 Drives|§30 Drives]]
+- [[Reference/24 Joint limits|§27 Joint limits]]: effort and velocity
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
-- [[Joints]]: what drives turn
-- [[Anchors]]: anchor joints use `self` drives
-- [[Tendons]]: a tendon can carry its own drive
-- [[Slider cranks]]: a drive that pushes through a rod
+- [[Joints]]: what a drive points at
+- [[Concepts/Space/Edge types/index|Edge types]]: where most drives are
+- [[Anchors]]: joints to the world can have drives

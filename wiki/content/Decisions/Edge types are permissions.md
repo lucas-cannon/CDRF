@@ -12,6 +12,11 @@ graph edge is valid only against the edge type it names; nothing is inferred fro
 - **Keeping it short.** [[Patterns]] (`@group`, `re:`) and [[Where]] let one edge type cover many pairs.
 - **Orientation** of a part is a plain feature or port choice, not a special field.
 
+**In format 5.0** the decision stands, and the way a join is listed has changed. An edge type names the
+[[Ports|port types]] that each of its two ends takes, not node types and ports by pattern, and a
+[[Constraints|constraint]] does what `where` did. An edge is still valid only against the type it names, and nothing
+is inferred from shapes or from what a port is called.
+
 ## Relates To
 - [[Decisions/index|Decisions]]: parent
 - [[Concepts/Space/Edge types/index|Edge types]]: what they are

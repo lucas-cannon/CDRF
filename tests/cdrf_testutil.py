@@ -67,7 +67,7 @@ def messages(problems) -> str:
 
 @pytest.fixture
 def walker() -> dict:
-    return json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+    return json.loads((ROOT / "old" / "walker.cdrf").read_text())
 
 
 @pytest.fixture

@@ -10,21 +10,68 @@ def every_port_has_a_pose(x):
     poses = x.field("frames.ports", default={})
     return ["port '%s' has no pose in frames.ports" % port for port in x.field("graph.ports") if port not in poses]
 
+def _pieces(x):
+    """The ids of the nodes of each separate piece, in the order of nodes."""
+    joined = {n.id: [] for n in x.elements("nodes")}
+    for edge in x.elements("edges"):
+        ends = [end["node"] for end in edge.field("graph.ends").values()]
+        for a in ends:
+            joined[a].extend(ends)
+    pieces, seen = [], {}
+    for start in joined:
+        if start in seen:
+            continue
+        seen[start] = len(pieces)
+        reached = [start]
+        for _ in joined:
+            if not reached:
+                break
+            now, reached = reached, []
+            for a in now:
+                for b in joined[a]:
+                    if b not in seen:
+                        seen[b] = len(pieces)
+                        reached.append(b)
+        pieces.append([])
+    for node in joined:
+        pieces[seen[node]].append(node)
+    return pieces
+
+def one_root_a_piece(x):
+    problems = []
+    marked = {n.id: True for n in x.elements("nodes") if n.field("frames.root", default=False)}
+    for piece in _pieces(x):
+        roots = [n for n in piece if n in marked]
+        if not roots:
+            some = ", ".join(piece[:5]) + (", …" if len(piece) > 5 else "")
+            problems.append("no root is marked in the piece of %s: one of its nodes needs \"frames\": {\"root\": true}" % some)
+        elif len(roots) > 1:
+            problems.append("%s are marked as roots, and are in one piece: a piece has one root" % ", ".join(roots))
+    return problems
+
 # --- functions ---
 
 def _placed(x):
     return x.robot().field("frames.layout")
 
+def _place(x, node):
+    """Where the layout has a node."""
+    _node(x, node)
+    for p in _placed(x):
+        if p["node"] == node:
+            return p
+    fail("node '%s' has no place: its piece of the robot marks no root" % node)
+
 def _node(x, id):
     return x.robot().element("nodes", id)
 
 def roots(x):
-    """The nodes the robot is built out from, one for each separate piece."""
+    """The nodes marked as roots, one for each separate piece."""
     return [_node(x, p["node"]) for p in _placed(x) if p["parent"] == None]
 
 def parent(x, node):
     """The node that the one with this id was reached from, or None for a root."""
-    up = {p["node"]: p["parent"] for p in _placed(x)}[node]
+    up = _place(x, node)["parent"]
     return None if up == None else _node(x, up)
 
 def children(x, node):
@@ -43,6 +90,8 @@ def subtree(x, node):
 
 def depth(x, node=None):
     """How many edges a node is from its root; without a node, the most of any."""
+    if node != None:
+        _place(x, node)
     far = {}
     for p in _placed(x):
         far[p["node"]] = 0 if p["parent"] == None else far[p["parent"]] + 1
@@ -50,5 +99,5 @@ def depth(x, node=None):
 
 def position(x, node, point=[0, 0, 0]):
     """Where a point given in a node's frame is in the world, with every joint at rest."""
-    p = {p["node"]: p for p in _placed(x)}[node]
+    p = _place(x, node)
     return [p["position"][i] + sum([p["rotation"][i][k] * point[k] for k in range(3)]) for i in range(3)]

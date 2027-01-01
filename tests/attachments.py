@@ -37,11 +37,12 @@ def attachments(file: cdrf.Model) -> list[Attachment]:
         ends = edge.field("graph.ends")
         knobs = {f: d.get("values", [d["default"]]) for f, d in edge.raw.get("features", {}).items()}
         for (mine, a), (its, b) in itertools.permutations(ends.items()):
-            choices = [[(t, p) for t in end["node"] for p in end["port"] if p in parts[t].field("graph.ports")] for end in (a, b)]
+            choices = [[(t, p) for t, part in parts.items() for p, port in part.field("graph.ports").items() if port["type"] in end["port_type"]]
+                       for end in (a, b)]
             for (parent, port), (child, child_port) in itertools.product(*choices):
                 for values in itertools.product(*knobs.values()):
                     features = dict(zip(knobs, values))
-                    robot = file.robot({"space": space, "nodes": {"parent": {"type": parent}, "child": {"type": child}}, "edges": {
+                    robot = file.robot({"space": space, "nodes": {"parent": {"type": parent, "frames": {"root": True}}, "child": {"type": child}}, "edges": {
                         "join": {"type": name, "features": features, "graph": {"ends": {
                             mine: {"node": "parent", "port": port}, its: {"node": "child", "port": child_port}}}}}})
                     pose = cdrf.layout(robot).pose

@@ -1,0 +1,14 @@
+{
+  "schema": "rigid_merging",
+  "version": "1.0",
+  "description": "Which parts a simulator may merge into one body with the part they are rigidly joined to.",
+  "builds_on": {"graph": "1.0"},
+  "on": {
+    "space": {
+      "merge": {"type": "bool", "default": true, "description": "for the parts whose own data and type say nothing"}
+    },
+    "graph.node_types": {
+      "merge": {"type": "bool", "optional": true, "settable": true, "description": "whether the part may merge into the one it was reached from, when nothing lets the two move"}
+    }
+  }
+}

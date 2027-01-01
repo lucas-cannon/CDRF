@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 
 import cdrf
-from newform import BOARDS, NO_GRAPH, WALKER, edit, pinned, problems, read, schema, using
+from newform import BOARDS, EXAMPLE, NO_GRAPH, WALKER, edit, pinned, problems, read, schema, using
 
-K, N = "space|node_types|Knee", "graphs|walker|nodes"
+K, N = "space|node_types|Knee", "robots|walker|nodes"
 
 
 def on_knees(name="s", star=None, code=None, builds_on=None, **definition):
@@ -28,6 +28,67 @@ def test_a_types_item_is_checked_against_the_items_an_instance_sets():
     data = edit(using(WALKER, s), f"{K}|s", {"holes": {"a": 1}, "main": "a"})
     assert problems(data, (s,)) == ""
     assert "there is no hole 'a' (there is b)" in problems(edit(data, f"{N}|l0|s", {"holes": {"b": 1}}), (s,))
+
+
+PORTS, LOWER = f"{K}|graph|ports", "robots|walker|edges|e1|graph|ends|lower"
+
+
+@pytest.mark.parametrize("data", [WALKER, EXAMPLE], ids=["graph", "example"])
+def test_a_wrong_join_is_refused(data):
+    said = problems(edit(data, f"{LOWER}|port", "out"))
+    assert "/robots/walker/edges/e1: end 'lower' takes port type knee_in, and l1.out is of type 'knee_out'" in said
+    assert "/robots/walker: port l1.out is used twice: by e1 and e2" in said
+
+
+@pytest.mark.parametrize("data", [WALKER, EXAMPLE], ids=["graph", "example"])
+@pytest.mark.parametrize("type", ["${str(graph.is_tree())}", "${str(len(graph.nodes()))}"])
+def test_a_ports_type_cannot_read_the_robot(data, type):
+    """It once could, and then no join at that port was checked."""
+    data = edit(data, f"{PORTS}|in|type", type)
+    for data in data, edit(data, f"{LOWER}|port", "out"):
+        assert "/space/node_types/Knee/graph/ports/in/type: expected a plain value, not an expression" in problems(data)
+
+
+HOLES = on_knees("holes", "def pegs(x):\n    return len([n for n in x.robot().elements('nodes') if n.field('holes.peg', default=None)])",
+                 functions=["pegs"], value_types={"Peg": {"class": {"node": "ref<graph.nodes>", "hole": "item<hole@node>"}}},
+                 on={"graph.node_types": {"holes": {"type": "map<real>", "names": "hole", "default": {}}},
+                     "graph.nodes": {"peg": {"type": "Peg", "optional": True}}})
+PEGGED = edit(edit(using(WALKER, HOLES), f"{K}|holes", {"holes": {"a": 1}}), f"{N}|torso|holes", {"peg": {"node": "l0", "hole": "a"}})
+
+
+@pytest.mark.parametrize("size, value", [("${float(len(graph.nodes()))}", 6), ("${float(holes.pegs())}", 1)], ids=["robot", "names"])
+def test_items_are_known_by_name_before_their_values(size, value):
+    """Their values may wait for a robot, or read what points at the items."""
+    data = edit(PEGGED, f"{K}|holes|holes|a", size)
+    assert read(data, (HOLES,)).robots["walker"].element("nodes", "l0").field("holes.holes") == {"a": value}
+    assert "there is no hole 'b' on 'l0' (there is a)" in problems(edit(data, f"{N}|torso|holes|peg|hole", "b"), (HOLES,))
+
+
+def test_what_still_needs_a_robot_inside_one_is_refused():
+    """A value read from the space's own types never gets a robot, so what depends on it would never be checked."""
+    data = edit(PEGGED, f"{K}|holes|holes|a", "${float(len(graph.nodes()))}")
+    ask, on = "x.space().element('node_types', 'Knee').field('holes.holes')", {"holes": "1.0"}
+    rule = on_knees("r", f"def f(x):\n    return [] if {ask} else []", builds_on=on, rules=[{"on": "robot", "check": "f"}])
+    assert "/robots/walker: rule r.f could not be checked" in problems(using(data, rule), (HOLES, rule))
+    count = on_knees("c", "def f(x):\n    return len(%s)" % ask, builds_on=on, functions=["f"], on={"graph.node_types": {"n": "integer"}})
+    data, both = using(data, count), (HOLES, count)
+    assert "/space/node_types/Knee/c/n: could not be worked out" in problems(edit(data, f"{K}|c", {"n": "${c.f()}"}), both)
+    assert "/space/constraints/0/expr: could not be worked out" in problems(edit(data, "space|constraints", [{"expr": "c.f() == 2"}]), both)
+
+
+@pytest.mark.parametrize("types, holes, message", [
+    (["Knee"], ["a"], ""), (["re:Knee"], ["re:[ab]"], ""), ("Knee", ["a"], "expected a list"),
+    (["Elbow"], ["a"], "pattern 'Elbow' matches no node_types"), (["Knee"], ["re:x."], "pattern 're:x.' matches no hole"),
+    (["Knee", "Torso"], ["a"], "no hole of 'Torso' matches"),
+])
+def test_patterns_over_the_items_of_the_types_beside_them(types, holes, message):
+    """The items' values wait for a robot; the patterns are checked without one. No standard schema has such a field since
+    an edge type's ends take port types."""
+    data = edit(PEGGED, f"{K}|holes|holes|a", "${float(len(graph.nodes()))}")
+    s = on_knees("drill", builds_on={"holes": "1.0"}, value_types={"Bit": {"class": {
+        "node": "select<graph.node_types>", "hole": "select<holes.hole@node>"}}}, on={"space": {"bit": "Bit"}})
+    said = problems(edit(using(data, s), "space|drill", {"bit": {"node": types, "hole": holes}}), (HOLES, s))
+    assert message in said and bool(said) == bool(message)
 
 
 SPOTS = on_knees("spots", value_types={"Spot": {"class": {"x": {"type": "real", "max": 5}, "y": {"type": "real", "optional": True}}}},
@@ -72,7 +133,7 @@ def test_two_schemas_may_change_different_parts_of_one_value():
 
 def test_a_pointer_may_be_declared_after_what_is_beside_it():
     s = on_knees(value_types={"At": {"class": {"port": "item<graph.port@node>", "node": "ref<graph.nodes>"}}}, on={"robot": {"at": "At"}})
-    data = edit(using(WALKER, s), "graphs|walker|s", {"at": {"port": "in", "node": "l0"}})
+    data = edit(using(WALKER, s), "robots|walker|s", {"at": {"port": "in", "node": "l0"}})
     assert list(read(data, (s,)).robots["walker"].field("s.at")) == ["port", "node"]
 
 
@@ -85,15 +146,17 @@ def test_one_hash_one_meaning_for_numbers(a, b, expr):
 
 
 def test_one_hash_one_meaning_for_the_order_of_types():
-    data = edit(WALKER, "space|constraints", [{"on": {"edge": ["knee_foot"]}, "expr": "graph.ends['foot']['node'][0] == 'Foot/Ball'"}])
+    data = edit(WALKER, "space|hyperedge_types", {"stand": {"graph": {"roles": {"foot": {"node": ["re:Foot/.*"]}}}}})
+    data = edit(data, "robots|walker|hyperedges", {"s": {"type": "stand", "graph": {"members": {"foot": {"node": "f0"}}}}})
+    data = edit(data, "space|constraints", [{"on": {"hyperedge": ["stand"]}, "expr": "graph.roles['foot']['node'][0] == 'Foot/Ball'"}])
     turned = edit(data, "space|node_types", dict(reversed(data["space"]["node_types"].items())))
-    assert pinned(data)["graphs"] == pinned(turned)["graphs"]
+    assert pinned(data)["robots"] == pinned(turned)["robots"]
     assert problems(data) == problems(turned) == ""
 
 
 @pytest.mark.parametrize("data", [
-    edit(edit(NO_GRAPH, "space|board_types|Mcu|features|label", {"type": "string", "default": "a"}), "graphs|r|boards|m0|features", {"label": "${volts}"}),
-    edit(edit(NO_GRAPH, "space|parameters", {"p": {"type": "string", "default": "a"}}), "graphs|r|parameters", {"p": "${1 + 1}"}),
+    edit(edit(NO_GRAPH, "space|board_types|Mcu|features|label", {"type": "string", "default": "a"}), "robots|r|boards|m0|features", {"label": "${volts}"}),
+    edit(edit(NO_GRAPH, "space|parameters", {"p": {"type": "string", "default": "a"}}), "robots|r|parameters", {"p": "${1 + 1}"}),
     edit(NO_GRAPH, "space|parameters", {"p": {"type": "string", "default": "${1 + 1}"}}),
 ])
 def test_features_and_parameters_are_plain_values(data):
@@ -187,7 +250,7 @@ def test_a_file_that_is_not_utf8(tmp_path):
 
 def test_a_file_of_robots_with_a_broken_space_reference():
     for space in ("x", {"path": ["a"]}, None):
-        assert "must name the same one by 'path'" in cdrf.check({"cdrf": "5.0", "graphs": {"r": {"space": space}}})[0]
+        assert "must name the same one by 'path'" in cdrf.check({"cdrf": "5.0", "robots": {"r": {"space": space}}})[0]
 
 
 def test_a_very_long_chain_of_values_is_a_problem():

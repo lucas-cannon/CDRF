@@ -35,7 +35,8 @@ the element, robot or space it is about. `x` has the same members whatever it st
 4. **A missing value fails**, unless a fallback is given: `x.field("mass.com", default=[0, 0, 0])`. A value is missing when
    the element has no data for that schema, or leaves out an optional field. `x.feature` takes `default` in the same way.
 5. **What needs a robot waits for one.** Outside a robot, `x.robot()`, and any value that depends on it, is not known
-   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot.
+   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot. One that still can't be
+   worked out there is refused (§14.7).
 6. **A schema reads what it builds on.** In a schema's Starlark file, the first argument of `field`, `elements` and `element`
    **must** be written out as a string, and **must** name a field or section of that schema or of one in its `builds_on`. So
    that this can be checked, `getattr` is refused, and those three are always called where they are named. The same holds for

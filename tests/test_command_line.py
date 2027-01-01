@@ -5,7 +5,7 @@ import pytest
 from cdrf.cli import main
 from newform import ROOT, WALKER, edit
 
-EXAMPLE = str(ROOT / "examples" / "walker5.cdrf")
+EXAMPLE = str(ROOT / "examples" / "walker.cdrf")
 
 
 @pytest.fixture
@@ -19,15 +19,25 @@ def write(tmp_path):
 
 def test_check(write, capsys):
     assert main(["check", EXAMPLE]) == 0 and capsys.readouterr().out == ""
-    assert main(["check", write(edit(WALKER, "graphs|walker|nodes|l0|features|length", 9))]) == 1
-    assert "/graphs/walker/nodes/l0/features/length: 9 is outside" in capsys.readouterr().out
+    assert main(["check", write(edit(WALKER, "robots|walker|nodes|l0|features|length", 9))]) == 1
+    assert "/robots/walker/nodes/l0/features/length: 9 is outside" in capsys.readouterr().out
     assert main(["check", write("{")]) == 1 and "not JSON" in capsys.readouterr().out
-    assert main(["check", str(ROOT / "examples" / "walker.cdrf")]) == 1 and "expected CDRF 5.0" in capsys.readouterr().out
+    assert main(["check", str(ROOT / "old" / "walker.cdrf")]) == 1 and "expected CDRF 5.0" in capsys.readouterr().out
 
 
 def test_hash(write, capsys):
     assert main(["hash", EXAMPLE]) == 0 and "robot walker: matches" in capsys.readouterr().out
     assert main(["hash", write(edit(WALKER, "space|name", "other"))]) == 1 and "does not match" in capsys.readouterr().out
+
+
+def test_hash_without_a_schema_the_space_names(write, capsys):
+    path = write(edit(WALKER, "space|schemas|sparkle", {"version": "1.0", "optional": True}))
+    assert main(["hash", path]) == 0
+    first, robot = capsys.readouterr().out.splitlines()
+    assert first.startswith("partial:sha256:") and first.endswith("(not the space hash: it leaves out sparkle)")
+    assert robot == "robot walker: not checked"
+    assert main(["inspect", path]) == 0 and "space examples/walker partial:sha256:" in capsys.readouterr().out
+    assert main(["check", path]) == 0 and "/robots/walker/space/hash was not checked" in capsys.readouterr().out
 
 
 def test_files(tmp_path, write, capsys):

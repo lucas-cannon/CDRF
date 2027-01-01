@@ -11,8 +11,8 @@ KNEE = "node_types|Knee"
 
 def test_the_walkers_hash_is_this_one():
     """Pinned: a change here changes every file's identity."""
-    assert HASH == "sha256:b9a86d2456b50a3e8d79b472460afce4f7b76bbb120eb34cbf74fa75df4d160e"
-    assert WALKER["graphs"]["walker"]["space"]["hash"] == HASH
+    assert HASH == "sha256:d75b0e3d5092039944666f4b403947c90a5b162a527e22d37272d9fe0a4a7f79"
+    assert WALKER["robots"]["walker"]["space"]["hash"] == HASH
 
 
 def turned(v):
@@ -48,7 +48,7 @@ def test_what_counts(space):
 
 def test_robot_data_and_schemas_beside_the_space_are_not_in_it():
     base = cdrf.read(WALKER).space_hash
-    for data in (edit(WALKER, "graphs|walker|nodes|l0|features|length", 0.06), edit(edit(WALKER, "schemas"), "graphs|walker|components"),
+    for data in (edit(WALKER, "robots|walker|nodes|l0|features|length", 0.06), edit(edit(WALKER, "schemas"), "robots|walker|components"),
                  edit(WALKER, "meta|license", "MIT")):
         assert cdrf.read(data).space_hash == base == HASH
 
@@ -80,3 +80,33 @@ def test_a_space_with_an_unknown_schema_has_no_hash_here():
         cdrf.space_hash(space)
     m = cdrf.read({**WALKER, "space": space})
     assert any("hash was not checked" in n for n in m.notes)
+    with pytest.raises(cdrf.Unavailable, match="sparkle"):
+        m.space_hash
+
+
+def test_a_partial_hash_is_of_what_is_known_and_never_passes_as_the_space_hash():
+    space = edit(edit(SPACE, "schemas|sparkle", {"version": "1.0", "optional": True}), f"{KNEE}|sparkle", {"glitter": 3})
+    got = cdrf.partial_hash(space)
+    assert got.left_out == ("sparkle",) and got.text.startswith("partial:sha256:") and "it leaves out sparkle" in str(got)
+    assert got == cdrf.read({**WALKER, "space": space}).partial_hash
+
+    def text(changed, *extra):
+        return cdrf.partial_hash(changed, extra).text
+    assert text(edit(space, f"{KNEE}|sparkle|glitter", 4)) == got.text, "what it leaves out is not in it"
+    assert text(edit(space, f"{KNEE}|features|length|max", 0.09)) != got.text, "what is known is"
+    more = edit(space, "schemas|glow", {"version": "2.1", "optional": True})
+    assert cdrf.partial_hash(more).left_out == ("glow", "sparkle") and text(more) != got.text, "nor does it pass for one that leaves out others"
+    assert got.text.removeprefix("partial:") != HASH, "not even without its mark, for the space that has no sparkle"
+
+
+def test_there_is_no_partial_hash_where_the_space_hash_is_known():
+    sparkle = schema("sparkle", builds_on={"graph": "1.0"}, on={"graph.node_types": {"glitter": {"type": "integer", "default": 0}}})
+    space = edit(using({"space": SPACE}, sparkle, optional=True)["space"], f"{KNEE}|sparkle", {"glitter": 3})
+    assert cdrf.partial_hash(SPACE) is None and cdrf.partial_hash(space, (sparkle,)) is None
+    data = {**WALKER, "space": space}
+    left_out = cdrf.read(edit(data, "robots|walker|space|hash", cdrf.space_hash(space, (sparkle,))), schemas=["graph"], extra=(sparkle,))
+    assert left_out.partial_hash is None, "a schema left out of the set is still known, so the whole hash is"
+
+
+def test_a_robot_that_names_a_partial_hash_is_refused():
+    assert "/robots/walker/space/hash: names partial:" in "\n".join(cdrf.check(edit(WALKER, "robots|walker|space|hash", "partial:" + HASH)))

@@ -12,7 +12,7 @@ Plain-words versions: [[Glossary]], [[Frames and units]].
 | Term | Meaning |
 |---|---|
 | **Space** | the catalogue robots are drawn from: types, parameters, constraints, and the files they use |
-| **Robot** | one robot from a space, held by name in a file's `graphs` |
+| **Robot** | one robot from a space, held by name in a file's `robots` |
 | **Schema** | a definition of one sort of data: which fields it puts on which elements, and the rules they keep (§14) |
 | **Field** | one named value a schema defines |
 | **Set** | the schemas one reading of a file uses (§14.6) |
@@ -30,7 +30,7 @@ Plain-words versions: [[Glossary]], [[Frames and units]].
 | **Parameter** | a named knob of the whole space, which each robot may set (§5) |
 | **Anchor** | where a node is held to the world (§18) |
 | **Join frame** | an edge's own frame, in which the ports at its two ends sit (§18) |
-| **Root** | a node that one piece of a robot is laid out from (§18) |
+| **Root** | the node a separate piece of a robot is laid out from; the file marks it (§18) |
 | **At rest** | with every joint at zero (§18) |
 | **Component** | a named group of parts on a robot (§17) |
 | **Joint** | one way two joined parts, or a part and the world, can move against each other (§26) |
@@ -50,9 +50,9 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 | `meta` | `description`, `authors`, `license`, `url` | — | about the file; not part of the space hash |
 | `schemas` | name → schema entry (§14.6) | `{}` | the schemas only the robots use |
 | `space` | a space (§4) | — | the types robots are made of |
-| `graphs` | name → robot (§2.1) | `{}` | robots, each by a name unique in the file |
+| `robots` | name → robot (§2.1) | `{}` | robots, each by a name unique in the file |
 
-1. At least one of `space` and `graphs` **must** be present, and `graphs` alone **must not** be empty.
+1. At least one of `space` and `robots` **must** be present, and `robots` alone **must not** be empty.
 2. Every robot in a file is from the same space. In a file without a `space`, every robot **must** give the same
    `space.path`.
 3. An unknown key is refused everywhere, and so is a name given twice in one object.
@@ -82,7 +82,7 @@ An **instance** has:
 | `description` | text | — | documentation |
 | *schema* | the schema's fields | — | a schema's data about this instance, and the fields its type leaves to it (§3.5) |
 
-1. The space's name and hash **must** match the space.
+1. The space's name and hash **must** match the space. A reader that can't work the hash out says so (§12, rule 8).
 2. A robot's data holds plain values, never expressions (§3.1).
 3. Nothing in a robot changes the space hash.
 
