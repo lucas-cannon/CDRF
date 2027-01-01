@@ -26,7 +26,9 @@ A problem line looks like
 exactly where in the file.
 
 **Exit codes:** 0 for success; 1 for any problem or unreadable file, or when `hash` finds a mismatch; 2 for
-bad usage.
+bad usage; 3 when a robot or the space was not finished, because it hit a limit, even if there are problems too. `check`
+still prints those, then a line such as `/robots/walker: not finished: out of time in rigid_body.inertial`. The commands use
+the default limits: see [[Python API]].
 
 `cdrf convert` writes MJCF only for now, and `cdrf import` is not on this branch: see
 [[Pipeline/Converters/index|Converters]], Known gaps.

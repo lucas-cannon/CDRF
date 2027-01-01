@@ -45,6 +45,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Namespace** *(4.0)* | both | a named region within a collection; references use full dot paths. See [[Reference/03 Space and parameters\|§4 Space]] |
 | **Node** | graph | one part in a robot. See [[Nodes]] |
 | **Node type** | space | a kind of part. See [[Concepts/Space/Node types/index\|Node types]] |
+| **Not finished** | tool | what a reader says of a robot or a space that hit a limit or was cancelled: neither valid nor invalid. See [[Reference/02 Values\|§3 Values]] |
 | **Parameter** | both | a feature of the whole space, like an overall scale; a robot sets the free ones. See [[Parameters]] |
 | **Partial hash** | space | the hash of the part of a space a reader knows, when it lacks an optional schema; never the space hash. See [[Space hash]] |
 | **Pattern** | space | a way to name one or many types at once. See [[Patterns]] |
