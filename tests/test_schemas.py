@@ -9,7 +9,7 @@ import pytest
 import cdrf
 from newform import NO_GRAPH, ROOT, WALKER, edit, problems, read, schema, using
 
-N = "graphs|walker|nodes"
+N = "robots|walker|nodes"
 KNEE = "space|node_types|Knee"
 
 # --- a Starlark rule that reads a whole robot -----------------------------------------------------------------------
@@ -32,14 +32,14 @@ def adds_up(x):
         x.id, x.space().id, len(knees), length, x.parameter("scale"), taken, there, legs, first.id, around)
     return [said] if cost > x.field("census.budget") else []
 ''')
-COUNTED = edit(edit(using(WALKER, CENSUS), f"{KNEE}|census", {"cost": "${100 * length}"}), "graphs|walker|census", {"budget": 14})
+COUNTED = edit(edit(using(WALKER, CENSUS), f"{KNEE}|census", {"cost": "${100 * length}"}), "robots|walker|census", {"budget": 14})
 COUNTED = edit(edit(COUNTED, "space|schemas|components", {"version": "1.0", "optional": True}), "schemas")
 
 
 def test_a_starlark_rule_reads_a_whole_robot():
     assert problems(COUNTED, (CENSUS,)) == ""
-    assert problems(edit(COUNTED, "graphs|walker|census|budget", 13), (CENSUS,)) == (
-        "/graphs/walker: walker in examples/walker: knees 3, length 0.14, scale 1.0, ports 10 of 10, "
+    assert problems(edit(COUNTED, "robots|walker|census|budget", 13), (CENSUS,)) == (
+        "/robots/walker: walker in examples/walker: knees 3, length 0.14, scale 1.0, ports 10 of 10, "
         "legs [\"left_leg\", \"right_leg\"], l0 joins [\"torso\", \"l1\"]")
 
 
@@ -51,7 +51,7 @@ def rule(body, on="graph.nodes", **definition):
 def test_a_rule_runs_where_its_schema_says_something():
     s = rule('return ["no"]')
     assert problems(using(WALKER, s), (s,)) == ""
-    assert problems(edit(using(WALKER, s), f"{N}|l0|r", {}), (s,)) == "/graphs/walker/nodes/l0: no"
+    assert problems(edit(using(WALKER, s), f"{N}|l0|r", {}), (s,)) == "/robots/walker/nodes/l0: no"
 
 
 @pytest.mark.parametrize("body, message", [
@@ -84,8 +84,8 @@ def f(x):
     return [] if n <= x.field("r.most") else ["%d of %s" % (n, x.id)]
 ''')
     data = edit(using(WALKER, s), f"{KNEE}|r", {})
-    assert problems({k: v for k, v in data.items() if k not in ("graphs",)}, (s,)) == ""
-    assert "/graphs/walker/nodes/l0: 3 of Knee" in problems(data, (s,))
+    assert problems({k: v for k, v in data.items() if k not in ("robots",)}, (s,)) == ""
+    assert "/robots/walker/nodes/l0: 3 of Knee" in problems(data, (s,))
 
 
 # --- a schema that changes another's values -------------------------------------------------------------------------
@@ -308,7 +308,10 @@ def test_a_space_brings_its_own_schema_in_its_files(tmp_path):
 
 
 def test_the_standard_schemas_are_sound():
-    assert set(cdrf.standard_schemas()) == {"graph", "components"}
+    assert set(cdrf.standard_schemas()) == {"graph", "components", "frames", "shapes", "visual", "collision", "mass", "materials", "contact",
+                                            "rigid_body",
+                                            "joints", "joint_limits", "joint_dynamics", "springs", "drives", "sensors", "limit_sweep",
+                                            "symmetries", "rigid_merging", "solver"}
     for s in cdrf.standard_schemas().values():
         assert s.version == (1, 0) and s.raw["description"]
 
@@ -326,4 +329,4 @@ def test_the_example_in_the_reference_works():
     data = edit(using(WALKER, wiring), "space|edge_types|torso_knee|wiring", {"cables": 2})
     data = edit(data, "space|constraints", [{"expr": "wiring.cables() == 4"}])
     assert problems(edit(data, "space|node_types|Torso|wiring", {"sockets": 4}), (wiring,)) == ""
-    assert problems(edit(data, "space|node_types|Torso|wiring", {}), (wiring,)) == "/graphs/walker/nodes/torso: 4 cables, but 2 sockets"
+    assert problems(edit(data, "space|node_types|Torso|wiring", {}), (wiring,)) == "/robots/walker/nodes/torso: 4 cables, but 2 sockets"

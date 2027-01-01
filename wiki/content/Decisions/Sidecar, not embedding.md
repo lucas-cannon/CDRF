@@ -13,6 +13,9 @@ goes in a [[Sidecar]] next to it.
 - **Why a sidecar.** Each simulator file stays exactly what its simulator expects, and what it can't
   hold is reported in one place, per conversion.
 
+**In format 5.0** this stands. A file's structure is now checked by the [[Reference/11 Schemas|schemas]] it names, in
+place of one JSON Schema.
+
 ## Relates To
 - [[Decisions/index|Decisions]]: parent
 - [[Sidecar]]: what it holds

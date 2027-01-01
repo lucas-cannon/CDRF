@@ -1,0 +1,73 @@
+{
+ "from": "cdrf 4.0 at 2373dbb. walker: resolve(read(examples/walker.cdrf)), axes in the parent port's frame (an anchor's: the world's). arm: tests/test_zero_offset.py articulated(), with its input; zero is the child's node frame in the parent's, axes are at that pose",
+ "walker": {
+  "edges": {
+   "e0": {
+    "child": "l0",
+    "joints": [{"type": "revolute", "axis": [0.0, 1.0, 0.0], "limit": [-1.5, 1.5], "dynamics": {"damping": 0.137, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0001}, "initial": 0.5, "zero_offset": 0.0, "driver": ["l0", "main"]}]
+   },
+   "e1": {
+    "child": "l1",
+    "joints": [{"type": "revolute", "axis": [0.0, 1.0, 0.0], "limit": [-1.5, 1.5], "dynamics": {"damping": 0.137, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0001}, "initial": null, "zero_offset": 0.0, "driver": ["l1", "main"]}]
+   },
+   "e2": {
+    "child": "f0",
+    "joints": [{"type": "revolute", "axis": [0.0, 1.0, 0.0], "limit": [-1.5, 1.5], "dynamics": {"damping": 0.137, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0001}, "initial": null, "zero_offset": 0.0, "driver": ["l1", "main"]}]
+   },
+   "e3": {
+    "child": "r0",
+    "joints": [{"type": "revolute", "axis": [0.0, 1.0, 0.0], "limit": [-1.5, 1.5], "dynamics": {"damping": 0.137, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0001}, "initial": -0.5, "zero_offset": 0.0, "driver": ["r0", "main"]}]
+   },
+   "e4": {
+    "child": "f1",
+    "joints": [{"type": "revolute", "axis": [0.0, 1.0, 0.0], "limit": [-1.5, 1.5], "dynamics": {"damping": 0.137, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0001}, "initial": null, "zero_offset": 0.0, "driver": ["r0", "main"]}]
+   }
+  },
+  "anchors": {
+   "torso": [{"type": "prismatic", "axis": [1.0, 0.0, 0.0], "limit": [-100.0, 100.0], "dynamics": {"damping": 0.0, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0}, "initial": null, "zero_offset": 0.0, "driver": null}, {"type": "prismatic", "axis": [0.0, 0.0, 1.0], "limit": [-100.0, 100.0], "dynamics": {"damping": 0.0, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0}, "initial": null, "zero_offset": 0.0, "driver": null}, {"type": "continuous", "axis": [0.0, 1.0, 0.0], "limit": null, "dynamics": {"damping": 0.0, "stiffness": 0.0, "spring_ref": 0.0, "friction": 0.0, "armature": 0.0}, "initial": null, "zero_offset": 0.0, "driver": null}]
+  },
+  "drives": {
+   "l0": {
+    "main": {"control": "torque", "gear": 0.93, "effort": 3.4, "velocity": 6.81, "action_range": [-1.0, 1.0], "time_constant": 0.0, "gains": null}
+   },
+   "l1": {
+    "main": {"control": "torque", "gear": 0.93, "effort": 3.4, "velocity": 6.81, "action_range": [-1.0, 1.0], "time_constant": 0.0, "gains": null}
+   },
+   "r0": {
+    "main": {"control": "torque", "gear": 0.93, "effort": 3.4, "velocity": 6.81, "action_range": [-1.0, 1.0], "time_constant": 0.0, "gains": null}
+   }
+  },
+  "sensors": {
+   "l0": {
+    "tip": {"xyz": [0.05, 0.0, 0.0], "R": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], "kind": "force", "noise": 0.0}
+   },
+   "l1": {
+    "tip": {"xyz": [0.04, 0.0, 0.0], "R": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], "kind": "force", "noise": 0.0}
+   },
+   "r0": {
+    "tip": {"xyz": [0.05, 0.0, 0.0], "R": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], "kind": "force", "noise": 0.0}
+   }
+  }
+ },
+ "arm": {
+  "parent_port": {
+   "xyz": [0.1, -0.2, 0.3],
+   "rpy": [0.2, -0.3, 0.4]
+  },
+  "child_port": {
+   "xyz": [0.03, 0.02, -0.01],
+   "rpy": [-0.1, 0.3, -0.2]
+  },
+  "mate": {
+   "xyz": [0.07, -0.03, 0.05],
+   "rpy": [0.3, 0.2, -0.4]
+  },
+  "axes": [[0, 0.6, 0.8], [1, 0, 0]],
+  "offsets": [0.3, -0.2],
+  "zero": {
+   "R": [[0.8927923241622782, -0.4202605405756134, -0.1621818237411661], [0.31738327460318305, 0.8423379263922215, -0.4355854391085783], [0.31967127321527977, 0.3374135382529065, 0.8854165015881375]],
+   "p": [0.14417194498861896, -0.21375050180742122, 0.35491615394480946]
+  },
+  "axes_at_zero": [[0.0, 0.6, 0.8], [0.955336489125606, 0.23641616532907167, -0.17731212399680374]]
+ }
+}

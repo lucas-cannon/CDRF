@@ -9,8 +9,8 @@ which joints. Plain-words versions: [[Materials]], [[Concepts/Space/Edge types/i
 <!-- /wiki -->
 ## 7. Materials and edge types
 
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+> **Format 4.0.** This page describes the format before it was split into schemas. `materials` (§23) and `contact` (§24)
+> replace §7.1, all but `elastic` and the settings for one simulator. For the rest see the table in the introduction.
 
 ### 7.1 Materials **E**
 <!-- wiki -->

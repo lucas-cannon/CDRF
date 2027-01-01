@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import functools
 import hashlib
+import importlib
 import importlib.metadata
 import json
 import re
@@ -19,16 +20,16 @@ from .problems import Problem, ValidationError, loads, unusable
 from .starlark_runtime import ModuleSource
 
 STANDARD = Path(__file__).parent / "standard"
-SCALARS = ("real", "integer", "bool", "string")
+SCALARS = ("real", "integer", "bool", "string", "file")
 WHOLE = ("robot", "space")  # the two targets the core has itself; every other target is a section a schema declares
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # What the core itself owns on a file, space, robot or element, and in an expression: no schema may take these names.
-RESERVED = {"cdrf", "meta", "schemas", "space", "graphs", "name", "description", "files", "parameters", "constraints",
+RESERVED = {"cdrf", "meta", "schemas", "space", "robots", "name", "description", "files", "parameters", "constraints",
             "type", "features", "robot", "pi"}
 _KEYS = {"schema", "version", "description", "builds_on", "starlark", "kinds", "value_types", "on", "rules", "functions",
          "changes"}
 _FIELD_KEYS = {"type", "default", "optional", "min", "max", "unique", "unit", "description", "settable", "names", "reads",
-               "derive"}
+               "derive", "plain"}
 
 
 class SchemaError(ValueError):
@@ -112,13 +113,17 @@ class Schema:
         self.value_types: dict[str, dict] = {}
         self.on: dict[str, dict[str, FieldSpec]] = {}
         for name, d in raw.get("value_types", {}).items():
-            self._keys(d, {"class", "is", "min", "max", "description", "unit"}, f"value_types.{name}")
+            self._keys(d, {"class", "is", "min", "max", "check", "description", "unit"}, f"value_types.{name}")
             if ("class" in d) == ("is" in d):
                 raise self.error(f"value type '{name}' needs either 'class' or 'is'")
             if not isinstance(d.get("class", {}), dict):
                 raise self.error(f"value_types.{name}.class must be an object")
+            if not isinstance(d.get("check", ""), str):
+                raise self.error(f"value_types.{name}.check must be text")
             self.value_types[name] = ({"class": {f: self._spec(x, f"{name}.{f}") for f, x in d["class"].items()}}
                                       if "class" in d else {"is": self._spec({"type": d["is"], **_bounds(d)}, name)})
+            if "check" in d:
+                self.value_types[name]["check"] = d["check"]
         self._no_endless_types()
         self.owner_of: dict[str, str] = {}
         for target, fields in raw.get("on", {}).items():
@@ -128,12 +133,15 @@ class Schema:
             self.owner_of[section] = owner
             self.on[section] = {f: self._spec(x, f"on.{target}.{f}") for f, x in fields.items()}
         for r in raw.get("rules", []):
-            self._keys(r, {"on", "check"}, "rules")
+            self._keys(r, {"on", "check", "always"}, "rules")
             if not isinstance(r.get("on"), str) or not isinstance(r.get("check"), str):
                 raise self.error("a rule needs 'on' and 'check', both text")
+            if not isinstance(r.get("always", False), bool):
+                raise self.error("rules: 'always' must be true or false")
         if not all(isinstance(f, str) for f in (*raw.get("functions", []), *raw.get("changes", {}).values())):
             raise self.error("a function is given by its name")
-        self.rules = [(r["on"] if r["on"] in WHOLE else self.split(r["on"])[1], r["check"]) for r in raw.get("rules", [])]
+        self.rules = [(r["on"] if r["on"] in WHOLE else self.split(r["on"])[1], r["check"], r["on"] in WHOLE or r.get("always", False))
+                      for r in raw.get("rules", [])]
         self.functions: list[str] = raw.get("functions", [])
         self.changes = {self.split(t): f for t, f in raw.get("changes", {}).items()}
         for owner, t in self.changes:
@@ -163,7 +171,7 @@ class Schema:
         self._keys(raw, _FIELD_KEYS, where)
         if "type" not in raw:
             raise self.error(f"{where} needs a type")
-        for k, shape in (("type", str), ("optional", bool), ("unique", bool), ("settable", bool), ("reads", bool),
+        for k, shape in (("type", str), ("optional", bool), ("unique", bool), ("settable", bool), ("reads", bool), ("plain", bool),
                          ("names", str), ("derive", str), ("unit", str), ("description", str)):
             if k in raw and not isinstance(raw[k], shape):
                 raise self.error(f"{where}: '{k}' must be {_SHAPES[shape]}")
@@ -224,7 +232,7 @@ class Schema:
     # --- Starlark and Python -------------------------------------------------------------------------------------
     def _check_starlark(self) -> None:
         """The functions the definition names exist, and the source reads only what the schema builds on (§16)."""
-        wanted = [c for _, c in self.rules] + self.functions
+        wanted = [c for _, c, _ in self.rules] + self.functions + [d["check"] for d in self.value_types.values() if "check" in d]
         self.sections_read: dict[str, str] = {}  # section → the first line of its Starlark that reads it
         if self.source is None:
             if wanted:
@@ -236,6 +244,8 @@ class Schema:
             raise self.error(f"{self.source.filename}: {e}") from e
         defined = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
         for w in wanted:
+            if w.startswith("_"):
+                raise self.error(f"'{w}' is private to {self.source.filename}: a name the definition uses starts with a letter")
             if w not in defined:
                 raise self.error(f"{self.source.filename} has no function '{w}'")
         allowed = {self.name, *self.builds_on}
@@ -271,12 +281,13 @@ class Schema:
     def code(self):
         """Its installed Python, or `None` when that isn't installed: the entry point of the schema's name in the group
         `cdrf.schemas`. A file never says which module to import."""
-        if self._code is not None or not self.computes:
-            return self._code
-        for entry in importlib.metadata.entry_points(group="cdrf.schemas"):
-            if entry.name == self.name:
-                return entry.load()
-        return None
+        code = self._code
+        if code is None and self.computes:
+            code = next((e.load() for e in importlib.metadata.entry_points(group="cdrf.schemas") if e.name == self.name), None)
+        for f in sorted(self.computes) if code is not None else ():
+            if not callable(getattr(code, f, None)):
+                raise self.error(f"its Python has no function '{f}'")
+        return code
 
     def __repr__(self):
         return f"Schema({self.name} {'.'.join(map(str, self.version))})"
@@ -304,7 +315,53 @@ def schema_from_file(path, code: Any = None) -> Schema:
 @functools.lru_cache(maxsize=1)
 def standard_schemas() -> dict[str, Schema]:
     """The schemas that ship with `cdrf`."""
-    return {s.name: s for s in (schema_from_file(p) for p in sorted(STANDARD.glob("*.json")))}
+    found = {}
+    for path in sorted(STANDARD.glob("*.json")):
+        code = importlib.import_module(f".standard.{path.stem}", __package__) if path.with_suffix(".py").exists() else None
+        found[path.stem] = schema_from_file(path, code)
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def named_sets() -> dict[str, dict]:
+    """The named sets that ship with `cdrf` (SPEC §14.8): name → version → schema → version.
+
+    What a version of a set holds never changes, since the space hash covers it: a set that gains a schema gets a new
+    version, and keeps the old one.
+    """
+    return {path.stem: loads(path.read_bytes())["versions"] for path in sorted((STANDARD / "sets").glob("*.json"))}
+
+
+def newest(name: str) -> dict[str, str]:
+    """The schemas of a named set in its latest version."""
+    versions = named_sets()[name]
+    return versions[max(versions, key=version)]
+
+
+def _spelled_out(entries: dict, where: str, have: dict, problems: list) -> list[tuple[str, Any, str]]:
+    """The `schemas` entries as `(name, entry, place in the file)`, with each named set replaced by what it holds. A schema's
+    own entry comes before a set's, and of two sets' the later minor version."""
+    out = {n: (e, f"{where}/{n}") for n, e in entries.items() if n not in named_sets()}
+    from_sets: dict[str, tuple] = {}
+    for n in entries:
+        if n not in named_sets():
+            continue
+        at, e, versions = f"{where}/{n}", entries[n], named_sets()[n]
+        if n in have:
+            problems.append(Problem(at, f"a schema cannot be called '{n}': that is the name of a set"))
+        elif not isinstance(e, dict) or set(e) != {"version"}:
+            problems.append(Problem(at, f"'{n}' is a set of schemas: its entry has a version and nothing else"))
+        elif not isinstance(e["version"], str) or e["version"] not in versions:
+            problems.append(Problem(at, f"there is no version {e['version']!r} of the set '{n}' here (there is {', '.join(versions)})"))
+        else:
+            for s, v in versions[e["version"]].items():
+                if s in out:
+                    continue
+                if s in from_sets and version(v)[0] != version(from_sets[s][0]["version"])[0]:
+                    problems.append(Problem(at, f"two major versions of schema '{s}' in one file: from the sets named here"))
+                if s not in from_sets or version(v) > version(from_sets[s][0]["version"]):
+                    from_sets[s] = ({"version": v}, at)
+    return [(n, e, at) for n, (e, at) in {**out, **from_sets}.items()]
 
 
 # --- which schemas a file is read with ---------------------------------------------------------------------------
@@ -315,20 +372,24 @@ class Reading:
     - `used`: those in the set, each after what it builds on.
     - `known`: every definition found, in the set or not: the space hash needs them.
     - `left_out`: the optional ones that are not in the set.
+    - `optional`: every one the file marks as optional, read or not.
     - `in_space`: the names the space gives, with their `(major, minor)`.
+    - `files`: the contents of the space's files by path, or `None` when there was no folder to read them from.
     """
     used: dict[str, Schema] = field(default_factory=dict)
     known: dict[str, Schema] = field(default_factory=dict)
     left_out: set = field(default_factory=set)
+    optional: set = field(default_factory=set)
     in_space: dict[str, tuple] = field(default_factory=dict)
     notes: list = field(default_factory=list)
+    files: Optional[dict[str, bytes]] = None
 
 
 def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: Iterable[Schema], load_file) -> Reading:
     """Sort out the schemas a file names.
 
     - `space`, `beside`: the `schemas` entries in the space and beside it.
-    - `wanted`: the names of the set the file is read against; `None` for every schema there is.
+    - `wanted`: the names of the set the file is read against, named sets among them; `None` for every schema there is.
     - `extra`: definitions the caller supplies, besides the standard ones and the space's own.
     - `load_file`: path in the space's files table → `Schema`.
 
@@ -337,11 +398,10 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
     problems: list[Problem] = []
     out = Reading()
     have = {**standard_schemas(), **{s.name: s for s in extra}}
-    wanted = None if wanted is None else set(wanted)
+    wanted = None if wanted is None else {s for n in wanted for s in (newest(n) if n in named_sets() else [n])}
     named: dict[str, tuple] = {}
     for where, entries in (("/space/schemas", space), ("/schemas", beside)):
-        for n, e in entries.items():
-            at = f"{where}/{n}"
+        for n, e, at in _spelled_out(entries, where, have, problems):
             if not isinstance(e, dict) or set(e) - {"version", "optional", "file"}:
                 problems.append(Problem(at, "expected {version, optional, file}"))
                 continue
@@ -372,6 +432,7 @@ def choose(space: dict, beside: dict, wanted: Optional[Iterable[str]], extra: It
     if problems:
         raise ValidationError(problems)
     out.in_space = {n: e[0] for n, e in named.items() if e[3]}
+    out.optional = {n for n, e in named.items() if e[1]}
     done: set[str] = set()
 
     def text(v):
@@ -474,7 +535,7 @@ def _fit(r: Reading, at: dict, beside: set) -> list[Problem]:
                 out.append(Problem(at[s.name], f"{where}: '@{t.beside}' is not a pointer beside it"))
     for s in r.known.values():
         reach = {s.name, *s.builds_on}
-        for sec, _ in s.rules:
+        for sec, _, _ in s.rules:
             if sec not in WHOLE and owner.get(sec) not in reach:
                 out.append(Problem(at[s.name], f"has a rule on '{sec}', which neither it nor what it builds on declares"))
         for sec, line in s.sections_read.items():

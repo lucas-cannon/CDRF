@@ -7,7 +7,7 @@ import pytest
 
 from cdrf_testutil import ROOT
 
-WALKER = ROOT / "examples" / "walker.cdrf"
+WALKER = ROOT / "old" / "walker.cdrf"
 
 
 def run(*args, cwd=None):

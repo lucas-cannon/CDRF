@@ -2,6 +2,9 @@
 title: Deformable bodies
 tags: [leaf]
 ---
+> **Format 4.0.** No schema of format 5.0 holds deformable bodies yet: they wait for a second version. This page
+> describes those of format 4.0. Links to other pages lead to the new form.
+
 > **Lives in:** the [[Concepts/Space/index|space]], in a [[Concepts/Space/Node types/Body/index|body]].
 
 ## Summary

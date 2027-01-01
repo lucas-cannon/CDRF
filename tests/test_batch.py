@@ -40,7 +40,7 @@ def walkers(n: int, seed: int = 0, visuals: bool = True) -> cdrf.CDRF:
     - `visuals`: `False` drops every visual shape, so each body's visual shapes are its collision shapes.
     """
     rng = random.Random(seed)
-    data = json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+    data = json.loads((ROOT / "old" / "walker.cdrf").read_text())
     if not visuals:
         for t in data["space"]["node_types"].values():
             for b in [t.get("body"), *(o.get("body") for o in t.get("options", {}).values())]:

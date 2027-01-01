@@ -3,6 +3,8 @@ and hashed with SHA-256."""
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
+from typing import Optional
 
 import rfc8785
 
@@ -47,14 +49,18 @@ def _described(d):
     return {k: v for k, v in d.items() if k != "description"} if isinstance(d, dict) else d
 
 
+def unknown(schemas: Reading) -> list[str]:
+    """The schemas a space names that have no definition here, by name. Their defaults are unknown, so the space hash is too."""
+    return sorted(n for n in schemas.in_space if n not in schemas.known)
+
+
 def canonical(space: dict, schemas: Reading) -> dict:
-    """What the hash of `space` covers. Raises `Unavailable` when a schema the space names has no definition here, since
-    its defaults are then unknown."""
-    for n in schemas.in_space:
-        if n not in schemas.known:
-            raise Unavailable("the space hash", n, "and there is no definition of it here")
+    """What the hash of `space` covers: the data of the schemas there are definitions of. Those there are none of are
+    under `left_out`, which no whole canonical form has."""
     known: dict[str, Schema] = schemas.known
-    out = {"name": space.get("name"), "schemas": {n: v[0] for n, v in schemas.in_space.items()}}
+    out = {"name": space.get("name"), "schemas": {n: v[0] for n, v in schemas.in_space.items() if n in known}}
+    if left_out := unknown(schemas):
+        out["left_out"] = {n: schemas.in_space[n][0] for n in left_out}
     for key in ("files", "parameters", "constraints"):
         v = space.get(key)
         if v:
@@ -79,5 +85,32 @@ def canonical(space: dict, schemas: Reading) -> dict:
     return out
 
 
-def space_hash(space: dict, schemas: Reading) -> str:
+def _digest(space: dict, schemas: Reading) -> str:
     return "sha256:" + hashlib.sha256(rfc8785.dumps(canonical(space, schemas))).hexdigest()
+
+
+def space_hash(space: dict, schemas: Reading) -> str:
+    """Raises `Unavailable` when a schema the space names has no definition here: see `partial_hash`."""
+    if left_out := unknown(schemas):
+        raise Unavailable("the space hash", left_out[0], "and there is no definition of it here")
+    return _digest(space, schemas)
+
+
+@dataclass(frozen=True)
+class PartialHash:
+    """The hash of the part of a space that a reader knows (SPEC §12, rule 7). It is not the space hash, and never equals one.
+
+    - `text`: `partial:sha256:…`.
+    - `left_out`: the schemas the space names that the reader has no definition of, by name.
+    """
+    text: str
+    left_out: tuple[str, ...]
+
+    def __str__(self) -> str:
+        return f"{self.text} (not the space hash: it leaves out {', '.join(self.left_out)})"
+
+
+def partial_hash(space: dict, schemas: Reading) -> Optional[PartialHash]:
+    """`None` when nothing is left out: the space hash is known then."""
+    left_out = unknown(schemas)
+    return PartialHash("partial:" + _digest(space, schemas), tuple(left_out)) if left_out else None

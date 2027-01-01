@@ -9,7 +9,7 @@ from cdrf.problems import Bad
 from newform import BOARDS, NO_GRAPH, ROOT, WALKER, edit, pinned, problems, read, schema, using
 
 MCU = "space|board_types|Mcu"
-M1 = "graphs|r|boards|m1"
+M1 = "robots|r|boards|m1"
 
 
 def boards(data=NO_GRAPH, *extra, **options):
@@ -18,6 +18,12 @@ def boards(data=NO_GRAPH, *extra, **options):
 
 def wrong(data, *extra, **options):
     return problems(data, (BOARDS, *extra), **options)
+
+
+def test_the_robots_of_a_file_are_under_robots():
+    file = edit(edit(WALKER, "graphs", WALKER["robots"]), "robots")
+    assert "unknown entry 'graphs'" in problems(file)
+    assert [*read(WALKER).robots] == ["walker"]
 
 
 def test_a_file_with_no_graph_loads():
@@ -66,18 +72,18 @@ def test_a_value_not_stated_is_missing_unless_a_fallback_is_given():
     (f"{M1}|features|amps", 1, "unknown entry 'amps'"),
     (f"{M1}|electronics|fed_by", "m7", "there is no 'm7' in boards"),
     (f"{M1}|electronics|power", 1, "power: is fixed by the type 'Mcu'"),
-    ("graphs|r|parameters", {"scale": 2}, "unknown entry 'scale'"),
-    ("graphs|r|boards|a.b", {"type": "Mcu"}, "is not an id"),
+    ("robots|r|parameters", {"scale": 2}, "unknown entry 'scale'"),
+    ("robots|r|boards|a.b", {"type": "Mcu"}, "is not an id"),
 ])
 def test_what_is_refused(path, value, message):
     assert message in wrong(edit(NO_GRAPH, path, value))
 
 
 def test_every_problem_is_reported_with_its_place():
-    data = edit(edit(NO_GRAPH, f"{M1}|features|volts", 99), "graphs|r|boards|m0|type", "Gpu")
+    data = edit(edit(NO_GRAPH, f"{M1}|features|volts", 99), "robots|r|boards|m0|type", "Gpu")
     with pytest.raises(cdrf.ValidationError) as e:
         cdrf.read(pinned(data, (BOARDS,)), extra=(BOARDS,))
-    assert {p.pointer for p in e.value.problems} == {"/graphs/r/boards/m1/features/volts", "/graphs/r/boards/m0/type"}
+    assert {p.pointer for p in e.value.problems} == {"/robots/r/boards/m1/features/volts", "/robots/r/boards/m0/type"}
 
 
 @pytest.mark.parametrize("declared, message", [
@@ -122,7 +128,7 @@ def test_an_expression_reads_parameters_and_other_schemas():
         "price": {"type": "real", "default": 0}, "label": {"type": "string", "optional": True}}})
     data = edit(NO_GRAPH, "space|parameters", {"rate": {"type": "integer", "default": 2}})
     data = edit(using(data, s), f"{MCU}|cost", {"price": "${electronics.power * rate}", "label": "mcu-${volts}"})
-    r = boards(edit(data, "graphs|r|parameters", {"rate": 3}), s).robots["r"]
+    r = boards(edit(data, "robots|r|parameters", {"rate": 3}), s).robots["r"]
     assert r.parameter("rate") == 3
     assert [b.field("cost.price") for b in r.elements("boards")] == [30, 72]
     assert r.element("boards", "m0").field("cost.label") == "mcu-5"
@@ -133,7 +139,7 @@ def test_constraints_hold_for_each_element_or_the_whole_robot():
     def said(c, data=NO_GRAPH):
         return wrong(edit(data, "space|constraints", [c]))
     each = {"on": {"board": ["Mcu"]}, "expr": "electronics.power < 20", "description": "little power"}
-    assert said(each) == "/graphs/r/boards/m1: breaks the constraint little power (electronics.power < 20)"
+    assert said(each) == "/robots/r/boards/m1: breaks the constraint little power (electronics.power < 20)"
     assert said({"expr": "electronics.power < 20"})  # a robot has no such data
     assert "must be true or false" in said({"expr": "1 + 1"})
     assert "matches no board_types" in said({**each, "on": {"board": ["Gpu"]}})
@@ -143,23 +149,23 @@ def test_constraints_hold_for_each_element_or_the_whole_robot():
 
 def test_a_robot_names_its_spaces_hash():
     data = pinned(NO_GRAPH, (BOARDS,))
-    assert "this space's hash is" in "\n".join(cdrf.check(edit(data, "graphs|r|space|hash", "sha256:" + "0" * 64), extra=(BOARDS,)))
-    assert "a robot names its space" in "\n".join(cdrf.check(edit(data, "graphs|r|space"), extra=(BOARDS,)))
+    assert "this space's hash is" in "\n".join(cdrf.check(edit(data, "robots|r|space|hash", "sha256:" + "0" * 64), extra=(BOARDS,)))
+    assert "a robot names its space" in "\n".join(cdrf.check(edit(data, "robots|r|space"), extra=(BOARDS,)))
 
 
 def test_many_robots_are_read_in_one_space():
     m = boards()
-    raw = m.raw["graphs"]["r"]
+    raw = m.raw["robots"]["r"]
     r = m.robot(edit(raw, "boards|m1|features|volts", 6), "candidate")
     assert r.element("boards", "m1").field("electronics.power") == 12
-    with pytest.raises(cdrf.ValidationError, match="/graphs/bad/boards/m1/features/volts"):
+    with pytest.raises(cdrf.ValidationError, match="/robots/bad/boards/m1/features/volts"):
         m.robot(edit(raw, "boards|m1|features|volts", 60), "bad")
     assert list(m.robots) == ["r"]
 
 
 def test_a_file_of_robots_finds_its_space_by_path(tmp_path):
-    space = {k: v for k, v in WALKER.items() if k != "graphs"}
-    robots = {"cdrf": "5.0", "schemas": WALKER["schemas"], "graphs": edit(WALKER, "graphs|walker|space|path", "space.cdrf")["graphs"]}
+    space = {k: v for k, v in WALKER.items() if k != "robots"}
+    robots = {"cdrf": "5.0", "schemas": WALKER["schemas"], "robots": edit(WALKER, "robots|walker|space|path", "space.cdrf")["robots"]}
     (tmp_path / "space.cdrf").write_text(json.dumps(space))
     (tmp_path / "robots.cdrf").write_text(cdrf.write(robots))
     assert len(cdrf.read(tmp_path / "robots.cdrf").robots["walker"].elements("nodes")) == 6

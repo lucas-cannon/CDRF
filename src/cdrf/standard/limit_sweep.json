@@ -1,0 +1,12 @@
+{
+  "schema": "limit_sweep",
+  "version": "1.0",
+  "description": "How the limits of a join in a robot were found: by moving its joint until parts touch.",
+  "builds_on": {"graph": "1.0", "joint_limits": "1.0"},
+  "on": {
+    "graph.edges": {
+      "swept_step": {"type": "real", "min": 0, "unit": "rad or m", "optional": true, "description": "how far the joint moved between two checks"},
+      "swept_accuracy": {"type": "real", "min": 0, "unit": "rad or m", "optional": true, "description": "how closely the value where parts touch was found"}
+    }
+  }
+}

@@ -46,6 +46,14 @@ class Unavailable(ValueError):
         self.what, self.schema = what, schema
 
 
+class NoFolder(Unavailable):
+    """A value needs the contents of a file, and the JSON was given without the folder it is in."""
+
+    def __init__(self, what: str, path: str):
+        ValueError.__init__(self, f"{what} needs the file {path}, and the JSON was given without a folder")
+        self.what, self.schema = what, ""
+
+
 def pointer(*parts) -> str:
     """A JSON Pointer from path parts, escaping `~` and `/`."""
     return "".join("/" + str(p).replace("~", "~0").replace("/", "~1") for p in parts)

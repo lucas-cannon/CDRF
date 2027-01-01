@@ -9,7 +9,7 @@ const kinds = (text) =>
       .tokens.filter((t) => t.kind !== "punct")
       .map((t) => [t.text, t.kind]),
   );
-const walker = readFileSync(new URL("../../../examples/walker.cdrf", import.meta.url), "utf8").trimEnd();
+const walker = readFileSync(new URL("../../../old/walker.cdrf", import.meta.url), "utf8").trimEnd();
 
 test("names, sections and plain fields differ", () => {
   const k = kinds('"anchor": {"type": "anchor", "values": {"planar": {"joints": [{"type": "prismatic", "axis": [1, 0]}]}}}');

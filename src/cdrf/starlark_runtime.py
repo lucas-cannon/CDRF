@@ -11,6 +11,7 @@ import hashlib
 import ast
 import math
 import time
+import weakref
 from dataclasses import dataclass
 from functools import lru_cache
 from types import MappingProxyType
@@ -171,8 +172,12 @@ class Execution:
         self._loading = []
         self._loader_error = None
         self._callback_error = None
-        self.options = sl.EvalOptions(check_cancelled=self._check, max_callstack_size=limits.stack)
-        self.loader = sl.FileLoader(self._load_boundary)
+        # These two refer back to this execution weakly. Python's garbage collector
+        # can't see through the binding's objects, so a loop through one would keep
+        # the execution and its modules for good.
+        this = weakref.ref(self)
+        self.options = sl.EvalOptions(check_cancelled=lambda: this()._check(), max_callstack_size=limits.stack)
+        self.loader = sl.FileLoader(lambda name: this()._load_boundary(name))
 
     def _load_boundary(self, name):
         # FileLoader serializes Python exceptions into Starlark diagnostics.
