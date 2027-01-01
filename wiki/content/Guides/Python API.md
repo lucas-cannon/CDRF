@@ -133,12 +133,14 @@ calls, and one setting may refuse such a robot where another reads it.
 |---|---|---|
 | `load_modules` | `"once"` | loads each Starlark file once, and keeps it while the space is open. `"every_run"` loads it again for each run. That takes about twice as long, and is there to compare with |
 | `remember` | `"everything"` | what is kept of a configured type (a type with one robot's settings filled in) for later robots that have the same one: `"nothing"`; `"checks"`, that its checks, rules and constraints passed; `"results"`, also what schemas' Python worked out, such as a mass; or `"everything"`, all its values |
-| `max_remembered` | 5 000 | how many configured types are kept. When there are more, the one used longest ago goes |
+| `remember_joins` | `True` | whether to remember joins too, such as that an edge fits the ports it joins, as far as `remember` says. `False` works that out again in every robot |
+| `max_remembered` | 5 000 | how many configured types are kept, and how many answers about joins. When there are more, the one used longest ago goes |
 | `remember_after` | 1 | in how many valid robots one must have been seen before it is kept |
 | `remember_continuous` | `True` | `False` keeps no type on which the robot sets a continuous value, or that reads a continuous parameter the robot sets. Continuous is a real number with no fixed list of values |
 | `never_remember` | `()` | names of types that are not kept |
 | `should_remember` | `None` | a function that says whether to keep one: `f(kind, name, settings, times)`, with `times` the number of valid robots it was seen in. It is asked last |
 
+An answer about a join that depends on what the robot sets on a type is kept only when that type is, so the last four of these count for it too.
 Only what is safe to reuse is ever kept, whatever these say. A search whose robots share parts gains most: see
 `benchmarks/RESULTS.md` for times. If memory is short, lower `max_remembered`. If nearly every part has a length of its own,
 `remember_continuous=False` saves the memory of keeping them:
