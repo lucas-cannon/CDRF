@@ -7,9 +7,9 @@ import jsonschema
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / "src" / "cdrf" / "schema" / "cdrf.schema.json").read_text())
+SCHEMA = json.loads((ROOT / "old" / "cdrf4" / "cdrf.schema.json").read_text())
 V = jsonschema.Draft202012Validator(SCHEMA)
-WALKER = json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+WALKER = json.loads((ROOT / "old" / "walker.cdrf").read_text())
 GRIPPER = json.loads((ROOT / "examples" / "gripper.cdrf").read_text())
 
 
@@ -17,9 +17,8 @@ def test_schema_is_valid_2020_12():
     jsonschema.Draft202012Validator.check_schema(SCHEMA)
 
 
-@pytest.mark.parametrize("name", ["walker", "gripper"])
-def test_examples_validate(name):
-    doc = json.loads((ROOT / "examples" / f"{name}.cdrf").read_text())
+@pytest.mark.parametrize("doc", [WALKER, GRIPPER], ids=["walker", "gripper"])
+def test_examples_validate(doc):
     assert [e.message for e in V.iter_errors(doc)] == []
 
 

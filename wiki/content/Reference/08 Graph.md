@@ -4,95 +4,117 @@ tags: [leaf]
 ---
 <!-- wiki -->
 ## Summary
-The graph object (one robot, held by name in a file's `graphs`) and every rule a valid graph and space keep.
-Plain-words version: [[Concepts/Graph/index|Graph]].
+The `graph` schema: parts with ports, joins between two ports, and relations over several parts or joins.
+Plain-words versions: [[Ports]], [[Nodes]], [[Edges]], [[Hyperedges]].
 <!-- /wiki -->
 ## 10. Graph
 <!-- wiki -->
 What this is → [[Concepts/Graph/index|Graph]]
 <!-- /wiki -->
 
+`graph` is a standard schema (§14), version 1.0. It says which parts there are and what is joined to what. It gives
+nothing a place, a mass or a way to move: other schemas do that, and a file that needs no graph leaves it out.
+
+It declares three kinds of element:
+
+| Kind | Types, in the space | Instances, in a robot |
+|---|---|---|
+| `node` | `node_types` | `nodes` |
+| `edge` | `edge_types` | `edges` |
+| `hyperedge` | `hyperedge_types` | `hyperedges` |
+
+### 10.1 Ports
+
+On a node type:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `graph.ports` | name → port | `{}` | the places an edge can attach |
+| `graph.ports.*.type` **req** | string | — | what sort of port it is, in the author's words: ends name the types they take |
+
 ```json
-"graphs": {"<name>": {"space": {"name": "…", "hash": "sha256:…", "path": "…"}, "parameters": {…}, "shared": {…},
-                      "nodes": {…}, "edges": {…}, "hyperedges": {…}}}
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `space.name` **req** | string | — | identifies the space, with `hash` |
-| `space.hash` **req** | `sha256:…` (§12) | — | the space's hash |
-| `space.path` | relative path | — | optionally locates it |
-| `root` | node id | unique node of `space.default_root`, if declared | the node the robot is built out from; its type **must** have `root: true` |
-| `parameters` | name → value | each `default` | free parameter values |
-| `shared` | `{type: {feature: value}}` | each `default` | values of `shared` features of node, edge or hyperedge types |
-| `nodes` | id → node | `{}` | below |
-| `edges` | id → edge | `{}` | below |
-| `hyperedges` | id → hyperedge | `{}` | below |
+1. A port has a name and nothing about where it is: that is in `frames.ports` (§18).
+2. A port's `type` alone decides which ends take it. Ports that the same ends take share a type, whatever node types they
+   are on; two ports that some edge type must tell apart, such as a knee's `in` and `out`, have types of their own.
+3. A type is a plain name: it is declared by being used, and is compared letter for letter, never as a pattern.
+4. A type is plain text, never an expression. Which ports fit which is then the same in every robot, and a program can work it
+   out once from the space.
 
-If the file also has a `space`, that is the one, and every graph's name and hash **must** match it.
+### 10.2 Ends
 
-An explicit `root` takes precedence. Otherwise, when the space declares `default_root`, exactly one existing
-node must have that type; zero or multiple matches require an explicit `root`. No node is created. The default
-type must exist and have `root: true`. Without a default, layout uses the first anchored node, else the first node.
-
-**Node:**
+An edge type names its two **ends** and what each takes:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `type` **req** | node type name | — | the kind of part |
-| `features` | name → value | each `default` | free feature values |
-| `merge_rigid` | boolean | `settings.merge_rigid_default`, else `true` | allow this node to merge into its layout parent's output body across a rigid edge (§11.2) |
+| `graph.ends` **req** | name → end | — | exactly two |
+| `graph.ends.*.port_type` **req** | list of port types | — | the types of port it takes, on any node type: at least one, none twice |
 
-**Edge:**
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `type` **req** | edge type name | — | the permission it uses |
-| `parent`, `child` **req** | node ids | — | the two nodes joined |
-| `parent_port`, `child_port` **req** | port ids | — | where on them |
-| `features` | name → value | each `default` | free feature values |
-| `initial` | one entry per joint; `null` keeps the type's | the type's | start positions |
-
-**Hyperedge:**
+An edge says what is at each:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `type` **req** | hyperedge type name | — | what it is one of |
-| `members` **req** | role → node or edge id | — | who plays each role; every role of the type |
-| `features` | name → value | each `default` | free feature values |
+| `graph.ends` **req** | the type's end names → attachment | — | both ends |
+| `graph.ends.*.node` **req** | node id | — | the node at this end |
+| `graph.ends.*.port` **req** | port name | — | the port of it that is used |
 
-A feature value is resolved, in order, from the element in the graph (or `graph.shared` for a shared feature), then
-the declaration's `default`; a fixed feature always has its `value`.
+```json
+"torso_knee": {"graph": {"ends": {"torso": {"port_type": ["slot"]},
+                                  "leg":   {"port_type": ["knee_in"]}}}},
+"e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"},
+                                                "leg":   {"node": "l0",    "port": "in"}}}}
+```
 
-### 10.1 Validity
-<!-- wiki -->
-What this is → [[Concepts/Graph/index|Graph]], [[Python API]] (`cdrf.validate`)
-<!-- /wiki -->
+1. The two ends have names and no order. Neither is a parent.
+2. The port at each end **must** be of a type that end takes. An end can't name a node type or a port: what must be told
+   apart needs a port type of its own.
+3. Every port type an end takes **must** be the type of some port in the space, so that a misspelt one is found.
+4. No port of a node carries two edges in a robot.
+5. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
+   as `graph.is_tree()`.
 
-A graph is valid when all of these hold; a reader **must** report every failure, not only the first. It
-**may** stop early at a file that breaks the schema or a space that is invalid, since the rest can't be judged:
+### 10.3 Roles and members
 
-1. its space is found and its hash matches;
-2. every type it names exists;
-3. every value is in its domain, no fixed feature is set, `nodes.*.features` sets no shared feature, and every
-   constraint holds;
-4. every edge: its nodes exist, its ports exist on them, and its type's `parent`, `child`, both port patterns and
-   `where` match, and `initial`, if given, has one entry per joint;
-5. no port carries more than one edge;
-6. every hyperedge: its members exist and match their roles, and every site, joint index and drive it names exists, and
-   couplings, tendons and slider-cranks follow §8's rules;
-7. every expression evaluates to the kind of value its field needs;
-8. every drive a joint names exists on its driver;
-9. its `root`, if given, names a node whose type has `root: true`.
+A hyperedge type names its **roles**; a hyperedge gives each its **member**:
 
-A space is valid when graph-independent expressions type-check at defaults (§3.2), every declaration
-pattern matches something, referenced materials/assets/groups/drives exist, module pins and source validate,
-and imports resolve. Graph-dependent expressions and selectors are checked against complete candidates.
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| type: `graph.roles` **req** | name → role | — | the places in the relation |
+| type: `graph.roles.*.node` | patterns over node types | — | the node types that can play it |
+| type: `graph.roles.*.edge` | patterns over edge types | — | the edge types that can play it |
+| instance: `graph.members` **req** | the type's role names → member | — | who plays each |
+| instance: `graph.members.*.node` | node id | — | the node |
+| instance: `graph.members.*.edge` | edge id | — | the edge |
 
-Branches, cycles and disconnected graphs are valid. A converter **may** refuse what its simulator cannot build (§11).
+```json
+"curl": {"graph": {"roles": {"leader": {"edge": ["knuckle"]}, "follower": {"edge": ["knuckle"]}}}},
+"c0": {"type": "curl", "graph": {"members": {"leader": {"edge": "e0"}, "follower": {"edge": "e1"}}}}
+```
+
+1. A role says either `node` or `edge`, and its member gives the same one.
+2. Every role has one member, of a type the role allows.
+3. A hyperedge says only that these belong together. What the relation does is another schema's to say.
+
+### 10.4 Functions
+
+Expressions and constraints call these as `graph.<name>(…)`. A schema that builds on `graph` loads them (§16).
+
+| Function | Gives |
+|---|---|
+| `nodes(types=None)`, `edges(types=None)`, `hyperedges(types=None)` | the robot's elements, or those whose type matches a list of patterns, each as §16 describes |
+| `neighbors(id)` | the nodes joined to a node, each once |
+| `is_connected()` | whether edges join every node into one piece; `False` for a robot with no nodes |
+| `is_tree()` | whether it is connected and has no loop |
+
+All of them need a robot. Hyperedges join nothing.
 <!-- wiki -->
 
 ## Relates To
 - [[Reference/index|Reference]]: parent
-- [[Concepts/Graph/index|Graph]] · [[Nodes]] · [[Edges]] · [[Hyperedges]] · [[Feature values]]: in plain words
+- [[Concepts/Graph/index|Graph]] · [[Nodes]] · [[Edges]] · [[Hyperedges]] · [[Ports]]: in plain words
+- [[Reference/11 Schemas|§14 Schemas]]: what a schema is
+- [[Reference/14 Components|§17 Components]]: names for groups of these nodes
+- [[Reference/15 Frames|§18 Frames]]: where they are
 <!-- /wiki -->

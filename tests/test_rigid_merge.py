@@ -4,9 +4,10 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
-from cdrf.model import encode
-from cdrf_testutil import arm_graph, arm_space, make
+from cdrf_testutil import arm_graph, arm_space, format4, make
+
+mjcf = format4("cdrf.convert.mjcf")
+encode = format4("cdrf.model").encode
 
 
 def robot(default=None, override=None, sensed=False, bodied=True):
@@ -20,7 +21,7 @@ def robot(default=None, override=None, sensed=False, bodied=True):
     return make(space, graph)
 
 
-@pytest.mark.parametrize("converter", [mjcf, urdf, vsim])
+@pytest.mark.parametrize("converter", [mjcf])
 @pytest.mark.parametrize("default,override,merged", [
     (None, None, True), (True, None, True), (False, None, False),
     (None, False, False), (None, True, True),
@@ -36,18 +37,17 @@ def test_default_and_node_override(converter, default, override, merged):
     assert result.links["a"] == (["a", "e"] if merged else ["a"])
     root = ET.fromstring(result.xml)
     if not merged:
-        tag = "body" if converter is mjcf else "link"
-        assert root.find(f".//{tag}[@name='e']") is not None
+        assert root.find(".//body[@name='e']") is not None
     assert not result.sensors  # preserving a tip needs no invented sensor
 
 
-@pytest.mark.parametrize("converter", [mjcf, urdf, vsim])
+@pytest.mark.parametrize("converter", [mjcf])
 def test_allowing_merging_still_preserves_sensor_bodies(converter):
     result = converter.convert(robot(True, True, sensed=True))
     assert result.links["e"] == ["e"]
 
 
-@pytest.mark.parametrize("converter", [mjcf, urdf, vsim])
+@pytest.mark.parametrize("converter", [mjcf])
 def test_explicitly_preserve_a_bodiless_node(converter):
     result = converter.convert(robot(override=False, bodied=False))
     assert result.links["e"] == ["e"]

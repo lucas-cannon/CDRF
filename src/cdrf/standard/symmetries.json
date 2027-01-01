@@ -1,0 +1,28 @@
+{
+  "schema": "symmetries",
+  "version": "1.0",
+  "description": "The turns that leave a part the same, so that two ways of attaching it can be known to make one robot.",
+  "builds_on": {"graph": "1.0", "frames": "1.0"},
+  "starlark": "symmetries.star",
+  "value_types": {
+    "Turn": {"class": {
+      "axis": {"type": "frames.Direction", "description": "the axis, in the node's frame"},
+      "through": {"type": "frames.Point", "default": [0, 0, 0], "description": "a point the axis passes through, in the node's frame"},
+      "order": {"type": "integer", "min": 2, "description": "how many times the part looks the same in one full turn"}
+    }},
+    "Round": {"class": {
+      "axis": {"type": "frames.Direction", "description": "the axis, in the node's frame"},
+      "through": {"type": "frames.Point", "default": [0, 0, 0], "description": "a point the axis passes through, in the node's frame"}
+    }}
+  },
+  "on": {
+    "graph.node_types": {
+      "turns": {"type": "list<Turn>", "default": [], "description": "the part is the same after 1/order of a turn"},
+      "round": {"type": "list<Round>", "default": [], "description": "the part is the same after any turn"}
+    }
+  },
+  "rules": [
+    {"on": "graph.node_types", "check": "turns_fit_together"},
+    {"on": "graph.node_types", "check": "ports_land_on_ports"}
+  ]
+}

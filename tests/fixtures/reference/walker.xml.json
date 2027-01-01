@@ -1,0 +1,126 @@
+{
+ "cdrf": "4.0",
+ "target": "mjcf",
+ "space": {
+  "name": "examples/walker",
+  "hash": "sha256:146723f6e40f18581a54cd49887bbd59467c72cbebaf4837144c6b347727eb82"
+ },
+ "applied": {},
+ "user_features": {
+  "f1": {
+   "pattern": "spotted"
+  }
+ },
+ "report": [
+  {
+   "element": "joints/e0/0",
+   "what": "initial 0.5; the file starts at 0",
+   "action": "dropped"
+  },
+  {
+   "element": "joints/e3/0",
+   "what": "initial -0.5; the file starts at 0",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/torso",
+   "what": "stage mass 1e-05 kg, inertia 1e-10 kg m\u00b2",
+   "action": "default"
+  },
+  {
+   "element": "nodes/torso",
+   "what": "stage mass 1e-05 kg, inertia 1e-10 kg m\u00b2",
+   "action": "default"
+  },
+  {
+   "element": "nodes/torso/body/collision/0",
+   "what": "torsional friction, rolling friction, contact stiffness, contact damping: MuJoCo's defaults",
+   "action": "default"
+  },
+  {
+   "element": "nodes/torso/body/collision/0",
+   "what": "restitution; MuJoCo has no coefficient for it",
+   "action": "dropped"
+  },
+  {
+   "element": "joints/e0/0",
+   "what": "a velocity limit; MuJoCo has none",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/l0/body/collision/0",
+   "what": "torsional friction, rolling friction, contact stiffness, contact damping: MuJoCo's defaults",
+   "action": "default"
+  },
+  {
+   "element": "nodes/l0/body/collision/0",
+   "what": "restitution; MuJoCo has no coefficient for it",
+   "action": "dropped"
+  },
+  {
+   "element": "joints/e1/0",
+   "what": "a velocity limit; MuJoCo has none",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/l1/body/collision/0",
+   "what": "torsional friction, rolling friction, contact stiffness, contact damping: MuJoCo's defaults",
+   "action": "default"
+  },
+  {
+   "element": "nodes/l1/body/collision/0",
+   "what": "restitution; MuJoCo has no coefficient for it",
+   "action": "dropped"
+  },
+  {
+   "element": "joints/e2/0",
+   "what": "a velocity limit; MuJoCo has none",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/f0/body/collision/0",
+   "what": "torsional friction, rolling friction, contact stiffness, contact damping: MuJoCo's defaults",
+   "action": "default"
+  },
+  {
+   "element": "nodes/f0/body/collision/0",
+   "what": "static friction; MuJoCo has one sliding coefficient (the dynamic one)",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/f0/body/collision/0",
+   "what": "restitution; MuJoCo has no coefficient for it",
+   "action": "dropped"
+  },
+  {
+   "element": "joints/e3/0",
+   "what": "a velocity limit; MuJoCo has none",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/r0/body/collision/0",
+   "what": "torsional friction, rolling friction, contact stiffness, contact damping: MuJoCo's defaults",
+   "action": "default"
+  },
+  {
+   "element": "nodes/r0/body/collision/0",
+   "what": "restitution; MuJoCo has no coefficient for it",
+   "action": "dropped"
+  },
+  {
+   "element": "joints/e4/0",
+   "what": "a velocity limit; MuJoCo has none",
+   "action": "dropped"
+  },
+  {
+   "element": "nodes/f1/body/collision/0",
+   "what": "torsional friction, rolling friction, contact stiffness, contact damping: MuJoCo's defaults",
+   "action": "default"
+  },
+  {
+   "element": "nodes/f1/body/collision/0",
+   "what": "restitution; MuJoCo has no coefficient for it",
+   "action": "dropped"
+  }
+ ]
+}

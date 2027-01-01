@@ -1,26 +1,21 @@
-"""What the tree converters share (SPEC §11): the report, number formatting and the link tree.
-
-Every tree converter writes the same links: a node may join its tree parent's link across a rigid edge when
-`merge_rigid` allows it, unless it has a body and a sensor site (a contact reading is per link, SPEC §11.5).
-Every link's frame is parallel to the base node's. So a body is the same in VSim, MJCF and URDF, link by link.
-"""
+"""What converters share (SPEC §11.1 to §11.5): which schemas one reads, the report, and a robot as a tree of bodies."""
 from __future__ import annotations
 
-import functools
-
-import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
-from pathlib import Path
 from typing import Callable, Optional
 
-from ..files import Problem, ValidationError
-from ..frames import I3, Tf
-from ..resolve import Resolved, RHyperedge, RShape
+from .. import inertia as M
+from ..core import Model
+from ..files import VERSION
+from ..frames import Tf
+from ..problems import Problem, Unavailable, ValidationError
+from ..standard.collision import kept_apart, touching
+from ..standard.frames import layout, pose_tf
+from ..standard.joints import RobotJoint, robot_joints
 
-STAGE_MASS, STAGE_INERTIA = 1e-5, 1e-10
-"""Mass (kg) and isotropic inertia (kg m²) of a stage or bodiless link with none given (`<target>.stage_mass`,
-`<target>.stage_inertia`)."""
+STAGE_MASS, STAGE_INERTIA = 1e-5, 1e-10  # kg and kg m², where `solver.stage` states none
+SILENT = {"components", "symmetries", "limit_sweep"}  # standard schemas that say nothing a simulator could use
 
 
 def f(x) -> str:
@@ -30,11 +25,22 @@ def f(x) -> str:
 
 def v(xs) -> str:
     """Numbers, space-separated."""
-    return " ".join(f(c) for c in xs)
+    return " ".join(f(x) for x in xs)
+
+
+def read(element, name: str, default=None):
+    """A field of a schema a converter can do without: `default` too when the file names the schema but it is not read,
+    which `check_schemas` has reported."""
+    try:
+        return element.field(name, default=default)
+    except Unavailable:
+        if name.partition(".")[0] in element.model.reading.left_out:
+            return default
+        raise
 
 
 class Out:
-    """Report entries and refusals for one conversion."""
+    """Report entries and refusals for one conversion. An element is named by its place in the robot, as `edges/e0`."""
 
     def __init__(self, strict: bool):
         self.strict, self.report, self.refusals = strict, [], []
@@ -54,244 +60,268 @@ class Out:
             raise ValidationError(self.refusals)
 
 
-def stage(features: dict, target: str, where: str, out: Out) -> tuple[float, float]:
-    """`(mass, inertia)` of a stage or bodiless link: `<target>.stage_mass`/`_inertia` from `features`, else the
-    reported default."""
-    mass, inertia = features.get(f"{target}.stage_mass"), features.get(f"{target}.stage_inertia")
-    if mass is None or inertia is None:
-        out.note(where, f"stage mass {STAGE_MASS} kg, inertia {STAGE_INERTIA} kg m²", "default")
-    return (STAGE_MASS if mass is None else mass), (STAGE_INERTIA if inertia is None else inertia)
+def one_robot(source):
+    """The robot to convert: a robot, or the only one of a file that was read."""
+    if not isinstance(source, Model):
+        return source
+    if len(source.robots) != 1:
+        raise ValueError("the file holds only a space; a converter needs a robot" if not source.robots else
+                         f"the file holds {len(source.robots)} robots: pass one of them ({', '.join(source.robots)})")
+    return next(iter(source.robots.values()))
 
 
-def mesh_path(s: RShape) -> Path:
-    """A mesh shape's file, absolute when the document has a base."""
-    return _resolved(s.base, s.dims["path"]) if s.base is not None else Path(s.dims["path"])
+def check_schemas(model: Model, target: str, requires: tuple[str, ...], reads: tuple[str, ...], out: Out) -> None:
+    """Refuse a file that lacks a schema the converter requires, or that requires one the converter doesn't know; report
+    the optional ones it doesn't know, or that were not read (SPEC §11.1)."""
+    r = model.reading
+    for s in requires:
+        if s in r.left_out:
+            out.refuse("schemas/" + s, f"the {target} converter needs schema '{s}', which is optional in this file and was not read")
+        elif s not in r.used:
+            out.refuse("schemas/" + s, f"the {target} converter needs schema '{s}', and the file does not name it")
+    for s in [*r.used, *sorted(r.left_out)]:
+        known = s in (*requires, *reads)
+        if s in SILENT or s in requires or known and s in r.used:
+            continue
+        if known:
+            out.note("schemas/" + s, "its data: the schema is optional in this file and was not read", "dropped")
+        elif s in r.optional:
+            out.note("schemas/" + s, f"its data: the {target} converter does not know this schema, which is optional", "dropped")
+        elif r.used[s].changes:
+            out.note("schemas/" + s, f"the {target} converter does not know this schema: only its changes to other schemas' values are written", "default")
+        else:
+            out.refuse("schemas/" + s, f"the file requires schema '{s}', which the {target} converter does not know")
+    out.check()
 
 
-@functools.lru_cache(maxsize=4096)
-def _resolved(base: Path, path: str) -> Path:
-    """`base / path`, resolved; cached, since every mesh shape of every body asks."""
-    return (base / path).resolve()
+# --- joints ---------------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class BodyJoint:
+    """One joint of a body to its parent, or to the world.
+
+    - `name`: as in SPEC §11.2; `where`: its element in the report.
+    - `of`: the element it is on, and `joint` its name there.
+    - `axis`, `origin`: in the body's axes, from the body's origin, at rest.
+    """
+    name: str
+    where: str
+    of: object
+    joint: RobotJoint
+    axis: tuple
+    origin: tuple
+
+    def get(self, field_name: str):
+        """What a schema's map from joint name to value holds for this joint, or `None`."""
+        return read(self.of, field_name, {}).get(self.joint.name)
+
+    @property
+    def start(self) -> float:
+        """Where a simulation starts (§26.1): as stated, else the allowed value nearest 0."""
+        stated, limits = self.get("joints.initial"), self.get("joint_limits.limits")
+        if stated is not None or limits is None:
+            return stated or 0.0
+        return min(max(0.0, limits[0]), limits[1])
+
+
+def _joints(robot) -> dict[tuple[str, str], list[tuple[str, RobotJoint]]]:
+    """Element → its joints in the order of the file, each with its name in the output."""
+    out: dict = {}
+    for j in robot_joints(robot):
+        here = out.setdefault((j.section, j.id), [])
+        here.append((f"{j.id}/{len(here)}" if j.section == "edges" else f"{j.id}.anchor/{len(here)}", j))
+    return out
+
+
+def _join_frame(robot, edge, pose: dict[str, Tf]) -> Tf:
+    """The frame of a jointed edge, from the end that is held: the other one may be turned by a zero offset."""
+    held = next(name for name in edge.field("graph.ends") if name != edge.type.field("joints.moves"))
+    at = edge.field("graph.ends")[held]
+    port = robot.element("nodes", at["node"]).type.field("frames.ports")[at["port"]]
+    return pose[at["node"]] * pose_tf(port) * pose_tf(edge.type.field("frames.ends", default={}).get(held)).inverse()
+
+
+# --- bodies ---------------------------------------------------------------------------------------------------------
+@dataclass
+class Body:
+    """One body: some nodes that can't move against each other.
+
+    - `name`: the id of its first node, the one nearest the root.
+    - `root`: the root of its piece, whose axes its own frame has at rest.
+    - `parent`: the body it hangs on, and `edge` the edge between them; `None` for a root's.
+    - `frame`: its frame in the root's node frame.
+    - `joints`: between it and its parent or the world, the parent's side first.
+    - `nodes`: its nodes, each with its node frame in this body's.
+    """
+    name: str
+    root: str
+    parent: Optional[str]
+    edge: Optional[str]
+    frame: Tf
+    joints: list[BodyJoint]
+    nodes: dict[str, Tf] = field(default_factory=dict)
+    children: list[str] = field(default_factory=list)
+
+    @property
+    def where(self) -> str:
+        return f"nodes/{self.name}" if self.edge is None else f"edges/{self.edge}"
+
+
+WORLD = ""  # as the weld of a body: no node has this id
 
 
 @dataclass
-class Tree:
-    """A resolved graph as links (see the module docstring).
+class Bodies:
+    """A robot as trees of bodies, one for each root (SPEC §11.2).
 
-    - `base`: the base node, the root link.
-    - `pose`: each node's frame in the base node's frame, every joint at 0.
-    - `link_of`: node id → the link it is in.
-    - `links`: link → its node ids, head first, in tree order (the base first).
-    - `frames`: link → its frame in the base node's frame (parallel to it, unless laid out `rotated`).
-    - `tree_link`: link (not the base) → `(edge id, parent link)`, the edge it hangs on.
-    - `rotated`: links take their parent port's rotation (see `tree`).
+    - `body`: name → body, a parent before what hangs from it; `body_of`: node id → the name of its body.
+    - `anchors`: root → where it is held to the world, or `None` for a loose one.
+    - `colliders`: node id → its shapes that collide.
     """
-    base: str
-    pose: dict[str, Tf]
-    link_of: dict[str, str]
-    links: dict[str, list[str]]
-    frames: dict[str, Tf]
-    tree_link: dict[str, tuple[str, str]]
-    rotated: bool = False
+    robot: object
+    roots: list[str]
+    anchors: dict[str, Optional[Tf]]
+    body: dict[str, Body]
+    body_of: dict[str, str]
+    colliders: dict[str, dict]
 
-    def members(self, link: str) -> list[tuple[str, Tf]]:
-        """`(node id, node frame in the link frame)` for each node of `link`."""
-        L = self.frames[link].inverse()
-        return [(m, L * self.pose[m]) for m in self.links[link]]
-
-    def joint_origin(self, link: str) -> tuple:
-        """Where `link` hangs on its parent link, in the parent link's frame (its axes are the base's)."""
-        plink = self.tree_link[link][1]
-        return tuple(a - b for a, b in zip(self.frames[link].p, self.frames[plink].p))
-
-    def weld(self, r: Resolved, link: str) -> str:
-        """The topmost link that `link` is rigidly joined to (itself when it hangs on joints)."""
-        while link in self.tree_link and not r.edges[self.tree_link[link][0]].joints:
-            link = self.tree_link[link][1]
-        return link
-
-    def port_rotation(self, r: Resolved, link: str):
-        """The parent port's rotation (base axes) of the edge `link` hangs on: joint axes are in its axes."""
-        e = r.edges[self.tree_link[link][0]]
-        return (self.pose[e.parent] * r.nodes[e.parent].ports[e.parent_port]).R
+    def weld(self, name: str) -> str:
+        """The first body of those that `name` can't move against; `WORLD` when it can't move at all."""
+        while not self.body[name].joints:
+            if self.body[name].parent is None:
+                return WORLD if self.anchors[name] is not None else name
+            name = self.body[name].parent
+        return name
 
 
-def tree(r: Resolved, target: str, out: Out, writes: tuple[str, ...] = ("coupling",), keep: bool = False,
-         rotated: bool = False) -> Tree:
-    """Lay `r` out as links, refusing what no tree converter builds: several components, a cycle, an anchored node
-    besides the base, a jointed edge entered from its child. What none of them writes (compliance, joint
-    start positions, drives that act on their own node) is reported dropped.
+def bodies(robot, target: str, out: Out, keep: bool = False) -> Bodies:
+    """Lay a robot out as bodies, refusing what no converter to trees can build: a loop, or an anchor on a node that is
+    not a root.
 
-    - `writes`: the kinds of hyperedge this converter writes; the others are reported dropped.
-    - `keep`: every node with a body is its own link, even across a rigid edge.
-    - A node with resolved `merge_rigid=False` keeps its own link, with or without a body. Allowing merging
-      never overrides `keep` or a bodied sensor node's separate link.
-    - `rotated`: a link that hangs on an edge takes the parent port's whole frame, rotation included; else it is
-      parallel to the base, at the parent port (jointed edge) or its node's origin (rigid edge).
+    - `keep`: every node that is a body in the file is its own here, whatever `rigid_merging` allows.
     """
-    lay = r.layout()
-    if len(lay.bases) > 1:
-        out.refuse("graph", f"{target} builds one connected body; this graph has {len(lay.bases)}")
-    for e in lay.cycles:
-        out.refuse(f"edges/{e}", f"edge {e} closes a cycle, which the {target} converter cannot build")
-    for n in r.nodes.values():
-        if n.anchor is not None and n.id != lay.base:
-            out.refuse(f"nodes/{n.id}", f"only the base ({lay.base}) may be anchored in {target}")
-    for h in r.hyperedges.values():
-        if h.kind not in writes:
-            out.note(f"hyperedges/{h.id}", f"{h.kind} is not written by the {target} converter", "dropped")
-    for n in r.nodes.values():
-        for d in n.drives.values():
-            if d.control == "adhesion" or d.transmission != "joint":
-                kind = "an adhesion" if d.control == "adhesion" else "a site-transmission"
-                out.note(f"nodes/{n.id}/drives/{d.name}", f"{kind} drive", "dropped")
-    for e in r.edges.values():
-        if e.compliance is not None:
-            out.note(f"edges/{e.id}/compliance", "compliance", "dropped")
-    anchor = r.nodes[lay.base].anchor
-    for j in [*(anchor.joints if anchor else ()), *(j for e in r.edges.values() for j in e.joints)]:
-        if any(j.initial) if isinstance(j.initial, tuple) else j.initial:
-            out.note(f"joints/{j.name}", f"initial {j.initial}; the file starts at 0", "dropped")
+    lay = layout(robot)
+    for e in lay.loops:
+        out.refuse(f"edges/{e}", f"the edge closes a loop, which the {target} converter cannot build")
+    for n in robot.elements("nodes"):
+        if n.id in lay.tree and n.field("frames.anchor", default=None) is not None:
+            out.refuse(f"nodes/{n.id}", f"is anchored and is not a root; the {target} converter holds only roots to the world")
     out.check()
-
-    pose = lay.pose
-    link_of: dict[str, str] = {lay.base: lay.base}
-    frames: dict[str, Tf] = {lay.base: Tf()}
-    links: dict[str, list[str]] = {lay.base: [lay.base]}
-    tree_link: dict[str, tuple[str, str]] = {}
-    for n in lay.order[1:]:
-        eid, inverted = lay.tree[n]
-        e = r.edges[eid]
-        parent = lay.parent(n)
-        node = r.nodes[n]
-        if e.joints and inverted:
-            out.refuse(f"edges/{eid}", f"edge {eid} has joints and is entered from its child; not yet supported")
+    joints, base = _joints(robot), {}
+    allowed = read(robot.space, "rigid_merging.merge", True)
+    got = Bodies(robot, lay.roots, {}, {}, {}, {n.id: read(n, "collision.shapes", {}) for n in robot.elements("nodes")})
+    for n in lay.order:
+        node = robot.element("nodes", n)
+        if n not in lay.tree:
+            base[n] = lay.pose[n].inverse()
+            anchor = node.field("frames.anchor", default=None)
+            got.anchors[n] = None if anchor is None else lay.pose[n]
+            js = [BodyJoint(name, f"nodes/{n}/joints/{j.name}", node, j, j.axis, j.origin) for name, j in joints.get(("nodes", n), ())]
+            got.body[n] = Body(n, n, None, None, Tf(), js, {n: Tf()})
+            got.body_of[n] = n
             continue
-        bodied = node.body is not None and bool(node.body.collision or node.body.mass)
-        sensed = any(s.sensor is not None for s in node.sites.values())
-        if not e.joints and node.merge_rigid and not (bodied and (sensed or keep)):
-            link_of[n] = link_of[parent]
-            links[link_of[n]].append(n)
+        above, edge = lay.tree[n]
+        up = got.body[got.body_of[above]]
+        moving = joints.get(("edges", edge), [])
+        at = base[up.root] * lay.pose[n]
+        if not moving and not _apart(node, got.colliders[n], allowed, keep):
+            up.nodes[n] = up.frame.inverse() * at
+            got.body_of[n] = up.name
             continue
-        link_of[n], links[n] = n, [n]
-        tree_link[n] = (eid, link_of[parent])
-        port = pose[e.parent] * r.nodes[e.parent].ports[e.parent_port]
-        if rotated:
-            frames[n] = port
-        elif e.joints:  # the link sits at the joints, at the parent port
-            frames[n] = Tf([row[:] for row in I3], port.p)
-        else:
-            frames[n] = Tf([row[:] for row in I3], pose[n].p)
-    out.check()
-    return Tree(lay.base, pose, link_of, links, frames, tree_link, rotated)
+        js = []
+        if moving:
+            e = robot.element("edges", edge)
+            join = base[up.root] * _join_frame(robot, e, lay.pose)
+            sign = 1.0 if moving[0][1].moved == n else -1.0
+            js = [BodyJoint(name, f"edges/{edge}/joints/{j.name}", e, j, join.rotate(tuple(sign * a for a in j.axis)),
+                            join.rotate(j.origin)) for name, j in moving]
+            at = join
+            if sign < 0:  # entered from the end that moves: the same joints, seen from the other side
+                js.reverse()
+        frame = Tf(p=at.p)
+        got.body[n] = Body(n, up.root, up.name, edge, frame, js, {n: frame.inverse() * (base[up.root] * lay.pose[n])})
+        got.body_of[n] = n
+        up.children.append(n)
+    return got
 
 
-def followers(r: Resolved, out: Out) -> dict[str, tuple[str, RHyperedge]]:
-    """Each coupled joint that follows another: its name → `(leader's name, coupling)`. Reports each non-zero offset
-    (the file starts at 0, where the coupling doesn't hold), with a pose where the joint's whole chain of couplings
-    holds."""
-    joints = {j.name: j for e in r.edges.values() for j in e.joints}
-    led = {}
-    for h in r.hyperedges.values():
-        if h.kind == "coupling":
-            a, b = (f"{e}/{k}" for e, k, _ in h.joints)
-            led[b] = (a, h)
+def _apart(node, colliders: dict, allowed: bool, keep: bool) -> bool:
+    """Whether a node that is rigidly joined to the one above it is still a body of its own."""
+    if not read(node, "rigid_merging.merge", allowed):
+        return True
+    solid = bool(colliders) or node.type.field("rigid_body.inertial", default=None) is not None
+    kinds = {s["kind"] for s in read(node, "sensors.sensors", {}).values()}
+    return solid and (keep or bool(kinds)) or bool(kinds & {"force", "torque"})
 
-    def from_top(name: str) -> tuple[str, float, float]:
-        """`(top, A, B)`: joint `name` is at `A·x + B` when `top`, the joint its chain starts from, is at `x`."""
-        if name not in led:
-            return name, 1.0, 0.0
-        leader, h = led[name]
-        top, A, B = from_top(leader)
-        return top, h.ratio * A, h.ratio * B + h.offset
 
-    chains: dict[str, dict[str, tuple[float, float]]] = {}
-    for name in joints:
-        top, A, B = from_top(name)
-        chains.setdefault(top, {})[name] = (A, B)
-    for b, (_, h) in led.items():
-        if not h.offset:
+def inertial(b: Body, robot, out: Out) -> Optional[M.MassProps]:
+    """The mass of a body's nodes together, in its frame; `None` when they have none."""
+    parts = []
+    for n, tf in b.nodes.items():
+        t = robot.element("nodes", n).type
+        mass = t.field("rigid_body.inertial", default=None)
+        if mass is not None:
+            parts.append(M.transformed(M.MassProps(mass["mass"], tuple(mass["com"]), mass["inertia"]), tf))
             continue
-        chain = chains[from_top(b)[0]]
-        lo, hi = -math.inf, math.inf
-        for name, (A, B) in chain.items():
-            j = joints[name]
-            if j.type in ("revolute", "prismatic") and j.limit is not None:
-                ends = sorted((q - B) / A for q in j.limit)
-                lo, hi = max(lo, ends[0]), min(hi, ends[1])
-        unit = "m" if joints[b].type == "prismatic" else "rad"
-        what = f"starts {abs(h.offset):.6g} {unit} off; "
-        if lo > hi:
-            what += "no pose within the joint limits matches"
-        else:
-            x = min(max(0.0, lo), hi)
-            what += "to match, start " + ", ".join(f"{n} at {A * x + B + 0.0:.6g}" for n, (A, B) in chain.items())
-        out.note(f"hyperedges/{h.id}", what, "default")
-    return led
+        if t.field("mass.total", default=None) is not None:
+            out.note(f"nodes/{n}", "a stated mass: the part has no rigid_body data, so it is not a body", "dropped")
+        elif t.field("shapes.geometry", default={}):
+            out.note(f"nodes/{n}", "has shapes and no rigid_body data: taken to weigh nothing", "default")
+    return M.combine(parts) if parts else None
 
 
-def mimic(led: dict[str, tuple[str, RHyperedge]], name: str) -> str:
-    """Joint `name`'s `<mimic>` element, the same in URDF and VSim.
+def stage(space, where: str, out: Out) -> tuple[float, float]:
+    """The mass and inertia of a body that a converter adds, or that has none of its own."""
+    given = read(space, "solver.stage")
+    if given is not None:
+        return given["mass"], given["inertia"]
+    out.note(where, f"stage mass {STAGE_MASS} kg, inertia {STAGE_INERTIA} kg m²", "default")
+    return STAGE_MASS, STAGE_INERTIA
 
-    - `led`: from `followers`, where `name` is a follower.
+
+# --- collisions -----------------------------------------------------------------------------------------------------
+def exclusions(t: Bodies, skips: Callable[[str, str], bool], out: Out) -> list[tuple[str, str]]:
+    """The pairs of bodies to keep apart because a pair of their nodes is (SPEC §21.3), and a report of the nodes that
+    should collide and can't.
+
+    - `skips`: whether the simulator never collides two bodies, unasked.
     """
-    leader, h = led[name]
-    return f'<mimic joint="{leader}" multiplier="{f(h.ratio)}" offset="{f(h.offset)}"/>'
+    apart, touch = kept_apart(t.robot), touching(t.robot.space)
+    groups = {n: {s["group"] for s in c.values()} for n, c in t.colliders.items() if c}
+    together = {frozenset(end["node"] for end in e.field("graph.ends").values()) for e in t.robot.elements("edges")
+                if e.type.field("collision.collide", default=False)}
+    excluded, lost = [], []
 
-
-def lost_collisions(r: Resolved, t: Tree, skips: Callable[[str, str], bool], out: Out) -> None:
-    """Report the node pairs that should collide (SPEC §9.1) but can't: their links are one, or a pair that never
-    collides. Parts that can't move relative to each other count only across an edge with `collide: true`.
-
-    - `skips`: whether two links (in name order) never collide in the output.
-    """
-    asked = {frozenset((e.parent, e.child)) for e in r.edges.values() if e.collide}
-
-    def lost(x: str, y: str, rigid: bool) -> bool:
-        pair, a, b = frozenset((x, y)), r.nodes[x].body, r.nodes[y].body
-        return (a is not None and b is not None and pair not in r.collision.excluded
-                and (pair in asked or not rigid)
-                and any(r.collision.groups_collide(s.group, u.group) for s in a.collision for u in b.collision))
+    def wanted(a: str, b: str, rigid: bool) -> bool:
+        """Two nodes that should collide. Of two that can't move against each other, only those an edge asks for."""
+        pair = frozenset((a, b))
+        return pair not in apart and (not rigid or pair in together) and any(touch(g, h) for g in groups[a] for h in groups[b])
 
     def note(a: str, b: str, pairs: list) -> None:
         if pairs:
-            out.note(f"collision/{a}-{b}", "collisions between " + ", ".join(f"{x} and {y}" for x, y in pairs),
-                     "dropped")
-
-    if asked:
-        for a, nodes in t.links.items():
-            note(a, a, [p for p in combinations(nodes, 2) if lost(*p, True)])
-    for a, b in combinations(sorted(t.links), 2):
-        if skips(a, b):
-            rigid = t.weld(r, a) == t.weld(r, b)
-            note(a, b, [(x, y) for x in t.links[a] for y in t.links[b] if lost(x, y, rigid)])
-
-
-def contact_defaults(friction: Optional[dict], restitution: Optional[float], contact: Optional[dict], where: str,
-                     sim: str, out: Out) -> None:
-    """Report which of a collision shape's contact numbers are unstated, so `sim`'s defaults. One of `static` and
-    `dynamic` stands in for the other."""
-    fr, ct = friction or {}, contact or {}
-    missing = [] if "static" in fr or "dynamic" in fr else ["sliding friction"]
-    missing += [f"{k} friction" for k in ("torsional", "rolling") if k not in fr]
-    missing += ["restitution"] if restitution is None else []
-    missing += [f"contact {k}" for k in ("stiffness", "damping") if k not in ct]
-    if missing:
-        out.note(where, f"{', '.join(missing)}: {sim}'s defaults", "default")
+            lost.append((f"collision/{a}-{b}", "collisions between " + ", ".join(f"{x} and {y}" for x, y in pairs)))
+    holds = {name: [n for n in b.nodes if n in groups] for name, b in t.body.items()}
+    for a, b in combinations(sorted(t.body), 2):
+        pairs = [(x, y) for x in holds[a] for y in holds[b]]
+        skipped = skips(a, b)
+        if not skipped and any(frozenset(p) in apart for p in pairs):
+            excluded.append((a, b))
+        if skipped or excluded and excluded[-1] == (a, b):
+            rigid = t.weld(a) == t.weld(b)
+            note(a, b, [p for p in pairs if wanted(*p, rigid)])
+    for a, nodes in holds.items():
+        note(a, a, [p for p in combinations(nodes, 2) if wanted(*p, True)])
+    for where, what in lost:
+        out.note(where, what, "dropped")
+    return excluded
 
 
-def sidecar(r: Resolved, target: str, version: str, out: Out) -> dict:
-    """The sidecar (SPEC §11.4); nothing is `applied` by the MJCF and URDF converters."""
-    user = {k: x.user for group in (r.nodes, r.edges, r.hyperedges) for k, x in group.items() if x.user}
-    result = {"cdrf": version, "target": target, "space": {"name": r.space[0], "hash": r.space[1]},
-              "applied": {}, "user_features": user, "report": out.report}
-    tags = {kind: {name: sorted(x.tags) for name, x in getattr(r, kind).items() if x.tags}
-            for kind in ("nodes", "edges", "hyperedges")}
-    if any(tags.values()):
-        result["tags"] = tags
-    return result
-
-
-def axis_in_base(R, axis) -> Optional[tuple]:
-    """A joint axis (port axes) in the base's axes."""
-    return None if axis is None else tuple(sum(R[i][c] * axis[c] for c in range(3)) for i in range(3))
+# --- the sidecar ----------------------------------------------------------------------------------------------------
+def sidecar(robot, target: str, out: Out) -> dict:
+    """The sidecar (SPEC §11.5)."""
+    model = robot.model
+    partial = model.partial_hash
+    space = {"name": model.space.id, **({"partial_hash": str(partial)} if partial else {"hash": model.space_hash})}
+    features = {section: {e.id: {k: e.feature(k) for k in e.type.raw["features"]} for e in robot.elements(section) if e.type.raw.get("features")}
+                for section in model.types_of}
+    return {"cdrf": VERSION, "target": target, "robot": robot.id, "space": space, "applied": {},
+            "features": {k: x for k, x in features.items() if x}, "report": out.report}

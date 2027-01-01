@@ -1,18 +1,19 @@
-"""Couplings in every converter (SPEC §8, §11.4–§11.7): how the coupled joints move in MuJoCo, from MJCF and from
-URDF, and what each converter reports."""
+"""Couplings in the MJCF converter (SPEC §8, §11.4–§11.7): how the coupled joints move in MuJoCo, and what
+it reports."""
 import re
 import xml.etree.ElementTree as ET
 
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
-from cdrf_testutil import ROOT, coupled, step
+from cdrf_testutil import ROOT, coupled, format4, step
+
+mjcf = format4("cdrf.convert.mjcf")
 
 pytest.importorskip("mujoco")
 
-ALL = pytest.mark.parametrize("conv", [vsim, mjcf, urdf], ids=lambda c: c.TARGET)
-IN_MUJOCO = pytest.mark.parametrize("conv", [mjcf, urdf], ids=lambda c: c.TARGET)
+ALL = pytest.mark.parametrize("conv", [mjcf], ids=lambda c: c.TARGET)
+IN_MUJOCO = pytest.mark.parametrize("conv", [mjcf], ids=lambda c: c.TARGET)
 SLIDE = {"type": "prismatic", "limit": [-1, 1]}
 
 
@@ -175,35 +176,11 @@ def test_mjcf_names_the_equality_after_the_hyperedge_and_reports_its_stiffness()
                for w in _report(b, "hyperedges/h0", "default"))
 
 
-@pytest.mark.parametrize("conv", [vsim, urdf], ids=lambda c: c.TARGET)
-def test_only_the_follower_has_a_mimic(conv):
-    root = ET.fromstring(conv.convert(coupled([(0, 1, -0.7, 0.3)])).xml)
-    assert root.find("joint[@name='e0/0']/mimic") is None
-    assert root.find("joint[@name='e1/0']/mimic").attrib == {"joint": "e0/0", "multiplier": "-0.7", "offset": "0.3"}
-
-
-@pytest.mark.parametrize("conv", [vsim, mjcf], ids=lambda c: c.TARGET)
+@ALL
 def test_the_follower_keeps_its_drive(conv):
     b = conv.convert(coupled([(0, 1, 0.7, 0)], joints=[{"driver": "child"}] * 2, gear=2), strict=True)
     assert b.drivers == {"e0/0": ("l0", "main"), "e1/0": ("l1", "main")} and b.gears == {"e0/0": 2.0, "e1/0": 2.0}
     assert {m.get("joint") for m in ET.fromstring(b.xml).findall("actuator/motor")} == {"e0/0", "e1/0"}
-
-
-@pytest.mark.parametrize("control", ["torque", "position"])
-def test_urdf_drops_and_reports_the_followers_drive(control):
-    joints = [{"driver": "child", "dynamics": {"armature": 0}}] * 2
-    doc = coupled([(0, 1, 0.7, 0)], joints=joints, control=control, action_range=[-1, 1],
-                  effort=3, velocity=4)
-    b = urdf.convert(doc)
-    assert _report(b, "joints/e1/0", "dropped") == [
-        f"a {control} drive; ros2_control takes no commands on a mimic joint"]
-    led = {"e0/0"} if control == "torque" else set()
-    assert set(b.drivers) == set(b.gears) == led
-    assert {j.get("name") for j in ET.fromstring(b.xml).findall("transmission/joint")} == led
-    limit = ET.fromstring(b.xml).find("joint[@name='e1/0']/limit")
-    assert (limit.get("effort"), limit.get("velocity")) == ("3.0", "4.0")  # the joint's limits stay
-    with pytest.raises(cdrf.ValidationError, match="joints/e1/0: .*mimic"):
-        urdf.convert(doc, strict=True)
 
 
 @ALL
@@ -217,17 +194,12 @@ def test_the_gripper_writes_its_couplings(conv):
     b = conv.convert(cdrf.read(ROOT / "examples" / "gripper.cdrf"))
     dropped = [x["element"] for x in b.sidecar["report"]
                if x["action"] == "dropped" and x["element"].startswith("hyperedges/")]
-    assert dropped == ([] if conv is mjcf else ["hyperedges/t0"])
+    assert dropped == []
     root = ET.fromstring(b.xml)
-    if conv is mjcf:
-        pairs = [(e.get("joint1"), e.get("joint2")) for e in root.findall("equality/joint")]
-    else:
-        pairs = [(j.get("name"), j.find("mimic").get("joint")) for j in root.findall("joint")
-                 if j.find("mimic") is not None]
+    pairs = [(e.get("joint1"), e.get("joint2")) for e in root.findall("equality/joint")]
     assert pairs == [("e1/0", "e0/0"), ("e4/0", "e3/0")]
 
 
 @ALL
 def test_a_robot_without_couplings_gets_none(conv):
-    xml = conv.convert(cdrf.read(ROOT / "examples" / "walker.cdrf")).xml
-    assert "<equality>" not in xml and "<mimic" not in xml
+    assert "<equality>" not in conv.convert(cdrf.read(ROOT / "old" / "walker.cdrf")).xml

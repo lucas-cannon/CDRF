@@ -1,0 +1,18 @@
+{
+  "schema": "joint_dynamics",
+  "version": "1.0",
+  "description": "What resists a joint's motion: damping, dry friction and the inertia of its rotor.",
+  "builds_on": {"graph": "1.0", "joints": "1.0"},
+  "on": {
+    "graph.edge_types": {
+      "damping": {"type": "map<item<joints.joint>,real>", "unit": "N·m·s/rad or N·s/m", "min": 0, "default": {}, "description": "resistance that grows with speed"},
+      "friction": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}, "description": "dry friction: resistance that doesn't"},
+      "armature": {"type": "map<item<joints.joint>,real>", "unit": "kg·m² or kg", "min": 0, "default": {}, "description": "inertia of what turns with the joint inside its drive"}
+    },
+    "graph.node_types": {
+      "damping": {"type": "map<item<joints.joint>,real>", "unit": "N·m·s/rad or N·s/m", "min": 0, "default": {}},
+      "friction": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}},
+      "armature": {"type": "map<item<joints.joint>,real>", "unit": "kg·m² or kg", "min": 0, "default": {}}
+    }
+  }
+}

@@ -6,8 +6,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
-from cdrf_testutil import ROOT, make, messages, step
+from cdrf_testutil import ROOT, format4, make, messages, step
+
+mjcf = format4("cdrf.convert.mjcf")
 
 mujoco = pytest.importorskip("mujoco")
 
@@ -191,13 +192,6 @@ def test_what_its_drive_loses_is_reported(case):
     assert mujoco.MjModel.from_xml_string(b.xml).nu == len(b.gears) == written
     with pytest.raises(cdrf.ValidationError, match="hyperedges/s"):
         mjcf.convert(doc, strict=True)
-
-
-@pytest.mark.parametrize("conv", [vsim, urdf], ids=lambda c: c.TARGET)
-def test_vsim_and_urdf_drop_and_report_slider_cranks(conv):
-    assert [w.split()[0] for w in _report(conv.convert(_crank()))] == ["slider_crank"]
-    with pytest.raises(cdrf.ValidationError, match="hyperedges/s"):
-        conv.convert(_crank(), strict=True)
 
 
 def test_a_robot_without_slider_cranks_gets_none():

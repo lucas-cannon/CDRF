@@ -9,7 +9,7 @@ Choices made in designing CDRF, and why, so they aren't undone by accident.
 - [[One-way conversion]]: CDRF → simulator files; importers only start a file, once
 - [[Sidecar, not embedding]]: a JSON file of its own, not custom tags in a simulator file
 - [[Edge types are permissions]]: joins are listed, not inferred
-- [[Expressions are not code]]: a tiny language, never `eval`
+- [[Expressions are not code]]: Starlark, which reaches nothing outside the file, never Python's `eval`
 - [[Cylinders become capsules in VSim]]: kept honest in the format, emulated in one converter
 
 ## Relates To

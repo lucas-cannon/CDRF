@@ -5,8 +5,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
-from cdrf_testutil import arm_graph, arm_space, make
+from cdrf_testutil import arm_graph, arm_space, format4, make
+
+mjcf = format4("cdrf.convert.mjcf")
 
 mujoco = pytest.importorskip("mujoco")
 
@@ -85,17 +86,3 @@ def test_collision_bits_make_shapes_touch_exactly_when_the_groups_say():
         want = (x != "world" or y != "world") and (
             "default" in (x, y) or y in r.collision.groups.get(x, ()) or x in r.collision.groups.get(y, ()))
         assert touch == want or (x == y == "world"), (x, y)
-
-
-def test_vsim_writes_the_largest_margin_per_link_and_reports_mujoco_settings():
-    b = vsim.convert(make(_space(material="hopper"), arm_graph("Tip")))
-    link = ET.fromstring(b.xml).find("link[@name='a']")
-    assert link.find("miscellaneous").get("contactOffset") == "0.001"
-    assert _reported(b, "mujoco.condim; VSim") and _reported(b, "vsim.roughness is set through VSim's API")
-
-
-def test_urdf_reports_every_setting_dropped():
-    s = _space({"mujoco": {"integrator": "RK4"}}, material="hopper")
-    b = urdf.convert(make(s, arm_graph("Tip")))
-    for k in ("margin", "mujoco.condim", "vsim.roughness", "mujoco.integrator"):
-        assert _reported(b, f"{k}; URDF has no such setting"), k

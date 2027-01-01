@@ -1,7 +1,11 @@
 """Helpers shared by the cdrf tests (not `conftest`, which the repo's own tests import by name)."""
+from __future__ import annotations
+
 import copy
+import importlib
 import json
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -9,6 +13,15 @@ import cdrf
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def format4(module: str):
+    """A module of the format 4.0 code, for tests that wait for it (`waiting.py`): the real one once a build Action has
+    brought it back, else a stand-in that lets the skipped tests be collected and counted."""
+    try:
+        return importlib.import_module(module)
+    except ImportError:
+        return MagicMock(name=module)
 
 
 def make(space: dict, graph: dict = None, base: Path = None) -> cdrf.CDRF:
@@ -54,7 +67,7 @@ def messages(problems) -> str:
 
 @pytest.fixture
 def walker() -> dict:
-    return json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+    return json.loads((ROOT / "old" / "walker.cdrf").read_text())
 
 
 @pytest.fixture
@@ -111,8 +124,7 @@ def step(conv, doc, torque=(), start=(), ctrl=(), seconds=0.4, coast=0.0):
 
     - `torque`, `start`: joint name → the torque (or force) held on it, its first position.
     - `ctrl`: actuator name → the control held on it.
-    - `coast`: seconds to step on afterwards without `torque`. URDF holds no stiffness for a coupling, and MuJoCo's
-      default one lags while a torque acts.
+    - `coast`: seconds to step on afterwards without `torque`: a coupling may lag while a torque acts.
     """
     import mujoco
     m = mujoco.MjModel.from_xml_string(conv.convert(doc).xml)

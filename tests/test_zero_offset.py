@@ -1,14 +1,14 @@
 """Hinge zero offsets change physical poses while retaining reported joint coordinates."""
 import copy
-import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
-from cdrf_testutil import arm_graph, arm_space, make, messages
+from cdrf_testutil import arm_graph, arm_space, format4, make, messages
+
+mjcf = format4("cdrf.convert.mjcf")
 
 
 def tf(xyz=(0, 0, 0), rpy=(0, 0, 0)):
@@ -95,64 +95,25 @@ def expected_pose(declarations, offsets, positions):
     return pose @ tf(**mate) @ np.linalg.inv(tf(**pc)) @ tf(**shape)
 
 
-def xml_pose(body, positions, vsim_format=False):
-    root = ET.fromstring(body.xml)
-
-    def origin(element):
-        if element is None:
-            return np.eye(4)
-        out = tf(xyz=list(map(float, element.get("xyz", "0 0 0").split())),
-                 rpy=list(map(float, element.get("rpy", "0 0 0").split())))
-        if vsim_format:
-            out[:3, :3] = Rotation.from_quat(list(map(float, element.get("rot").split()))).as_matrix()
-        return out
-
-    joints = root.findall("joint")
-    child_names = {j.find("child").get("link") for j in joints}
-    at = {link.get("name"): np.eye(4) for link in root.findall("link") if link.get("name") not in child_names}
-    while any(j.find("child").get("link") not in at for j in joints):
-        progressed = False
-        for j in joints:
-            parent, child = j.find("parent").get("link"), j.find("child").get("link")
-            if parent not in at or child in at:
-                continue
-            motion = np.eye(4)
-            if j.get("name") in positions:
-                motion = hinge(list(map(float, j.find("axis").get("xyz").split())), positions[j.get("name")])
-            at[child] = at[parent] @ origin(j.find("origin")) @ motion
-            progressed = True
-        assert progressed
-    return at["a"] @ origin(root.find("link[@name='a']/collision/origin"))
-
-
 @pytest.mark.parametrize("positions", [(0, 0), (0.2, -0.4), (-0.6, 0.7)])
-@pytest.mark.parametrize("fmt", ["mjcf", "urdf", "vsim", "vsim_joint"])
-def test_serial_offsets_preserve_kinematics_across_converters(positions, fmt, tmp_path):
+def test_serial_offsets_preserve_kinematics(positions, tmp_path):
     offsets = (0.3, -0.2)
     doc, declarations = articulated(offsets)
     expected = expected_pose(declarations, offsets, positions)
     q = {f"a/{i}": value for i, value in enumerate(positions)}
-    if fmt.startswith("vsim"):
-        body = vsim.convert(doc, frames="joint" if fmt == "vsim_joint" else "base")
-        assert np.allclose(xml_pose(body, q, vsim_format=True), expected, atol=1e-12)
-    else:
-        import mujoco
-        converter = mjcf if fmt == "mjcf" else urdf
-        body = converter.convert(doc)
-        if fmt == "urdf":
-            assert np.allclose(xml_pose(body, q), expected, atol=1e-12)
-        path = converter.save(body, tmp_path / ("robot.xml" if fmt == "mjcf" else "robot.urdf"))
-        model = mujoco.MjModel.from_xml_path(str(path))
-        data = mujoco.MjData(model)
-        for name, value in q.items():
-            joint = model.joint(name)
-            assert model.qpos0[joint.qposadr[0]] == 0
-            assert joint.range == pytest.approx([-1, 1])
-            data.qpos[joint.qposadr[0]] = value
-        mujoco.mj_forward(model, data)
-        geom = model.geom("a.collision0").id
-        assert data.geom_xpos[geom] == pytest.approx(expected[:3, 3])
-        assert data.geom_xmat[geom].reshape(3, 3) == pytest.approx(expected[:3, :3])
+    import mujoco
+    path = mjcf.save(mjcf.convert(doc), tmp_path / "robot.xml")
+    model = mujoco.MjModel.from_xml_path(str(path))
+    data = mujoco.MjData(model)
+    for name, value in q.items():
+        joint = model.joint(name)
+        assert model.qpos0[joint.qposadr[0]] == 0
+        assert joint.range == pytest.approx([-1, 1])
+        data.qpos[joint.qposadr[0]] = value
+    mujoco.mj_forward(model, data)
+    geom = model.geom("a.collision0").id
+    assert data.geom_xpos[geom] == pytest.approx(expected[:3, 3])
+    assert data.geom_xmat[geom].reshape(3, 3) == pytest.approx(expected[:3, :3])
 
 
 def test_batch_offsets_match_individual_resolution():
@@ -193,8 +154,7 @@ def test_offset_hashes_round_trip_and_explicit_zero_overrides_drive():
     assert make(source).hash != inherited.hash
 
 
-@pytest.mark.parametrize("fmt", ["mjcf", "urdf", "vsim", "vsim_joint"])
-def test_anchor_offsets_preserve_existing_pivots_in_series(fmt, tmp_path):
+def test_anchor_offsets_preserve_existing_pivots_in_series(tmp_path):
     frame = {"xyz": [0.2, -0.1, 0.3], "rpy": [0.3, 0.1, -0.2]}
     shape = {"xyz": [0.03, 0.01, -0.02], "rpy": [0.2, -0.4, 0.1]}
     axes, offsets, positions = [[0, 0, 1], [1, 0, 0]], [0.3, -0.2], [0.2, 0.4]
@@ -208,24 +168,16 @@ def test_anchor_offsets_preserve_existing_pivots_in_series(fmt, tmp_path):
     expected = hinge(axes[0], positions[0] + offsets[0]) @ tf(xyz=frame["xyz"])
     expected = expected @ hinge(axes[1], positions[1] + offsets[1]) @ tf(rpy=frame["rpy"]) @ tf(**shape)
     q = {f"a.anchor/{i}": value for i, value in enumerate(positions)}
-    if fmt.startswith("vsim"):
-        body = vsim.convert(doc, frames="joint" if fmt == "vsim_joint" else "base")
-        assert np.allclose(xml_pose(body, q, vsim_format=True), expected, atol=1e-12)
-    else:
-        import mujoco
-        converter = mjcf if fmt == "mjcf" else urdf
-        body = converter.convert(doc)
-        if fmt == "urdf":
-            assert np.allclose(xml_pose(body, q), expected, atol=1e-12)
-        path = converter.save(body, tmp_path / ("anchor.xml" if fmt == "mjcf" else "anchor.urdf"))
-        model = mujoco.MjModel.from_xml_path(str(path))
-        data = mujoco.MjData(model)
-        for name, value in q.items():
-            data.qpos[model.joint(name).qposadr[0]] = value
-        mujoco.mj_forward(model, data)
-        geom = model.geom("a.collision0").id
-        assert data.geom_xpos[geom] == pytest.approx(expected[:3, 3])
-        assert data.geom_xmat[geom].reshape(3, 3) == pytest.approx(expected[:3, :3])
+    import mujoco
+    path = mjcf.save(mjcf.convert(doc), tmp_path / "anchor.xml")
+    model = mujoco.MjModel.from_xml_path(str(path))
+    data = mujoco.MjData(model)
+    for name, value in q.items():
+        data.qpos[model.joint(name).qposadr[0]] = value
+    mujoco.mj_forward(model, data)
+    geom = model.geom("a.collision0").id
+    assert data.geom_xpos[geom] == pytest.approx(expected[:3, 3])
+    assert data.geom_xmat[geom].reshape(3, 3) == pytest.approx(expected[:3, :3])
 
 
 def test_offset_does_not_shift_position_targets_or_spring_rest():
@@ -246,10 +198,9 @@ def test_offset_does_not_shift_position_targets_or_spring_rest():
     assert data.qfrc_spring[dof] == pytest.approx(-0.2)
 
 
-@pytest.mark.parametrize("fmt", [mjcf, urdf, vsim])
-def test_omitted_and_zero_offsets_have_identical_output(fmt):
+def test_omitted_and_zero_offsets_have_identical_output():
     space = arm_space()
-    original = fmt.convert(make(space, arm_graph("Tip"))).xml
+    original = mjcf.convert(make(space, arm_graph("Tip"))).xml
     space["node_types"]["Arm"]["drives"]["main"]["zero_offset"] = 0
     space["edge_types"]["torso_arm"]["joints"][0]["zero_offset"] = 0
-    assert fmt.convert(make(space, arm_graph("Tip"))).xml == original
+    assert mjcf.convert(make(space, arm_graph("Tip"))).xml == original

@@ -3,10 +3,29 @@ title: Output names
 tags: [leaf]
 ---
 ## Summary
-Every name in a converter's output comes from the graph's ids by fixed rules, so you can find a part in the
-simulator by its name in the graph. The walker's first knee is link `l0`, and the hinge above it is joint `e0/0`.
+Every name in a converter's output comes from the robot's ids by fixed rules, so you can find a part in the
+simulator by its name in the file. The walker's first knee is body `l0`, and the hinge above it is joint `e0/0`.
 
 ## Details
+In MJCF, the only target on this branch ([[Reference/09 Converters#11.2 Names and bodies|§11.2]]):
+
+| In the robot | Name in the output |
+|---|---|
+| node `n` | body `n` |
+| joint number `k` of edge `e`, and its drive | `e/k` |
+| joint number `k` of node `n` to the world, and its drive | `n.anchor/k` |
+| sensor `s` of node `n` | `n.s` (an imu's are `n.s.acc` and `n.s.gyro`, a frame's `n.s.pos` and `n.s.quat`) |
+| number `i` of the shapes that collide, or are drawn | `n.collision<i>`, `n.visual<i>` |
+| the stage after joint `j` | `j.stage` |
+
+A part merged into another's body has no body of its own: `made.body_of["l0"]` says which body a part is in. The
+result also says which part each name came from, such as `made.joints["e0/0"]`, which is `("edges", "e0", "hinge")`.
+
+Action and observation order are not part of CDRF: a controller maps names to indices itself.
+
+### In format 4.0
+The VSim and URDF converters, which are not on this branch, name things so:
+
 | Graph element | Name in the output |
 |---|---|
 | node `n` | link/body `n` |
@@ -20,13 +39,10 @@ simulator by its name in the graph. The walker's first knee is link `l0`, and th
 | stage link after joint `j` | `j.stage` |
 | what pins an anchored base `n` to the world | VSim: the link `n.anchor`, when the anchor has joints. URDF: the link `world`, with a fixed joint `n.anchor` when it has none |
 
-A node merged into another's link has no link of its own. `link_of` on the converter's result says which link each
-node is in, e.g. `body.link_of["l0"]`.
-
-Action and observation order are not part of CDRF: a controller maps names to indices itself.
+Their result has `link_of` for `body_of`.
 
 ## Reference
-- [[Reference/09 Converters#11.1 Names|§11.1 Names]]
+- [[Reference/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent

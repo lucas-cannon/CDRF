@@ -1,0 +1,89 @@
+{
+  "cdrf": "5.0",
+  "meta": {
+    "description": "The walker with its graph only, for the tests of the core, the graph and the schema mechanism. examples/walker.cdrf has the rest.",
+    "license": "Apache-2.0"
+  },
+  "schemas": {
+    "components": {"version": "1.0", "optional": true}
+  },
+  "space": {
+    "name": "examples/walker",
+    "schemas": {
+      "graph": {"version": "1.0"}
+    },
+    "parameters": {
+      "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
+      "knee_radius": {"type": "real", "min": 0.004, "max": 0.01, "default": 0.006, "unit": "m"}
+    },
+    "node_types": {
+      "Torso": {
+        "graph": {"ports": {"slot0": {"type": "slot"}, "slot1": {"type": "slot"}}}
+      },
+      "Knee": {
+        "features": {
+          "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
+        },
+        "graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}
+      },
+      "Foot/Flat": {
+        "graph": {"ports": {"in": {"type": "foot_in"}}}
+      },
+      "Foot/Ball": {
+        "features": {
+          "pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}
+        },
+        "graph": {"ports": {"in": {"type": "foot_in"}}}
+      }
+    },
+    "edge_types": {
+      "torso_knee": {
+        "graph": {"ends": {
+          "torso": {"port_type": ["slot"]},
+          "leg": {"port_type": ["knee_in"]}
+        }}
+      },
+      "knee_knee": {
+        "graph": {"ends": {
+          "upper": {"port_type": ["knee_out"]},
+          "lower": {"port_type": ["knee_in"]}
+        }}
+      },
+      "knee_foot": {
+        "graph": {"ends": {
+          "knee": {"port_type": ["knee_out"]},
+          "foot": {"port_type": ["foot_in"]}
+        }}
+      }
+    },
+    "constraints": [
+      {"on": {"node": ["Knee"]}, "expr": "length >= 2 * knee_radius", "description": "a knee is longer than it is wide"},
+      {"expr": "graph.is_tree()", "description": "the walker is one piece with no loop"}
+    ]
+  },
+  "robots": {
+    "walker": {
+      "space": {"name": "examples/walker", "hash": "sha256:d75b0e3d5092039944666f4b403947c90a5b162a527e22d37272d9fe0a4a7f79"},
+      "parameters": {"scale": 1.0, "knee_radius": 0.006},
+      "nodes": {
+        "torso": {"type": "Torso"},
+        "l0": {"type": "Knee", "features": {"length": 0.05}},
+        "l1": {"type": "Knee", "features": {"length": 0.04}},
+        "f0": {"type": "Foot/Flat"},
+        "r0": {"type": "Knee"},
+        "f1": {"type": "Foot/Ball", "features": {"pattern": "spotted"}}
+      },
+      "edges": {
+        "e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"}, "leg": {"node": "l0", "port": "in"}}}},
+        "e1": {"type": "knee_knee", "graph": {"ends": {"upper": {"node": "l0", "port": "out"}, "lower": {"node": "l1", "port": "in"}}}},
+        "e2": {"type": "knee_foot", "graph": {"ends": {"knee": {"node": "l1", "port": "out"}, "foot": {"node": "f0", "port": "in"}}}},
+        "e3": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot1"}, "leg": {"node": "r0", "port": "in"}}}},
+        "e4": {"type": "knee_foot", "graph": {"ends": {"knee": {"node": "r0", "port": "out"}, "foot": {"node": "f1", "port": "in"}}}}
+      },
+      "components": {"parts": {
+        "left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
+        "right_leg": [{"node": "r0"}, {"node": "f1"}]
+      }}
+    }
+  }
+}

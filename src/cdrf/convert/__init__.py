@@ -1,1 +1,1 @@
-"""Converters (SPEC §11): a resolved graph written as one simulator's robot file. `vsim` is the first."""
+"""Converters (SPEC §11): a robot written as one simulator's file, read through the schemas. MJCF is the only one for now."""

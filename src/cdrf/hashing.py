@@ -1,139 +1,116 @@
-"""The space hash (SPEC §12): the canonical form, serialised by RFC 8785, hashed with SHA-256."""
+"""The space hash (SPEC §12): the space's data with everything that equals its default left out, serialised by RFC 8785
+and hashed with SHA-256."""
 from __future__ import annotations
 
-import copy
 import hashlib
+from dataclasses import dataclass
+from typing import Optional
 
 import rfc8785
 
-from .model import Space, encode
-
-_DYNAMICS = ("damping", "stiffness", "spring_ref", "friction", "armature")
-
-
-def _frame(f):
-    f = dict(f or {})
-    f.setdefault("xyz", [0, 0, 0])
-    if "rpy" not in f and "quat" not in f:
-        f["quat"] = [0, 0, 0, 1]
-    return f
+from .problems import Unavailable, table
+from .schemas import FieldSpec, Reading, Schema, Type
 
 
-def _dynamics(d):
-    d = dict(d or {})
-    for k in _DYNAMICS:
-        d.setdefault(k, 0)
-    return d
+def _same(a, b) -> bool:
+    return rfc8785.dumps(a) == rfc8785.dumps(b)
 
 
-def _joint(j):
-    if j["driver"] in ("parent", "child", "self"):
-        j["driver"] += ".main"
-    if j["driver"] == "none":  # a driven joint inherits missing dynamics from its drive, so only `none` fills
-        j["dynamics"] = _dynamics(j.get("dynamics"))
-        if j.get("zero_offset") == 0:
-            j.pop("zero_offset")
+def _value(known: dict, t: Type, v):
+    """`v` with every entry of a class that equals its default left out, at any depth."""
+    if t.kind == "value":
+        d = known[t.owner].value_types[t.name]
+        return _value(known, d["is"].type, v) if "is" in d else _fields(known, d["class"], v)
+    if t.kind in ("list", "array") and isinstance(v, list):
+        return [_value(known, t.of, x) for x in v]
+    if t.kind == "map" and isinstance(v, dict):
+        return {k: _value(known, t.of, x) for k, x in v.items()}
+    return v
 
 
-def _drive(d):
-    if d.get("zero_offset") == 0:
-        d.pop("zero_offset")
-    d.setdefault("gear", 1)
-    d.setdefault("time_constant", 0)
-    d.setdefault("transmission", "joint")
-    d["dynamics"] = _dynamics(d.get("dynamics"))
+def _fields(known: dict, specs: dict[str, FieldSpec], block):
+    if not isinstance(block, dict):
+        return block
+    out = {}
+    for name, v in block.items():
+        spec = specs.get(name)
+        if spec is None:
+            out[name] = v
+        elif isinstance(v, dict) and set(v) == {"$free"}:
+            out[name] = {"$free": _described(v["$free"])}
+        else:
+            v = _value(known, spec.type, v)
+            if not (spec.has_default and _same(v, _value(known, spec.type, spec.default))):
+                out[name] = v
+    return out
 
 
-def _features(fs):
-    for f in (fs or {}).values():
-        f.pop("description", None)
-        if f["type"] == "anchor":
-            for a in f["values"].values():
-                if a is not None:
-                    a["frame"] = _frame(a.get("frame"))
-                    for j in a["joints"]:
-                        _joint(j)
+def _described(d):
+    return {k: v for k, v in d.items() if k != "description"} if isinstance(d, dict) else d
 
 
-def _tags(t):
-    if t.get("tags"):
-        t["tags"] = sorted(t["tags"])
-    else:
-        t.pop("tags", None)
+def unknown(schemas: Reading) -> list[str]:
+    """The schemas a space names that have no definition here, by name. Their defaults are unknown, so the space hash is too."""
+    return sorted(n for n in schemas.in_space if n not in schemas.known)
 
 
-def canonical(space: Space) -> dict:
-    """The canonical form of `space`: every `description` and import `path` removed, every SPEC §13 default written
-    out."""
-    s = copy.deepcopy(encode(space, namespaces=False))
-    from .starlark_runtime import PROFILE
-    s["expression_profile"] = PROFILE
-    for module in (s.get("modules") or {}).values():
-        module.pop("path", None)
-    for ref in (s.get("imports") or {}).values():
-        ref.pop("path", None)  # where an import lives is not what it is
-    _features(s.get("parameters"))
-    for nt in (s.get("node_types") or {}).values():
-        _tags(nt)
-        nt.pop("description", None)
-        if nt.get("root") is False:  # the default; dropped, not written out, so flagless spaces keep their hash
-            del nt["root"]
-        _features(nt.get("features"))
-        if "ports" in nt:
-            nt["ports"] = {k: _frame(f) for k, f in nt["ports"].items()}
-        for site in (nt.get("sites") or {}).values():
-            site.update(_frame({k: site[k] for k in ("xyz", "rpy", "quat") if k in site}))
-            if "sensor" in site:
-                site["sensor"].setdefault("noise", 0)
-        b = nt.get("body")
-        if b is not None:
-            if "deformable" not in b:
-                b.setdefault("scaling", "none")
-            for i, sh in enumerate(b.get("collision") or []):
-                sh["frame"] = _frame(sh.get("frame"))
-                sh.setdefault("group", "default")
-            for sh in b.get("visual") or []:
-                sh["frame"] = _frame(sh.get("frame"))
-            for sh in (b.get("collision") or []) + (b.get("visual") or []):
-                if "mesh" in sh:
-                    sh["mesh"].setdefault("convex", "hull")
-        for d in (nt.get("drives") or {}).values():
-            _drive(d)
-    for et in (s.get("edge_types") or {}).values():
-        _tags(et)
-        et.pop("description", None)
-        _features(et.get("features"))
-        et["mate"] = _frame(et.get("mate"))
-        et.setdefault("joints", [])
-        for j in et["joints"]:
-            _joint(j)
-        et.setdefault("collide", False)
-    for ht in (s.get("hyperedge_types") or {}).values():
-        _tags(ht)
-        ht.pop("description", None)
-        _features(ht.get("features"))
-        if ht["kind"] == "coupling":
-            ht.setdefault("offset", 0)
-        for j in ht.get("joints") or []:
-            j.setdefault("index", 0)
-        if "drive" in ht:
-            _drive(ht["drive"])
-    for c in s.get("constraints") or []:
-        c.pop("description", None)
-    return s
+def canonical(space: dict, schemas: Reading) -> dict:
+    """What the hash of `space` covers: the data of the schemas there are definitions of. Those there are none of are
+    under `left_out`, which no whole canonical form has."""
+    known: dict[str, Schema] = schemas.known
+    out = {"name": space.get("name"), "schemas": {n: v[0] for n, v in schemas.in_space.items() if n in known}}
+    if left_out := unknown(schemas):
+        out["left_out"] = {n: schemas.in_space[n][0] for n in left_out}
+    for key in ("files", "parameters", "constraints"):
+        v = space.get(key)
+        if v:
+            out[key] = ([_described(c) for c in v] if isinstance(v, list) else
+                        {k: _described(d) for k, d in v.items()} if isinstance(v, dict) else v)
+    for s in known.values():
+        if s.name in space:
+            out[s.name] = _fields(known, s.on.get("space", {}), space[s.name])
+        for kind in s.kinds.values():
+            types = {}
+            for name, raw in table(space.get(kind["types"])).items():
+                t, raw = types.setdefault(name, {}), table(raw)
+                if table(raw.get("features")):
+                    t["features"] = {f: _described(d) for f, d in raw["features"].items()}
+                for other in known.values():
+                    if other.name in raw:
+                        block = _fields(known, other.on.get(kind["types"], {}), raw[other.name])
+                        if block or other is not s:  # a kind's own schema applies whether or not its block is written
+                            t[other.name] = block
+            if types:
+                out[kind["types"]] = types
+    return out
 
 
-_HASHES: dict[int, tuple[Space, str]] = {}
+def _digest(space: dict, schemas: Reading) -> str:
+    return "sha256:" + hashlib.sha256(rfc8785.dumps(canonical(space, schemas))).hexdigest()
 
 
-def space_hash(space: Space) -> str:
-    """`sha256:<hex>` of `space`'s canonical form. Remembered per space object (they are immutable), so
-    resolving many graphs of one space hashes it once."""
-    hit = _HASHES.get(id(space))
-    if hit is not None and hit[0] is space:
-        return hit[1]
-    h = "sha256:" + hashlib.sha256(rfc8785.dumps(canonical(space))).hexdigest()
-    if len(_HASHES) >= 256:
-        _HASHES.clear()
-    _HASHES[id(space)] = (space, h)
-    return h
+def space_hash(space: dict, schemas: Reading) -> str:
+    """Raises `Unavailable` when a schema the space names has no definition here: see `partial_hash`."""
+    if left_out := unknown(schemas):
+        raise Unavailable("the space hash", left_out[0], "and there is no definition of it here")
+    return _digest(space, schemas)
+
+
+@dataclass(frozen=True)
+class PartialHash:
+    """The hash of the part of a space that a reader knows (SPEC §12, rule 7). It is not the space hash, and never equals one.
+
+    - `text`: `partial:sha256:…`.
+    - `left_out`: the schemas the space names that the reader has no definition of, by name.
+    """
+    text: str
+    left_out: tuple[str, ...]
+
+    def __str__(self) -> str:
+        return f"{self.text} (not the space hash: it leaves out {', '.join(self.left_out)})"
+
+
+def partial_hash(space: dict, schemas: Reading) -> Optional[PartialHash]:
+    """`None` when nothing is left out: the space hash is known then."""
+    left_out = unknown(schemas)
+    return PartialHash("partial:" + _digest(space, schemas), tuple(left_out)) if left_out else None

@@ -6,8 +6,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 import cdrf
-from cdrf.convert import mjcf, urdf, vsim
-from cdrf_testutil import ROOT, coupled, gripper, make, messages, step  # noqa: F401 (fixture)
+from cdrf_testutil import ROOT, coupled, format4, gripper, make, messages, step  # noqa: F401 (fixture)
+
+mjcf = format4("cdrf.convert.mjcf")
 
 mujoco = pytest.importorskip("mujoco")
 
@@ -311,15 +312,8 @@ def test_strict_allows_both_kinds():
         assert mjcf.convert(doc, strict=True).sidecar["report"] == []
 
 
-@pytest.mark.parametrize("conv", [vsim, urdf], ids=lambda c: c.TARGET)
-def test_vsim_and_urdf_drop_and_report_tendons(conv):
-    for doc, hid, kind in ((_cord(), "c", "spatial_tendon"), (coupled([], fixed=FIXED), "t", "fixed_tendon")):
-        b = conv.convert(doc)
-        assert [w.split()[0] for w in _report(b, f"hyperedges/{hid}")] == [kind]
-
-
 def test_a_robot_without_tendons_gets_none():
-    assert "<tendon>" not in mjcf.convert(cdrf.read(ROOT / "examples" / "walker.cdrf")).xml
+    assert "<tendon>" not in mjcf.convert(cdrf.read(ROOT / "old" / "walker.cdrf")).xml
 
 
 def test_the_grippers_flexor_curls_its_finger_and_settles():

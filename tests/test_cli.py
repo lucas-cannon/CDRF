@@ -7,7 +7,7 @@ import pytest
 
 from cdrf_testutil import ROOT
 
-WALKER = ROOT / "examples" / "walker.cdrf"
+WALKER = ROOT / "old" / "walker.cdrf"
 
 
 def run(*args, cwd=None):
@@ -75,7 +75,7 @@ def test_hash_and_inspect_find_a_graph_only_files_space(tmp_path):
     assert "space examples/walker" in run("inspect", graph).stdout
 
 
-@pytest.mark.parametrize("target, ext", [("vsim", ".vsim"), ("mjcf", ".xml"), ("urdf", ".urdf")])
+@pytest.mark.parametrize("target, ext", [("mjcf", ".xml")])
 def test_convert_writes_the_file_and_sidecar(tmp_path, target, ext):
     out = tmp_path / "new" / f"w{ext}"
     r = run("convert", WALKER, "--to", target, "-o", out)
@@ -91,10 +91,10 @@ def test_convert_defaults_to_the_inputs_name(tmp_path):
 
 
 def test_convert_refuses_a_space_and_strict_losses_without_writing(tmp_path):
-    out = tmp_path / "out.vsim"
-    r = run("convert", edited(tmp_path, lambda d: d.pop("graphs")), "--to", "vsim", "-o", out)
+    out = tmp_path / "out.xml"
+    r = run("convert", edited(tmp_path, lambda d: d.pop("graphs")), "--to", "mjcf", "-o", out)
     assert r.returncode == 1 and "only a space" in r.stderr
-    r = run("convert", WALKER, "--to", "vsim", "--strict", "-o", out)
+    r = run("convert", WALKER, "--to", "mjcf", "--strict", "-o", out)
     assert r.returncode == 1 and "(dropped)" in r.stderr
     assert not out.exists()
 

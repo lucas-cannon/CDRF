@@ -59,11 +59,10 @@ def quat_of(R: Mat) -> tuple[float, float, float, float]:
 
 
 def rpy_of(R: Mat) -> Vec:
-    """Fixed-axis `(roll, pitch, yaw)` of rotation `R`."""
-    p = math.asin(max(-1.0, min(1.0, -R[2][0])))
-    if abs(R[2][0]) < 1 - 1e-12:
-        return math.atan2(R[2][1], R[2][2]), p, math.atan2(R[1][0], R[0][0])
-    return 0.0, p, math.atan2(-R[0][1], R[1][1])
+    """Fixed-axis `(roll, pitch, yaw)` of rotation `R`, as exact near a pitch of a quarter turn as anywhere else."""
+    r = math.atan2(R[2][1], R[2][2])
+    s, c = math.sin(r), math.cos(r)
+    return r, math.atan2(-R[2][0], math.hypot(R[0][0], R[1][0])), math.atan2(s * R[0][2] - c * R[0][1], c * R[1][1] - s * R[1][2])
 
 
 @dataclass(frozen=True)

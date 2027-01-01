@@ -4,26 +4,39 @@ tags: [leaf]
 ---
 <!-- wiki -->
 ## Summary
-The words the spec uses, and what a `.cdrf` file is: its top-level keys, assets, units, frames and identifiers.
+The words the spec uses, and what a `.cdrf` file is: its top-level keys, units and identifiers.
 Plain-words versions: [[Glossary]], [[Frames and units]].
 <!-- /wiki -->
 ## 1. Terms
 
 | Term | Meaning |
 |---|---|
-| **Space** | node, edge and hyperedge types, their features, materials, settings, collision rules, constraints, assets |
-| **Graph** | one robot from a space: nodes, edges, hyperedges, and values for free features; it may name a root |
-| **Node type** / **node** | a kind of rigid or deformable part / one part in a graph |
-| **Edge type** / **edge** | a permitted join between two node types / one join in a graph, from a parent port to a child port |
-| **Hyperedge type** / **hyperedge** | an element spanning several nodes or edges: coupling, tendon or linkage |
-| **Feature** | a named, typed variable; fixed in the space or free (set by the graph) |
-| **Tag** | an author-defined classification on a type, inherited unchanged by graph elements (§3.5) |
-| **Port** | a named frame on a node type where an edge attaches |
-| **Site** | a named frame on a node type for sensors, tendon routes, wraps and thrust |
-| **Drive** | an actuator belonging to a node type |
-| **Driver** | the drive that turns a joint: the parent's, the child's, or none (passive) |
-| **Anchor** | how a node is held to the world; a feature of type `anchor` |
-| **Converter** | a program that writes a graph as a simulator file |
+| **Space** | the catalogue robots are drawn from: types, parameters, constraints, and the files they use |
+| **Robot** | one robot from a space, held by name in a file's `robots` |
+| **Schema** | a definition of one sort of data: which fields it puts on which elements, and the rules they keep (§14) |
+| **Field** | one named value a schema defines |
+| **Set** | the schemas one reading of a file uses (§14.6) |
+| **Builds on** | a schema builds on another when it uses that one's values, elements or functions |
+| **Element** | what data attaches to: a type, an instance, a robot, or the space |
+| **Section** | a map of elements of one kind, such as `node_types` or `nodes`; schemas declare them |
+| **Type** / **instance** | a kind of element, in the space / one element of a type, in a robot |
+| **Node type** / **node** | a kind of part / one part (§10) |
+| **Edge type** / **edge** | a permitted join between two ports / one join (§10) |
+| **Hyperedge type** / **hyperedge** | a kind of relation over several nodes or edges / one relation (§10) |
+| **Port** | a named place on a node type where an edge attaches (§10) |
+| **End** | one of the two sides of an edge; the two have names and no order (§10) |
+| **Role** / **member** | a named place in a hyperedge type / the node or edge that fills it in a hyperedge (§10) |
+| **Feature** | a named knob on a type, which each instance may set (§3.3) |
+| **Parameter** | a named knob of the whole space, which each robot may set (§5) |
+| **Anchor** | where a node is held to the world (§18) |
+| **Join frame** | an edge's own frame, in which the ports at its two ends sit (§18) |
+| **Root** | the node a separate piece of a robot is laid out from; the file marks it (§18) |
+| **At rest** | with every joint at zero (§18) |
+| **Component** | a named group of parts on a robot (§17) |
+| **Joint** | one way two joined parts, or a part and the world, can move against each other (§26) |
+| **Zero offset** | how far a joint has moved from the pose its ends are written in when it reads 0 (§26) |
+| **Drive** | what drives a joint, such as a motor (§30) |
+| **Converter** | a program that writes a robot as a simulator file |
 
 ---
 
@@ -33,64 +46,59 @@ A `.cdrf` file is UTF-8 JSON (RFC 8259) whose top level has:
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `cdrf` **req** | `"4.0"` | — | format version |
+| `cdrf` **req** | `"5.0"` | — | format version |
 | `meta` | `description`, `authors`, `license`, `url` | — | about the file; not part of the space hash |
-| `space` | a space (§4–§9) | — | the parts and how they join |
-| `graphs` | name → graph (§10) | `{}` | robots, each by a name unique in the file |
+| `schemas` | name → schema entry (§14.6) | `{}` | the schemas only the robots use |
+| `space` | a space (§4) | — | the types robots are made of |
+| `robots` | name → robot (§2.1) | `{}` | robots, each by a name unique in the file |
 
-1. At least one of `space` and `graphs` **must** be present.
-2. Every graph in a file names the same space, and a graph name is an identifier (below).
-3. Unknown keys are refused everywhere except inside `config` (§4); user data goes in features (§3.3).
-4. **Assets** (meshes, textures) are files referenced by path relative to the `.cdrf` that lists them, using `/`,
-   never absolute and never containing a `..` segment. A space and its assets are shared as one directory.
+1. At least one of `space` and `robots` **must** be present, and `robots` alone **must not** be empty.
+2. Every robot in a file is from the same space. In a file without a `space`, every robot **must** give the same
+   `space.path`.
+3. An unknown key is refused everywhere, and so is a name given twice in one object.
+4. A whole number is at most 2^53 − 1 in size, and any other number is finite. Text holds no NUL.
 5. **Units** are SI: m, kg, s, rad, N, N·m, Pa. Angles are radians.
+6. A reader **must** report every problem it can find, each with its place in the file as a JSON Pointer (RFC 6901). It
+   **may** stop where the rest can't be judged: a space that is wrong stops it before the robots.
 
-**Frames** are objects:
+### 2.1 Robots
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
-| `xyz` | 3 numbers, m | `[0, 0, 0]` | origin |
-| `rpy` | 3 numbers, rad | identity | fixed-axis X then Y then Z (URDF): `R = Rz(yaw)·Ry(pitch)·Rx(roll)` |
-| `quat` | `[x, y, z, w]`, unit norm within 1e-6 | identity | rotation; instead of `rpy` |
+| `space.name` **req** | string | — | the space's name |
+| `space.hash` **req** | `sha256:…` (§12) | — | the space's hash |
+| `space.path` | relative path | — | where the space is, when it is not in this file |
+| `description` | text | — | documentation |
+| `parameters` | name → value | each `default` | the robot's parameters (§5) |
+| *section* | id → instance | `{}` | the instances of a kind, such as `nodes` (§10) |
+| *schema* | the schema's fields | — | a schema's data about the whole robot |
 
-A frame given *in* frame F maps coordinates in the new frame to coordinates in F.
+An **instance** has:
 
-**Identifiers:**
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `type` **req** | a type's name | — | what it is one of |
+| `features` | name → value | each `default` | its features (§3.3) |
+| `description` | text | — | documentation |
+| *schema* | the schema's fields | — | a schema's data about this instance, and the fields its type leaves to it (§3.5) |
+
+1. The space's name and hash **must** match the space. A reader that can't work the hash out says so (§12, rule 8).
+2. A robot's data holds plain values, never expressions (§3.1).
+3. Nothing in a robot changes the space hash.
+
+### 2.2 Frames
+
+The core has no geometry. Positions, rotations and frames are the `frames` schema's (§18).
+
+### 2.3 Identifiers
 
 | What | Form |
 |---|---|
-| node, edge, hyperedge ids; port and site ids | `[A-Za-z0-9_-]+` per segment, unique by full path within their kind |
-| type and material names | `[A-Za-z0-9_\-/]+` per segment, unique by full path within their kind; referenced from imports as `alias.Name` |
-| features, parameters, drives, roles, groups, import aliases | `[A-Za-z_][A-Za-z0-9_]*`; full paths join segments with dots |
-| type tags | `[A-Za-z_][A-Za-z0-9_]*`, case-sensitive; selectors qualify imports as `#alias.tag` |
+| robots, instances, and what a schema names in a map (ports, ends, roles, components) | `[A-Za-z0-9_-]+` |
+| types | `[A-Za-z0-9_/-]+` |
+| features, parameters, schemas | `[A-Za-z_][A-Za-z0-9_]*` |
 
-### 2.1 Namespaces
-
-Every named declaration collection supports namespaces: parameters, types, materials, imports, graphs,
-features, ports, sites, drives, roles, collision groups, and graph nodes, edges and hyperedges.
-A namespace is an array containing exactly one map of named entries:
-
-```json
-"parameters": {
-  "dimensions": [{
-    "length": {"type": "real", "value": 0.2},
-    "width": {"type": "real", "value": 0.1}
-  }]
-}
-```
-
-1. The array must contain exactly one nonempty map. Entries may themselves be namespaces; each namespace
-   must ultimately contain a declaration. Empty collections (`{}`) remain valid where their field permits them,
-   as do empty declaration objects permitted by their declaration schema.
-2. Every reference uses the full dot path, such as `dimensions.length`. There is no implicit relative lookup.
-   Duplicate short names in different namespaces are allowed.
-3. Dots are path separators, never literal characters in a segment. A dotted map key is a full-path shorthand;
-   writers may normalize it to nested namespace arrays. There is no escaping for literal dots.
-4. A namespace and a declaration cannot occupy the same path. Duplicate full paths are invalid. An import
-   namespace cannot collide with a local declaration or local namespace.
-5. Namespaces organize named collections only. Fixed fields such as `xyz`, `body` and `joints` retain their
-   structure, and ordinary arrays retain their existing meaning. Asset paths retain their file-path syntax.
-6. Type-selection `group` parameters (§5) select types by patterns; they are distinct from namespaces.
+Each is unique in its own map. An end's name **must** also have a feature's form, since expressions read through it (§3.2).
 
 <!-- wiki -->
 
@@ -98,5 +106,6 @@ A namespace is an array containing exactly one map of named entries:
 - [[Reference/index|Reference]]: parent
 - [[Glossary]]: the same terms, in plain words
 - [[Frames and units]]: what frames mean, with examples
-- [[Assets]]: how files travel with a space
+- [[Reference/15 Frames|§18 Frames]]: the schema for them
+- [[Reference/11 Schemas|§14 Schemas]]: what a schema is
 <!-- /wiki -->
