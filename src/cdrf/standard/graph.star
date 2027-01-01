@@ -14,13 +14,12 @@ def ends_take_port_types_there_are(x):
 def fits_its_type(x):
     problems = []
     ends = x.field("graph.ends")
-    nodes = x.robot()
     for name, allowed in x.type().field("graph.ends").items():
         end = ends.get(name)
         if end == None:
             problems.append("end '%s' is not attached" % name)
             continue
-        type = nodes.element("nodes", end["node"]).field("graph.ports")[end["port"]]["type"]
+        type = x.element("nodes", end["node"]).field("graph.ports")[end["port"]]["type"]
         if type not in allowed["port_type"]:
             problems.append("end '%s' takes port type %s, and %s.%s is of type '%s'" % (
                 name, ", ".join(allowed["port_type"]), end["node"], end["port"], type))
@@ -53,7 +52,7 @@ def members_play_their_roles(x):
         elif member[kind] == None or member[other] != None:
             problems.append("role '%s' takes one %s" % (name, kind))
         else:
-            type = (x.robot().element("nodes", member[kind]) if kind == "node" else x.robot().element("edges", member[kind])).type().id
+            type = (x.element("nodes", member[kind]) if kind == "node" else x.element("edges", member[kind])).type().id
             if type not in role[kind]:
                 problems.append("role '%s' takes %s, and '%s' is a %s" % (name, ", ".join(role[kind]), member[kind], type))
     return problems
