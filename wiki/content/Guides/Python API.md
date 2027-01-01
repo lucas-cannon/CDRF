@@ -127,11 +127,27 @@ problems of them all. A cancel stops the whole read.
 
 Nothing under `speed` can change an answer: the same robots pass, with the same problems in the same order and the
 same values. The one exception is a chain of some 160 values that depend on each other: it reaches Python's limit on nested
-calls, and one setting may give up a link before another.
+calls, and one setting may refuse such a robot where another reads it.
 
 | In `Speed` | Default | Does |
 |---|---|---|
 | `load_modules` | `"once"` | loads each Starlark file once, and keeps it while the space is open. `"every_run"` loads it again for each run. That takes about twice as long, and is there to compare with |
+| `remember` | `"everything"` | what is kept of a configured type (a type with one robot's settings filled in) for later robots that have the same one: `"nothing"`; `"checks"`, that its checks, rules and constraints passed; `"results"`, also what schemas' Python worked out, such as a mass; or `"everything"`, all its values |
+| `max_remembered` | 5 000 | how many configured types are kept. When there are more, the one used longest ago goes |
+| `remember_after` | 1 | in how many valid robots one must have been seen before it is kept |
+| `remember_continuous` | `True` | `False` keeps no type on which the robot sets a continuous value, or that reads a continuous parameter the robot sets. Continuous is a real number with no fixed list of values |
+| `never_remember` | `()` | names of types that are not kept |
+| `should_remember` | `None` | a function that says whether to keep one: `f(kind, name, settings, times)`, with `times` the number of valid robots it was seen in. It is asked last |
+
+Only what is safe to reuse is ever kept, whatever these say. A search whose robots share parts gains most: see
+`benchmarks/RESULTS.md` for times. If memory is short, lower `max_remembered`. If nearly every part has a length of its own,
+`remember_continuous=False` saves the memory of keeping them:
+
+```python
+speed = cdrf.Speed(max_remembered=1000, never_remember=["Torso"],
+                   should_remember=lambda kind, name, settings, times: kind == "node")
+file = cdrf.read(path, settings=cdrf.Settings(speed=speed))
+```
 
 A robot given `check_limits` of its own can use the modules loaded before only when the limits on steps, call depth,
 module size and module count are the same. If they differ, its modules are loaded anew, and kept in place of the others.
@@ -140,6 +156,11 @@ So give limits that hold for a whole search in the settings. `seconds_per_robot`
 | In `Diagnostics` | Default | Does |
 |---|---|---|
 | `on_step` | `None` | a function told of each part of the work, for a profiler: `(sort, schema, name, section)` when one begins, and `None` when the latest one still open ends |
+| `verify_remembered` | `False` | works everything out again even if it is remembered, and raises `RememberedDiffers` when the two are not the same |
+
+`verify_remembered` is for the tests of a schema, since Python must give the same result for the same input (§14.4): read the
+same robot twice with it on. It saves no time, so leave it off in real use. `RememberedDiffers` is no verdict on the robot, and
+so no `ValueError`.
 
 `benchmarks/profiler.py` listens to `on_step`, and shows how long the core and each schema take. A schema of your own
 gets its own rows there. `benchmarks/time_rules.py profile` prints them for the walker.
