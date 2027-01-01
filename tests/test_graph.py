@@ -53,24 +53,13 @@ def test_what_is_refused(data, message):
     assert message in problems(data)
 
 
-@pytest.mark.parametrize("type", ["knee_in", "${'knee_in' if len(graph.nodes()) == 6 else 'other'}"])
-def test_a_port_is_held_to_its_type_even_one_that_reads_the_robot(type):
-    data = edit(WALKER, "space|node_types|Knee|graph|ports|in|type", type)
-    assert problems(data) == ""
-    said = problems(edit(data, f"{E}|e1|graph|ends|lower|port", "out"))
-    assert "/graphs/walker/edges/e1: end 'lower' takes port type knee_in, and l1.out is of type 'knee_out'" in said
-    assert "/graphs/walker: port l1.out is used twice: by e1 and e2" in said
-
-
-def test_a_port_type_that_reads_the_joins_goes_round_in_a_circle():
-    data = edit(WALKER, "space|node_types|Knee|graph|ports|in|type", "${'knee_in' if graph.is_tree() else 'other'}")
-    assert "its value depends on itself" in problems(data)
-
-
-def test_a_feature_can_pick_a_ports_type():
-    data = edit(WALKER, "space|node_types|Knee|graph|ports|in|type", "${'knee_in' if length > 0.045 else 'short_in'}")
-    assert "end 'lower' takes port type knee_in, and l1.in is of type 'short_in'" in problems(data)
-    assert problems(edit(data, f"{N}|l1|features|length", 0.05)) == ""
+@pytest.mark.parametrize("text", ["${'knee_in'}", "${'knee_in' if length > 0.045 else 'short_in'}", "${str(graph.is_tree())}"])
+def test_a_port_type_is_plain_text(text):
+    """So which ports fit is the same in every robot, and a search can work it out once."""
+    data = edit(WALKER, "space|node_types|Knee|graph|ports|in|type", text)
+    assert "/space/node_types/Knee/graph/ports/in/type: expected a plain value, not an expression" in problems(data)
+    data = edit(WALKER, "space|edge_types|knee_knee|graph|ends|lower|port_type", [text])
+    assert "/space/edge_types/knee_knee/graph/ends/lower/port_type/0: expected a plain value, not an expression" in problems(data)
 
 
 def test_a_relation_has_members_that_play_its_roles():

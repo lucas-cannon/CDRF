@@ -10,10 +10,10 @@
   },
   "value_types": {
     "Port": {"class": {
-      "type": {"type": "string", "description": "what sort of port it is, in the author's words: an end says which sorts it takes"}
+      "type": {"type": "string", "plain": true, "description": "what sort of port it is, in the author's words: an end says which sorts it takes"}
     }},
     "End": {"class": {
-      "port_type": {"type": "list<string>", "unique": true, "description": "the types of port it takes, on any node type"}
+      "port_type": {"type": "list<string>", "unique": true, "plain": true, "description": "the types of port it takes, on any node type"}
     }},
     "Attachment": {"class": {
       "node": {"type": "ref<nodes>", "description": "the node at this end"},

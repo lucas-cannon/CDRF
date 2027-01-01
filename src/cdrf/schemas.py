@@ -29,7 +29,7 @@ RESERVED = {"cdrf", "meta", "schemas", "space", "graphs", "name", "description",
 _KEYS = {"schema", "version", "description", "builds_on", "starlark", "kinds", "value_types", "on", "rules", "functions",
          "changes"}
 _FIELD_KEYS = {"type", "default", "optional", "min", "max", "unique", "unit", "description", "settable", "names", "reads",
-               "derive"}
+               "derive", "plain"}
 
 
 class SchemaError(ValueError):
@@ -171,7 +171,7 @@ class Schema:
         self._keys(raw, _FIELD_KEYS, where)
         if "type" not in raw:
             raise self.error(f"{where} needs a type")
-        for k, shape in (("type", str), ("optional", bool), ("unique", bool), ("settable", bool), ("reads", bool),
+        for k, shape in (("type", str), ("optional", bool), ("unique", bool), ("settable", bool), ("reads", bool), ("plain", bool),
                          ("names", str), ("derive", str), ("unit", str), ("description", str)):
             if k in raw and not isinstance(raw[k], shape):
                 raise self.error(f"{where}: '{k}' must be {_SHAPES[shape]}")
