@@ -271,6 +271,9 @@ plugins:
   - source: ./plugins/cdrf-json
     enabled: true
     order: 90
+  - source: ./plugins/schema-map
+    enabled: true
+    order: 91
   - source: ./plugins/graph
     enabled: true
     options:

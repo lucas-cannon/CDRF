@@ -7,6 +7,7 @@ Quartz v5 site for the project wiki. Pages live in `content/`; the rules and pag
 ./setup.sh                  # first time: fetches Quartz, installs packages and plugins
 npx quartz build --serve    # http://localhost:8080
 python3 check_links.py      # after a build: report broken links
+python3 build_schema_map.py # after changing a schema: draw Reference/Schema map again
 ```
 
 Only the wiki's own files are committed (`content/`, `quartz.config.yaml`, `plugins/`, these scripts); `setup.sh`
@@ -24,3 +25,6 @@ source for "Wiki:" to find the changes.
 - A table whose first header is `Path` gives the notes for the JSON block above it, as tooltips. Each row has a path
   into the file (`space.node_types.Knee`, or `{ }` for the whole file), the note, and links. The build reports a path
   that isn't in the JSON. Use one such table per page.
+
+`plugins/schema-map` gives `Reference/Schema map` its colours and clicks, both kept in `src/cdrf/schema_map.css` and `.js`, since
+`python -m cdrf.schema_map` writes the same map as a page of its own.
