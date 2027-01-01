@@ -3,7 +3,8 @@ import hashlib
 
 import pytest
 
-from cdrf.starlark_runtime import Execution, Limits, ModuleSource, StarlarkError
+from cdrf import CheckLimits, NotFinished
+from cdrf.starlark_runtime import Execution, ModuleSource, StarlarkError
 
 
 def module(source, filename="rules.star"):
@@ -75,20 +76,18 @@ def test_no_implicit_host_capabilities(source):
 
 
 def test_work_limit_interrupts_long_comprehension():
-    with pytest.raises(StarlarkError, match="work limit") as error:
-        Execution(limits=Limits(checkpoints=3)).evaluate("[x for x in range(100000000)]")
-    assert error.value.kind == "resource"
+    with pytest.raises(NotFinished, match="too many steps"):
+        Execution(limits=CheckLimits(steps_per_run=3)).evaluate("[x for x in range(100000000)]")
 
 
 def test_explicit_cancellation():
-    with pytest.raises(StarlarkError, match="cancelled") as error:
-        Execution(cancelled=lambda: True).evaluate("1")
-    assert error.value.kind == "cancelled"
+    with pytest.raises(NotFinished, match="cancelled"):
+        Execution(limits=CheckLimits(cancelled=lambda: True)).evaluate("1")
 
 
 def test_source_limits_and_utf8():
-    with pytest.raises(StarlarkError, match="source exceeds"):
-        Execution(limits=Limits(source_bytes=3)).evaluate("'abcd'")
+    with pytest.raises(NotFinished, match="source is too large"):
+        Execution(limits=CheckLimits(module_bytes=3)).evaluate("'abcd'")
     invalid = b"\xff"
     bad = ModuleSource(invalid, "sha256:" + hashlib.sha256(invalid).hexdigest(), "bad.star")
     with pytest.raises(StarlarkError, match="UTF-8"):
@@ -125,20 +124,20 @@ def test_frozen_function_results_are_checked_before_json_conversion():
 def test_bounded_recursion_can_terminate_and_stack_overflow_fails():
     execution = Execution({"rules": module("def count(n):\n    return 0 if n == 0 else 1 + count(n - 1)\n")})
     assert execution.call("rules", "count", 5) == 5
-    with pytest.raises(StarlarkError, match="stack overflow"):
+    with pytest.raises(NotFinished, match="calls nested too deeply"):
         execution.call("rules", "count", 10000)
 
 
-def test_time_budget_counts_active_execution_not_idle_graph_work(monkeypatch):
-    import cdrf.starlark_runtime as runtime
+def test_alone_each_evaluation_has_its_own_time(monkeypatch):
+    import cdrf.settings as settings
     current = [0.0]
-    monkeypatch.setattr(runtime.time, "monotonic", lambda: current[0])
-    execution = Execution(limits=Limits(seconds=1))
+    monkeypatch.setattr(settings.time, "monotonic", lambda: current[0])
+    execution = Execution(limits=CheckLimits(seconds_per_robot=1))
     assert execution.evaluate("1") == 1
-    current[0] = 100.0  # unrelated mesh/geometry work between formulas
+    current[0] = 100.0
     assert execution.evaluate("2") == 2
     def slow_callback():
         current[0] += 2
         return 3
-    with pytest.raises(StarlarkError, match="time limit"):
+    with pytest.raises(NotFinished, match="out of time"):
         execution.evaluate("slow()", callbacks={"slow": slow_callback})

@@ -24,7 +24,8 @@ from pathlib import Path
 
 import cdrf
 from cdrf.core import Model
-from cdrf.starlark_runtime import Execution, Limits
+from cdrf.settings import CheckLimits
+from cdrf.starlark_runtime import Execution
 
 WALKER = json.loads((Path(__file__).resolve().parents[1] / "examples" / "walker.cdrf").read_text())
 BODIES = ["shapes", "visual", "collision", "mass", "materials", "contact", "rigid_body"]
@@ -352,7 +353,7 @@ def in_kept_execution(self, raw, name="robot"):
     """One execution for all robots of a space: each module is loaded once. Its budget of time is then not per run."""
     if not hasattr(self, "_kept"):
         self._kept = Execution({s.name: s.source for s in self.schemas.values() if s.source},
-                               Limits(seconds=1e6, checkpoints=10**9))
+                               CheckLimits(seconds_per_robot=1e6, steps_per_run=10**9))
     self._execution = self._kept
     try:
         return ROBOT(self, raw, name)

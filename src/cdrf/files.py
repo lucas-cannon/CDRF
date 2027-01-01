@@ -9,8 +9,9 @@ from typing import Iterable, Optional, Union
 
 from . import hashing
 from .core import HASH, Model
-from .problems import Problem, ValidationError, loads, pointer, table, unusable
+from .problems import NotFinished, Problem, ValidationError, loads, pointer, table, unusable
 from .schemas import Reading, Schema, choose, file_schema
+from .settings import Settings, Watch
 
 VERSION = "5.0"
 _META = {"description", "authors", "license", "url"}
@@ -52,7 +53,7 @@ def _outer(data) -> None:
         raise ValidationError(problems)
 
 
-def _table(space: dict, base: Optional[Path]) -> tuple[dict[str, bytes], list[str]]:
+def _table(space: dict, base: Optional[Path], watch: Optional[Watch] = None) -> tuple[dict[str, bytes], list[str]]:
     """The contents of a space's files, by path, each with the hash the table gives; and what could not be checked."""
     listed, out, problems = space.get("files", {}), {}, []
     for path, given in listed.items():
@@ -70,6 +71,11 @@ def _table(space: dict, base: Optional[Path]) -> tuple[dict[str, bytes], list[st
                 continue
             if (got := _sha(out[path])) != given:
                 problems.append(Problem(at, f"hashes to {got}, not {given} (`cdrf files` updates the table)"))
+            if watch is not None:
+                try:
+                    watch.check()
+                except NotFinished as e:
+                    raise NotFinished(e.stops, problems) from None
     if problems:
         raise ValidationError(problems)
     return out, ["the space's files were not checked: the JSON was given without a folder"] if listed and base is None else []
@@ -79,8 +85,8 @@ def _sha(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
-def _reading(space: dict, beside: dict, base, schemas, extra) -> Reading:
-    contents, notes = _table(space, base)
+def _reading(space: dict, beside: dict, base, schemas, extra, watch: Optional[Watch] = None) -> Reading:
+    contents, notes = _table(space, base, watch)
     reading = choose(space.get("schemas", {}), beside, schemas, extra, lambda path: file_schema(path, contents))
     reading.notes[:0] = notes
     reading.files = None if notes else contents
@@ -88,7 +94,7 @@ def _reading(space: dict, beside: dict, base, schemas, extra) -> Reading:
 
 
 def read(source: Union[str, Path, dict], schemas: Optional[Iterable[str]] = None, extra: Iterable[Schema] = (),
-         base: Optional[Path] = None) -> Model:
+         base: Optional[Path] = None, settings: Optional[Settings] = None) -> Model:
     """Read a CDRF file and check everything in it that can be checked.
 
     - `source`: a path, JSON text, or parsed JSON.
@@ -96,16 +102,22 @@ def read(source: Union[str, Path, dict], schemas: Optional[Iterable[str]] = None
       every schema there is a definition of.
     - `extra`: definitions besides the standard ones and those in the space's files table.
     - `base`: the folder the space's files are in, when `source` is not a path.
+    - `settings`: its limits, and how it is read. `None` takes every default.
 
-    Raises `ValidationError` with every problem found.
+    Raises `ValidationError` with every problem found, and `NotFinished` when the space or any robot hit a limit or was
+    cancelled. One robot that runs out does not stop the others; a cancel stops them all.
     """
+    settings = settings or Settings()
+    watch = Watch(settings.check_limits, settings.check_limits.seconds_to_load, "/space")
+    watch.enter("the space's files")
     data, base = _json(source, base)
     _outer(data)
+    watch.check()
     if "space" not in data:
         space, base = _space_elsewhere(data["robots"], base)
         data = {**data, "space": space}
-    reading = _reading(data["space"], data.get("schemas", {}), base, schemas, tuple(extra))
-    return Model(data, reading)
+    reading = _reading(data["space"], data.get("schemas", {}), base, schemas, tuple(extra), watch)
+    return Model(data, reading, settings, watch)
 
 
 def _space_elsewhere(robots: dict, base: Optional[Path]) -> tuple[dict, Path]:
@@ -125,7 +137,8 @@ def _space_elsewhere(robots: dict, base: Optional[Path]) -> tuple[dict, Path]:
 
 
 def check(source, **options) -> list[Problem]:
-    """Every problem in a file; `[]` when it is valid. `options` are `read`'s."""
+    """Every problem in a file; `[]` when it is valid. `options` are `read`'s. Raises `NotFinished`, as `read` does: there is
+    no telling then whether that is all."""
     try:
         read(source, **options)
     except ValidationError as e:

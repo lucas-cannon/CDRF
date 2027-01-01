@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+from typing import Optional
 
 
 class Problem(str):
@@ -20,6 +21,42 @@ class ValidationError(ValueError):
     def __init__(self, problems):
         self.problems = list(dict.fromkeys(problems))
         super().__init__("\n".join(self.problems))
+
+
+class Stop(str):
+    """Why one robot, or the loading of a space, was not finished, as text.
+
+    - `pointer`: the JSON Pointer of the robot, or `/space`; `robot`: the robot's name, or `None`.
+    - `reason`: such as `"out of time"`; `step`: where, such as `"rigid_body.inertial"`, or `""`.
+    """
+
+    def __new__(cls, pointer: str, reason: str, step: str = "", robot: Optional[str] = None):
+        self = super().__new__(cls, (f"{pointer}: " if pointer else "") + f"not finished: {reason}" + (f" in {step}" if step else ""))
+        self.pointer, self.reason, self.step, self.robot = pointer, reason, step, robot
+        return self
+
+
+class NotFinished(Exception):
+    """A robot, or the loading of a space, hit a limit or was cancelled (SPEC §3.1). It says nothing about whether the file
+    is valid, so it is no `ValueError` and no `ValidationError`: what to do with it is the caller's to decide.
+
+    - `stops`: a `Stop` for each robot that was not finished, or the one of the space.
+    - `reason`, `step`: those of the first.
+    - `robots`: the names of the robots; empty when it was the space.
+    - `problems`: every problem found so far. There may be more.
+    """
+
+    def __init__(self, stops, problems=()):
+        super().__init__(stops, problems)
+        self.stops, self.problems = list(stops), list(dict.fromkeys(problems))
+        self.reason, self.step = self.stops[0].reason, self.stops[0].step
+
+    def __str__(self):
+        return "\n".join([*self.stops, *self.problems])
+
+    @property
+    def robots(self) -> list[str]:
+        return [s.robot for s in self.stops if s.robot is not None]
 
 
 class Bad(ValueError):
