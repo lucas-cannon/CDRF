@@ -262,7 +262,7 @@ Everything else that can be said of a type comes from a schema, under that schem
 
 ```json
 "Knee": {"features": {"length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}},
-         "graph": {"ports": {"in": {}, "out": {}}}}
+         "graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
 ### 4.2 Files table
@@ -1826,7 +1826,7 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 
 ```json
 "knee_knee": {
-  "graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+  "graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
   "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
 }
 ```
@@ -2080,8 +2080,8 @@ A file states a few turns, and the group follows from them:
 2. The turns **must** fit together, making a finite number of motions unless an axis is round. Two axes of order 3 at 45° do not: their
    turns never come back to the start.
 3. With exactly one round axis, every other axis **must** be at a right angle to it and have order 2.
-4. Every turn **must** take each port to the place of a port of the same type (`graph.ports.*.type`; a port
-   without a type goes to another without one). A port of a part with a round axis is on that axis.
+4. Every turn **must** take each port to the place of a port of the same type (`graph.ports.*.type`). A port of
+   a part with a round axis is on that axis.
 5. **What is not checked is the author's to get right**: that the shape and mass are the same, and that a port lands on one facing the
    same way, since neither `graph` nor `frames` says which way a port faces. A symmetry that is not there makes a search
    drop robots that are different, without a word.
