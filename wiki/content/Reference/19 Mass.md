@@ -31,5 +31,5 @@ The `mass` schema: a part's mass, centre of mass and inertia, as stated by the a
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Reference/22 Rigid body|§25 Rigid body]]: a mass worked out from shapes
-- [[Mass and inertia]]: in plain words, still as in format 4.0
+- [[Mass and inertia]]: in plain words
 <!-- /wiki -->

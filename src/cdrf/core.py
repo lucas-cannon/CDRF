@@ -282,7 +282,7 @@ class Element:
               beside: Optional[dict] = None, entries: Optional[dict] = None):
         """One value checked against its type, its expressions worked out.
 
-        - `limits`: the declarations whose `min`, `max` and `unique` hold here.
+        - `limits`: the declarations whose `min`, `max`, `unique` and `plain` hold here.
         - `literal`: refuse expressions: only the space's types hold any.
         - `change`: let schemas change it (§14.4).
         - `beside`, `entries`: the class entries already read, and their declarations, for a type written `x@entry`.
@@ -292,6 +292,8 @@ class Element:
             if X.is_expr(raw):
                 if literal:
                     raise Bad(at, "only the data on the space's types holds expressions")
+                if any(d.get("plain") for d in limits):
+                    raise Bad(at, "expected a plain value, not an expression")
                 raw = self._evaluate(raw, at)
             v = scalar("string" if kind in ("enum", "file") else kind, raw, at)
             if kind == "file" and v not in table(self.model.space.raw.get("files")):
@@ -406,10 +408,18 @@ class Element:
             for f, spec in schema.on.get(el.section, {}).items() if el else ():
                 if spec.names == item:
                     try:
-                        return list(el._get(schema, f))
+                        return el._names(schema, f)
                     except Missing:
                         return []
         return []
+
+    def _names(self, schema: Schema, f: str) -> list[str]:
+        """The names in a map. They are read as written, without its values: those may wait for a robot, or read the names."""
+        spec, given = schema.on[self.section][f], self._given(schema.name)
+        raw = given[f] if spec.settable and f in given else table(self.raw.get(schema.name)).get(f)
+        if not spec.derive and spec.type.kind == "map" and isinstance(raw, dict) and all(ID.fullmatch(k) for k in raw):
+            return sorted(raw)
+        return list(self._get(schema, f))
 
     def _changed(self, t: Type, v, at: str, limits: list):
         """`v` after the schemas that change its type (§14.4). Two schemas changing one value is refused."""
@@ -785,7 +795,9 @@ class Model:
             for e in elements:
                 try:
                     answers += run([e])
-                except NeedsRobot:
+                except NeedsRobot as err:
+                    if e.robot is not None:
+                        problems.append(Problem((e.instance or e).where, f"rule {schema.name}.{check} could not be checked: {err}"))
                     answers.append([])
                 except Unavailable as err:
                     self.note(f"{e.where}: rule {schema.name}.{check} was not checked: {err}")
@@ -808,13 +820,17 @@ class Model:
             self.notes.append(text)
 
     # --- checks ---
-    def _try(self, problems: list, f, *args):
-        """`f(*args)`, its failure collected. What needs a robot or a schema outside the set is no failure."""
+    def _try(self, problems: list, f, *args, inside: str = ""):
+        """`f(*args)`, its failure collected. What needs a robot or a schema outside the set is no failure. But a value
+        `inside` a robot, named by its place, has nothing left to wait for: it would never be checked."""
         try:
             return f(*args)
         except Bad as e:
             problems.append(e.problem)
-        except (Missing, NeedsRobot, Unavailable):
+        except NeedsRobot as e:
+            if inside:
+                problems.append(Problem(inside, f"could not be worked out: {e}"))
+        except (Missing, Unavailable):
             pass
         return None
 
@@ -912,7 +928,7 @@ class Model:
                                                                  "and this element has a field of that name too"))
             for holder, specs in ((e, fields), (e.type, of_type)):
                 for f in specs:
-                    self._try(problems, holder._get, s, f)
+                    self._try(problems, holder._get, s, f, inside=holder.where + pointer(s.name, f) if holder.robot else "")
 
     def _finish(self, problems: list, elements: list[Element]) -> None:
         """Rules and constraints, once every value is of its type: they may rely on that."""
@@ -961,6 +977,8 @@ class Model:
             except (Bad, NeedsRobot) as err:
                 if isinstance(err, Bad):
                     problems.append(err.problem)
+                elif in_robot:
+                    problems.append(Problem(at + "/expr", f"could not be worked out: {err}"))
                 continue
             except Unavailable as err:
                 self.note(f"{at} was not checked: {err}")

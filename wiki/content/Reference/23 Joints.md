@@ -28,7 +28,7 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 
 ```json
 "knee_knee": {
-  "graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+  "graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
   "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
 }
 ```
@@ -76,5 +76,5 @@ joints that close a loop.
 - [[Reference/index|Reference]]: parent
 - [[Reference/15 Frames|§18 Frames]]: the join frame, the ends' poses and anchors
 - [[Reference/24 Joint limits|§27 Joint limits]] · [[Reference/25 Joint dynamics|§28 Joint dynamics]] · [[Reference/26 Springs|§29 Springs]] · [[Reference/27 Drives|§30 Drives]]: what else is said of a joint
-- [[Joints]]: the same idea in plain words, still as in format 4.0
+- [[Joints]]: the same idea in plain words
 <!-- /wiki -->

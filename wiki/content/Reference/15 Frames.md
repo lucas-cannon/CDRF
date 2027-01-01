@@ -61,9 +61,9 @@ On an edge type:
 | `frames.ends` | end name → pose | `{}` | the port at each end, in the join frame |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {}, "out": {}}},
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}},
          "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}},
-"bent": {"graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+"bent": {"graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
          "frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}},
 "torso": {"type": "Torso", "frames": {"root": true, "anchor": {"xyz": [0, 0, 0.5]}}}
 ```
@@ -139,5 +139,5 @@ In Python, `cdrf.layout(robot)` gives the same with transforms (`cdrf.Tf`): `.ro
 - [[Reference/index|Reference]]: parent
 - [[Reference/08 Graph|§10 Graph]]: the ports and ends it gives poses to
 - [[Reference/11 Schemas|§14 Schemas]]: settable and derived fields, value types and their checks
-- [[Frames and units]] · [[Anchors]] · [[Root]] · [[Layout]]: the same ideas in plain words, still as in format 4.0
+- [[Frames and units]] · [[Anchors]] · [[Root]] · [[Layout]]: the same ideas in plain words
 <!-- /wiki -->

@@ -14,8 +14,8 @@ version of `cdrf`:
 
 | Sections | Describe |
 |---|---|
-| §1–5, §9.2, §10, §12, §14, §16–33 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11 converters, §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5), an edge type's `mate` (§7) and the layout (§11.2, 1 to 4); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
+| §1–5, §9.2, §10, §11.1–11.6, §12, §14, §16–35 | format 5.0 |
+| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11.7–11.9 (URDF, VSim, and couplings in MJCF), §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5) and an edge type's `mate` (§7); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
 
 Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cdrf` is in 4.0, and so is `old/walker.cdrf`, the same walker.
 
@@ -128,7 +128,7 @@ A field on one of the space's **types** holds a literal or an expression. A stri
 
 1. Data on the space itself, on a robot and on an instance is literal, and so is every default.
 2. An expression takes the place of one number, string or bool, never of a whole list, map or class.
-3. A pattern, a pointer and a map's key are never expressions.
+3. A pattern, a pointer, a map's key and a field its schema marks `plain` (§14.2), such as a port's type, are never expressions.
 
 Expressions, constraints (§9.2) and schemas' rules (§14.5) are Starlark, run by `starlark-pyo3` 2026.1.3: standard Starlark
 with floating-point numbers and the `struct` extension, plus the library below.
@@ -262,7 +262,7 @@ Everything else that can be said of a type comes from a schema, under that schem
 
 ```json
 "Knee": {"features": {"length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}},
-         "graph": {"ports": {"in": {}, "out": {}}}}
+         "graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
 ### 4.2 Files table
@@ -757,14 +757,18 @@ On a node type:
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `graph.ports` | name → port | `{}` | the places an edge can attach |
-| `graph.ports.*.type` | string | none | what sort of port it is, in the author's words |
+| `graph.ports.*.type` **req** | string | — | what sort of port it is, in the author's words: ends name the types they take |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {"type": "leg"}, "out": {"type": "leg"}}}}
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}}}
 ```
 
 1. A port has a name and nothing about where it is: that is in `frames.ports` (§18).
-2. A port's `type` has no rule attached: ports of different types join wherever an edge type says so.
+2. A port's `type` alone decides which ends take it. Ports that the same ends take share a type, whatever node types they
+   are on; two ports that some edge type must tell apart, such as a knee's `in` and `out`, have types of their own.
+3. A type is a plain name: it is declared by being used, and is compared letter for letter, never as a pattern.
+4. A type is plain text, never an expression. Which ports fit which is then the same in every robot, and a program can work it
+   out once from the space.
 
 ### 10.2 Ends
 
@@ -773,8 +777,7 @@ An edge type names its two **ends** and what each takes:
 | Field | Value | Default | Meaning |
 |---|---|---|---|
 | `graph.ends` **req** | name → end | — | exactly two |
-| `graph.ends.*.node` **req** | patterns over node types | — | the node types allowed at this end |
-| `graph.ends.*.port` **req** | patterns over their ports | — | the ports it may take |
+| `graph.ends.*.port_type` **req** | list of port types | — | the types of port it takes, on any node type: at least one, none twice |
 
 An edge says what is at each:
 
@@ -785,16 +788,18 @@ An edge says what is at each:
 | `graph.ends.*.port` **req** | port name | — | the port of it that is used |
 
 ```json
-"torso_knee": {"graph": {"ends": {"torso": {"node": ["Torso"], "port": ["re:slot[0-9]+"]},
-                                  "leg":   {"node": ["Knee"],  "port": ["in"]}}}},
+"torso_knee": {"graph": {"ends": {"torso": {"port_type": ["slot"]},
+                                  "leg":   {"port_type": ["knee_in"]}}}},
 "e0": {"type": "torso_knee", "graph": {"ends": {"torso": {"node": "torso", "port": "slot0"},
                                                 "leg":   {"node": "l0",    "port": "in"}}}}
 ```
 
 1. The two ends have names and no order. Neither is a parent.
-2. Each end's node **must** be of a type its end allows, and its port one the end allows.
-3. No port of a node carries two edges in a robot.
-4. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
+2. The port at each end **must** be of a type that end takes. An end can't name a node type or a port: what must be told
+   apart needs a port type of its own.
+3. Every port type an end takes **must** be the type of some port in the space, so that a misspelt one is found.
+4. No port of a node carries two edges in a robot.
+5. Loops, separate pieces and a robot with no nodes are valid. A space that wants otherwise says so in a constraint, such
    as `graph.is_tree()`.
 
 ### 10.3 Roles and members
@@ -836,174 +841,123 @@ All of them need a robot. Hyperedges join nothing.
 
 ## 11. Converters
 
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
+A converter writes one robot as one simulator's file (`mjcf`, and later `vsim` and `urdf` again), with a **sidecar** that says what the
+file could not hold. It reads the robot through its schemas: it sees every value as it is after defaults, expressions and changes.
 
-A converter writes one graph as one simulator file (`vsim`, `mjcf`, `urdf`, …) plus, when needed, a sidecar.
+### 11.1 Which schemas it reads
 
-### 11.1 Names
+A converter names the schemas it **requires** and those it reads besides.
 
-| Graph element | Name in the output |
+| The file | The converter |
 |---|---|
-| node `n` | link/body `n` |
-| joint `k` of edge `e` | `e/k` |
-| anchor joint `k` of node `n` | `n.anchor/k` |
-| site `s` of node `n`, and its sensor | `n.s` (MJCF: an imu's sensors are `n.s.acc` and `n.s.gyro`, a frame's `n.s.pos` and `n.s.quat`) |
-| wrap at site `s` of node `n` (MJCF) | the geom `n.s.wrap` |
-| hyperedge `h` | `h` (a coupling in VSim and URDF has no name: it is part of its follower joint) |
-| actuator of a joint or hyperedge | the joint's or hyperedge's name |
-| fixed joint of a rigid edge, where a converter keeps its child as its own body | `e` |
-| link between joints in series (a stage), after joint `j` | `j.stage` |
-| what pins an anchored base `n` to the world | VSim: the link `n.anchor`, when the anchor has joints. URDF: the link `world`, with a fixed joint `n.anchor` when it has none |
+| does not name a schema it requires, or that schema was not read | refuses, naming the schema |
+| names an optional schema it does not know | reports the schema as dropped |
+| names an optional schema it knows, and it was not read | reports the schema as dropped |
+| requires a schema it does not know | refuses, unless that schema changes values (§14.4): those changes are in what the converter reads, and it reports the rest as a default |
+| names `components` (§17), `limit_sweep` (§32) or `symmetries` (§33) | says nothing: they hold nothing a simulator could use |
 
-Action and observation order are not part of CDRF; consumers map names to indices.
+Requiring a schema is how an author says that a reader without it would be wrong. So an author marks as optional what a simulator can do without.
 
-### 11.2 Trees and cycles
+### 11.2 Names and bodies
 
-1. A simulator that needs a tree picks a **base**: the graph's `root`, else the first anchored node in `nodes`
-   order, else the first node.
-2. It lays a spanning tree out from the base by breadth-first search, taking edges in `edges` order and in either
-   direction (an edge entered from its child is inverted). Physics does not depend on the choice.
-3. An edge left over closes a cycle. A converter closes it natively if its simulator can (e.g. an MJCF equality
-   constraint), else refuses, naming the edge.
-4. A disconnected graph becomes several bodies, or is refused.
-5. The VSim, MJCF and URDF converters today refuse: a cycle; a disconnected graph; an anchored node other than the
-   base; a jointed edge entered from its child; a spherical or universal joint.
+| In the robot | Name in the output |
+|---|---|
+| node `n` | body `n` |
+| joint number `k` of edge `e`, in order (§26), from 0 | `e/k` |
+| joint number `k` of node `n` to the world | `n.anchor/k` |
+| the drive of a joint | the joint's name |
+| sensor `s` of node `n`, and the place it is at | `n.s` |
+| number `i` of the shapes of node `n` that collide, or that are drawn | `n.collision<i>`, `n.visual<i>` |
+| the body between joint `j` and the next in series (a **stage**) | `j.stage` |
 
-**Rigid merging.** A node's `merge_rigid` overrides the root space's `settings.merge_rigid_default`, which defaults
-to `true`. `false` **must** keep that node as a separate output body/link named after it, even when it has no body
-or sensor. The parent is the spanning-tree parent selected by layout, not necessarily an edge's declared parent.
-This protects that node's boundary only: descendants may still merge into it. `true` permits merging across a
-rigid edge; it never removes a joint, overrides sensor requirements, or overrides MJCF's `keep_bodies` option.
-All three tree converters honour this policy; it does not change the multi-joint stage layout.
+The converter's result maps each name back to the part it came from, such as `e0/0` to joint `hinge` of edge `e0`. The order of actions and
+observations is not part of CDRF.
 
-**Hinge zero offsets.** Revolute and continuous `zero_offset` values are included in the physical zero pose and
-joint axes before conversion, including anchors and hinges in series. VSim, MJCF and URDF write that geometry;
-reported joint coordinates still start at 0, with unchanged limits, spring references and position targets.
-Converters do not apply an additional coordinate shift or report the offset as dropped.
+1. Every root (§18.3) is a body of its own under the world, and its piece is the tree of bodies below it. A root with an anchor is held at the anchor's pose, by its
+   joints to the world when it has any. One without an anchor is free to move. Free roots all start at the world's origin; when there are several that
+   is reported as a default.
+2. The bodies follow the layout of §18.3. An edge may be entered from either end: the same joints move the same parts the same way.
+3. An edge left over closes a loop. A converter closes it if it can, else refuses, naming the edge.
+4. **Merging.** Two parts that nothing lets move against each other are one body, named after the one nearer the root, unless:
+   - `rigid_merging` (§34) says that the further one may not merge;
+   - the further one has sensors, and has mass or shapes that collide: a contact is felt by a body;
+   - the further one has a `force` or `torque` sensor, which reads what passes between two bodies.
+5. A zero offset (§26) is in the geometry. A joint's reading, limits, spring rest and target need no change for it.
 
-### 11.3 Anchors
+### 11.3 Mass
 
-Anchor joints become joints between the world and the base (or between the world and each other anchored node, where
-the simulator allows several). A floating base becomes a free body.
+1. The mass of a body is that of its parts together (`rigid_body.inertial`, §25.2).
+2. A stage, and a body whose parts have no mass, gets `solver.stage` (§35), else 1e-5 kg and 1e-10 kg·m², reported as a default.
+3. A part with no `rigid_body` data adds no mass. That is reported when it has shapes (as a default) or a stated mass (as dropped).
 
 ### 11.4 What the target cannot hold
 
 In order of preference, a converter:
 
 1. writes it natively;
-2. writes it to the **sidecar** `<output>.json`, if the converter has a runtime helper that applies it through the
-   simulator's API;
-3. emulates it (e.g. a capsule as a cylinder and two spheres) and reports the emulation;
-4. drops it and reports it.
+2. writes it to the sidecar, if the converter has a runtime helper that applies it through the simulator's API (none has one today);
+3. emulates it, and reports that;
+4. drops it, and reports that.
 
-Every converter writes couplings. The file still starts every joint at 0, where a coupling with a non-zero `offset`
-doesn't hold, so each of those is reported as a default: how far off it starts, and start positions for every joint
-in its chain that match. They are the ones closest to the chain's first leader at 0 that keep every joint within its
-limits; if there are none, the report says so. The task sets them.
+In strict mode (`strict=True`, `--strict`) it refuses instead of 3 or 4. Also reported:
 
-MJCF also writes tendons and slider-cranks; VSim and URDF drop and report them. Every converter today drops and
-reports: compliance, on rigid edges too; a non-zero `initial` (the file
-starts every joint at 0); adhesion and site-transmission drives; and collisions §9.1 asks for that the output can't
-make, because the two nodes share a link or their links never collide. Nodes that can't move relative to each other
-count only across an edge with `collide: true`. On each collision shape it writes, it reports as a default every
-contact number left unstated (one of `static` and `dynamic` stands in for the other).
+- a start that is not 0 (§26), as dropped: the file starts every joint at 0;
+- a collision that §21 asks for and the output can't make, because the two parts share a body or their bodies never collide, as dropped. Parts
+  that can't move against each other count only across an edge with `collide: true`;
+- on each shape that collides, every contact number left unstated (§24), as a default. One of `static` and `dynamic` stands in for the other.
 
-In strict mode (`strict=True`, `--strict`) it refuses instead of 3 or 4. No converter uses 2 yet:
-`cdrf.convert.vsim.apply` is the hook for VSim's API-only friction, tendons and deformables, and `applied` is empty.
+### 11.5 The sidecar
 
-The sidecar is JSON:
+`<output>.json`:
 
 | Field | Meaning |
 |---|---|
 | `cdrf` | the format version |
 | `target` | the converter's target |
-| `space` | name + hash |
-| `applied` | what the runtime helper sets up |
-| `user_features` | every user feature, by element id |
-| `tags` | optional: `nodes`, `edges`, `hyperedges`, each mapping original graph-element id → sorted qualified tag names; omitted when no element has tags |
-| `report` | every emulation, drop and default used: a list of `{element, what, action}`, `action` `emulated`, `dropped` or `default` |
-
-Tags remain on original graph elements even if nodes merge into one simulator link. Equal ids in different
-element kinds remain separate. Names are qualified from the root Space, without the selector's `#` prefix.
-Tags are retained metadata, not a dropped physical capability, and do not cause strict conversion to fail.
-
-### 11.5 VSim
-
-1. The VSim converter writes a tree of links whose frames are parallel to the base node's.
-2. A node joins its tree parent's link across a rigid edge when rigid merging is allowed (§11.2), unless it has
-   a body and a sensor site (a contact reading is per link); a separate child hangs on a fixed joint.
-3. A link's mass is a density when all its collision shapes share one and no body in it has an `inertial`, else its
-   resolved inertial.
-4. Stages and bodiless links take `vsim.stage_mass` (kg) and `vsim.stage_inertia` (kg·m², isotropic) from the edge
-   they hang on (for the base and its anchor's stages, the base node), else a reported default.
-5. It writes `touch` sensors and `torque` drives. A joint's `effort` and `velocity` go on its `<limit>`, so only when
-   it has a limit; unstated ones are 3.4e38, reported as a default. On a joint with no limit, stated ones are
-   dropped and reported. VSim never collides a joint's two links.
-6. Other sensors and controls, sensor noise, `time_constant`, `spring_ref`, friction, restitution, contact,
-   `vsim` settings (all set through VSim's API), `mujoco` settings, colours, textures, ellipsoids, collision groups,
-   exclusions between non-adjacent links and deformables are dropped and reported. A mesh collides as its convex hull (reported when `convex` asks for more),
-   and is referenced by absolute path, not copied.
-7. VSim has no true cylinder: it builds one as a capsule of the same radius and length (caps included in its mass
-   and contacts), reported as an emulation.
-8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower, whose drive is written as on any joint.
-9. A link's `<miscellaneous contactOffset>` is the largest `margin` of its shapes, reported as emulated when they
-   differ.
+| `robot` | the robot's name in the file |
+| `space` | its `name` and `hash`, or `partial_hash` when a schema is not known here (§12) |
+| `applied` | what the runtime helper sets up; empty today |
+| `features` | the value of every feature (§3.3): section → id → feature → value; elements with none are left out |
+| `report` | a list of `{element, what, action}`, with `action` `emulated`, `dropped` or `default`. An `element` is a path in the robot, such as `edges/e0/joints/hinge` |
 
 ### 11.6 MJCF
 
-1. The MJCF converter writes the robot alone (no floor or light, and an `<option>` only for
-   `settings.mujoco.integrator`), with the VSim converter's links as bodies and their frames parallel to the base
-   node's.
-2. Joints in series get stage bodies, as in VSim (`mujoco.stage_mass`, `mujoco.stage_inertia`). The two
-   links they join get a contact exclusion, unless the edge says `collide: true`.
-3. A floating base has a `<freejoint/>`; an anchored one hangs on the world through its anchor's joints.
-4. Every body's inertial is the resolved one written out (`inertiafromgeom="false"`).
-5. Shapes keep their kind (a cylinder is a cylinder); MuJoCo collides a mesh's convex hull.
-6. When any friction is stated, all three of MuJoCo's coefficients are written: sliding (`dynamic`, or `static` when
-   there is no `dynamic`), `torsional` and `rolling`, MuJoCo's default for each unstated one. A `static` that
-   differs from `dynamic` is reported. Soft contact is `solref` (stiffness and damping), which needs both: one alone
-   is dropped and reported. `margin` and the `mujoco` settings are written as given on the geom (on the joint for
-   `solreflimit`, `solimplimit`); `mujoco.solref` replaces the stiffness and damping, which are reported.
-7. Drives on joints: `torque` is a `<motor>` with `gear`, `position` a `<position>` with `kp` and `kv` (`kd`, else
-   0), and `velocity` a `<velocity>` whose `kv` is `kp`. A `position` or `velocity` drive's action is its target, so
-   MuJoCo's gear stays 1. `action_range` is `ctrlrange` and `effort` the joint's `actuatorfrcrange`. Joint `dynamics`
-   map to `stiffness springref damping frictionloss armature`.
-8. Sensors `touch` (a site sphere holding the node's link, or `mujoco.touch_radius`), `force`, `torque`, `imu`
-   (`.acc`, `.gyro`), `magnetometer`, `velocimeter` and `frame` (`.pos`, `.quat`) are written.
-9. Collision exclusions are written as `<exclude>`, except between a body and its parent where MuJoCo already skips
-   them. It doesn't skip a base welded to the world and that base's jointed children.
-10. `velocity` limits, `time_constant`, other controls, a `position` or `velocity` drive without `kp`, `ki`, `kd` on
-    a `velocity` drive, a `gear` other than 1 on a `position` or `velocity` drive, sensor noise, restitution, `vsim`
-    settings, textures, other sensors and deformables are dropped and reported.
-11. A coupling is an `<equality>` `<joint>`: `joint1` the follower, `joint2` the leader,
-    `polycoef="offset ratio 0 0 0"`. The follower's drive is written as on any joint. The coupling's stiffness is
-    `settings.mujoco.coupling`; unset fields are `solref="0.004 1" solimp="0.999 0.999 0.001"`, stiffer than
-    MuJoCo's default, reported as a default.
-12. A tendon is a `<fixed>` or `<spatial>`: `damping`, `limit` as `range`, and, when `stiffness` isn't 0,
-    `stiffness` with `springlength` `"0 rest_length"` (spatial, so it only pulls) or `"rest_length"` (fixed). MuJoCo
-    applies the damping even while a cord is slack. A fixed tendon adds up the `coef`s of a joint listed more than
-    once.
-13. The sites a route names are written, whether or not they have a sensor. A wrap is a `<geom>` that doesn't collide
-    and adds no mass. MuJoCo ignores a wrap cylinder's length, which is dropped and reported.
-14. A tendon's drive is written as in 7, acting on the tendon, except that its force limits are the actuator's
-    `forcerange`: from `-effort` (-3.4e38 when unset) to 0 for a spatial tendon, so it only pulls, and ±`effort`, when
-    set, for a fixed one. MuJoCo applies `forcerange` before `gear`, so a `torque` drive's limits are divided by its
-    `gear`. A site-transmission drive is dropped and reported.
-15. MuJoCo ignores a range whose ends are equal (a limit, an `action_range`, or an `effort` of 0). The lower end is
-    moved down by 1e-9 (times its size, if over 1) so that it applies.
-16. A slider-crank is only an actuator, with `cranksite`, `slidersite` and `cranklength`. Its two sites are always
-    written. Its drive is written as in 14, with force limits of ±`effort` when set. Where the rod can't reach,
-    MuJoCo puts the pin level with the crank.
-17. When the space has collision groups, every collision geom gets `contype` and `conaffinity`: bit 0 is `world`
-    (MuJoCo's default scene geom, 1 and 1, collides as `world`), `default` has bit 1 and every bit in its affinity,
-    and each group has a bit of its own and the bits of the groups it lists in its affinity. More than 30 groups are
-    refused.
-18. With `keep_bodies`, every node with a body is its own MuJoCo body, also across a rigid edge, and an edge's
-    joints all sit on its child body in order, with no stage bodies. This keeps an imported robot's bodies as they
-    were.
+Requires `graph`, `frames`, `rigid_body` and `joints`, and so what `rigid_body` builds on. Reads besides: `contact`, `joint_limits`, `joint_dynamics`, `springs`,
+`drives`, `sensors`, `rigid_merging` and `solver`.
+
+1. The file holds the robot alone: no floor, light or gravity. Body frames are parallel to their root's.
+2. It refuses a loop, an anchor on a node that is not a root, a node called `world`, and more than 490 bodies in a row.
+3. Joints in series get stages. The two bodies they join are kept from colliding, unless the edge says `collide: true`.
+4. Every body's mass is written out. MuJoCo takes no inertia of 0, which gets 1e-10 kg·m² (a reported default), and none that is about one axis
+   more than about the other two together, which is lowered to fit: §22 allows that only by a rounding.
+5. Shapes keep their kind. MuJoCo collides the hull of a mesh, which is reported when `convex` is not `hull`. Meshes are STL, OBJ or MSH files, written at
+   their own paths beside the output; a text STL is written as a binary one under a new name. A mesh of fewer than 4 points, a flat one that
+   collides, and an STL file of more than 200 000 faces are refused.
+6. When any friction is stated, all three of MuJoCo's coefficients are written, its default for each unstated one. `dynamic` is its sliding friction, or
+   `static` when there is no `dynamic`; a `static` that differs is dropped. A stated `torsional` or `rolling` above 0 sets `condim` to 4 or 6, without which MuJoCo
+   leaves it out.
+7. `stiffness` and `damping` of a contact are written as `solref`, which needs both: one alone is dropped. MuJoCo scales them by the mass the
+   contact moves, so they are not in N/m and N·s/m there: reported as emulated. `margin` is written; restitution is dropped.
+8. With collision groups, every shape that collides gets `contype` and `conaffinity`. Bit 0 is `world` (MuJoCo's default for a scene's shapes collides as
+   `world`), `default` has bit 1 and lists every bit, and each group has a bit of its own and lists those of its groups. More than 29 groups are refused.
+9. Pairs that must not collide (§21.3) are written as `<exclude>` for their two bodies, except where MuJoCo already skips them.
+10. A limit is `range`, `effort` is `actuatorfrcrange`, a spring is `stiffness` and `springref`, and `joint_dynamics` are `damping`, `frictionloss` and
+    `armature`. A velocity limit is dropped.
+11. A `torque` drive is a `<motor>` with its `gear`, a `position` drive a `<position>` with `kp` and `kv` (its `kd`), and a `velocity` drive a `<velocity>` whose `kv` is
+    `kp`. `action_range` is `ctrlrange`. Dropped: a drive that doesn't say its control, a `position` or `velocity` drive without `kp`; a gear other than 1 on
+    those two; `ki`; `kd` on a `velocity` drive; `time_constant`.
+12. MuJoCo ignores a range whose ends are equal. Its lower end is moved down by 1e-9 (times its size, if over 1).
+13. Sensors `touch`, `force`, `torque`, `imu` (`n.s.acc` and `n.s.gyro`), `magnetometer`, `velocimeter` and `frame` (`n.s.pos` and `n.s.quat`) are written. Others, and noise, are
+    dropped. A force or torque is what the rest of the robot does to the part, so a part held up reads its weight upwards. A touch sensor feels its whole body: reported as emulated when other parts that collide are in it.
+14. `solver` (§35) is `<option>`, with only what is stated: `semi_implicit` is `Euler`, `implicit` is `implicit`, `rk4` is `RK4`.
+15. Textures, and hyperedges, are dropped.
+16. With `keep_bodies`, every part with mass or shapes that collide is its own body, and a body has all its joints in itself, with no stages. This keeps an
+    imported robot's bodies as they were.
 
 ### 11.7 URDF
+
+> **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
+> the sidecar are those of format 4.0.
 
 1. The URDF converter writes the same links, with stage links between joints in series (`urdf.stage_mass`,
    `urdf.stage_inertia`).
@@ -1026,8 +980,59 @@ Tags are retained metadata, not a dropped physical capability, and do not cause 
 8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower. The follower's drive is dropped and
    reported, since ros2_control takes no commands on a mimic joint; its `effort` and `velocity` stay on `<limit>`.
 
-MJCF and URDF reference meshes by their path relative to the document's base; saving copies them beside the file,
-an ASCII STL written as binary (the only STL MuJoCo reads).
+It references meshes by their path relative to the document's base. Saving copies them beside the file.
+
+### 11.8 Couplings, tendons and slider-cranks in MJCF
+
+> **Format 4.0.** No schema has these yet. This is how the converter of format 4.0 wrote them.
+
+Every converter writes couplings. The file still starts every joint at 0, where a coupling with a non-zero `offset`
+doesn't hold, so each of those is reported as a default: how far off it starts, and start positions for every joint
+in its chain that match. They are the ones closest to the chain's first leader at 0 that keep every joint within its
+limits; if there are none, the report says so. The task sets them.
+
+1. A coupling is an `<equality>` `<joint>`: `joint1` the follower, `joint2` the leader,
+   `polycoef="offset ratio 0 0 0"`. The follower's drive is written as on any joint. The coupling's stiffness is
+   `settings.mujoco.coupling`; unset fields are `solref="0.004 1" solimp="0.999 0.999 0.001"`, stiffer than
+   MuJoCo's default, reported as a default.
+2. A tendon is a `<fixed>` or `<spatial>`: `damping`, `limit` as `range`, and, when `stiffness` isn't 0,
+   `stiffness` with `springlength` `"0 rest_length"` (spatial, so it only pulls) or `"rest_length"` (fixed). MuJoCo
+   applies the damping even while a cord is slack. A fixed tendon adds up the `coef`s of a joint listed more than
+   once.
+3. The sites a route names are written, whether or not they have a sensor. A wrap is a `<geom>` that doesn't collide
+   and adds no mass. MuJoCo ignores a wrap cylinder's length, which is dropped and reported.
+4. A tendon's drive is written as in §11.6 (11), acting on the tendon, except that its force limits are the actuator's
+   `forcerange`: from `-effort` (-3.4e38 when unset) to 0 for a spatial tendon, so it only pulls, and ±`effort`, when
+   set, for a fixed one. MuJoCo applies `forcerange` before `gear`, so a `torque` drive's limits are divided by its
+   `gear`. A site-transmission drive is dropped and reported.
+5. A slider-crank is only an actuator, with `cranksite`, `slidersite` and `cranklength`. Its two sites are always
+   written. Its drive is written as in 4, with force limits of ±`effort` when set. Where the rod can't reach,
+   MuJoCo puts the pin level with the crank.
+
+### 11.9 VSim
+
+> **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
+> the sidecar are those of format 4.0.
+
+1. The VSim converter writes a tree of links whose frames are parallel to the base node's.
+2. A node joins its tree parent's link across a rigid edge when rigid merging is allowed (§11.2), unless it has
+   a body and a sensor site (a contact reading is per link); a separate child hangs on a fixed joint.
+3. A link's mass is a density when all its collision shapes share one and no body in it has an `inertial`, else its
+   resolved inertial.
+4. Stages and bodiless links take `vsim.stage_mass` (kg) and `vsim.stage_inertia` (kg·m², isotropic) from the edge
+   they hang on (for the base and its anchor's stages, the base node), else a reported default.
+5. It writes `touch` sensors and `torque` drives. A joint's `effort` and `velocity` go on its `<limit>`, so only when
+   it has a limit; unstated ones are 3.4e38, reported as a default. On a joint with no limit, stated ones are
+   dropped and reported. VSim never collides a joint's two links.
+6. Other sensors and controls, sensor noise, `time_constant`, `spring_ref`, friction, restitution, contact,
+   `vsim` settings (all set through VSim's API), `mujoco` settings, colours, textures, ellipsoids, collision groups,
+   exclusions between non-adjacent links and deformables are dropped and reported. A mesh collides as its convex hull (reported when `convex` asks for more),
+   and is referenced by absolute path, not copied.
+7. VSim has no true cylinder: it builds one as a capsule of the same radius and length (caps included in its mass
+   and contacts), reported as an emulation.
+8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower, whose drive is written as on any joint.
+9. A link's `<miscellaneous contactOffset>` is the largest `margin` of its shapes, reported as emulated when they
+   differ.
 
 ---
 
@@ -1036,6 +1041,7 @@ an ASCII STL written as binary (the only STL MuJoCo reads).
 `sha256:` and the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
 Canonicalization Scheme). There is one hash, of the space. The canonical form is the `space` object with:
 
+- every named set replaced by the schemas it holds (§14.8);
 - every schema's entry reduced to its name and major version;
 - every field that equals its schema's default left out, at any depth;
 - every `description` in the core's own data left out: of the space, a type, a feature, a parameter, a free field or a constraint;
@@ -1102,7 +1108,8 @@ A schema has up to three pieces:
 
 Schemas that come with `cdrf`: `graph` (§10), `components` (§17), `frames` (§18), `shapes` (§19), `visual` (§20), `collision` (§21),
 `mass` (§22), `materials` (§23), `contact` (§24), `rigid_body` (§25), `joints` (§26), `joint_limits` (§27), `joint_dynamics` (§28),
-`springs` (§29), `drives` (§30), `sensors` (§31), `limit_sweep` (§32) and `symmetries` (§33).
+`springs` (§29), `drives` (§30), `sensors` (§31), `limit_sweep` (§32), `symmetries` (§33), `rigid_merging` (§34) and `solver` (§35). A file can
+name several at once by a named set (§14.8).
 
 ### 14.1 The definition
 
@@ -1154,9 +1161,10 @@ A field is a type (§14.3) written as a string, or an object:
 | `optional` | bool | `false` | may be left out, and then has no value |
 | `min`, `max` | numbers | unbounded | bounds of every number in it |
 | `unique` | bool | `false` | no entry twice in any list in it |
+| `plain` | bool | `false` | no number, string or bool in it may be an expression |
 | `unit`, `description` | text | — | documentation |
 | `settable` | bool | `false` | on a type: an instance may set it (§3.5) |
-| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind |
+| `names` | a word | — | the field is a map whose keys name items of this sort, such as `port`, that pointers can point at; one field a sort on each kind. The names are known before the values, which may wait for a robot (§14.7) |
 | `reads` | bool | `false` | on an instance: a map from an item of the type to a class with a pointer in it; expressions on the type read other elements by its keys (§3.2) |
 | `derive` | Python function | — | worked out, never written in a file (§14.4) |
 
@@ -1184,7 +1192,7 @@ A field is a type (§14.3) written as a string, or an object:
 A **value type** is an entry in `value_types`:
 
 - `{"class": {"x": "real", "y": {"type": "real", "default": 0}}}`: an object with these entries, each declared as a field
-  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `unit` and `description`;
+  is, with `type`, `default`, `optional`, `min`, `max`, `unique`, `plain`, `unit` and `description`;
 - `{"is": "real", "min": 0}`: another type under a name of its own, optionally with bounds.
 
 Either form **may** also have `check`: a function in the schema's Starlark file that gets a value of the type and returns a
@@ -1285,9 +1293,34 @@ A space names its schemas in `space.schemas`. The file names those only its robo
 
 A space is checked before any robot exists: every value on its types at the features' defaults, and the rules on them.
 What depends on a robot (an end's or role's features, `x.robot()`) can't be known then. It waits, and is checked in each robot.
+In a robot nothing waits any more: a value, rule or constraint that still needs one, because it reads the space's own types
+(`x.space()`), is refused.
 
 A program that builds robots and needs some fields beforehand **may** ask which of them wait. A strict one refuses to
 start unless there are none; a lenient one builds, and drops a robot that then fails.
+
+### 14.8 Named sets
+
+A **named set** is a name for several schemas that come with `cdrf`, each at a version. A file writes it among its schemas and need not
+name them one by one:
+
+```json
+"schemas": {"rigid_body_sim": {"version": "1.0"}, "symmetries": {"version": "1.0", "optional": true}}
+```
+
+| Set | Version | Holds |
+|---|---|---|
+| `kinematics` | 1.0 | `graph`, `frames`, `joints`, `joint_limits` |
+| `rigid_body_sim` | 1.0 | those, and `shapes`, `visual`, `collision`, `mass`, `materials`, `contact`, `rigid_body`, `joint_dynamics`, `springs`, `drives`, `sensors`, `rigid_merging`, `solver` |
+
+1. A named set means exactly what naming each of its schemas means. The space hash (§12) is the same either way.
+2. Its entry has a `version` and nothing else. All its schemas are required. To make one optional, or to ask for a later minor version, name
+   that schema too: its own entry counts.
+3. Where two named sets hold the same schema, the later minor version counts. Two major versions are refused.
+4. What a version of a named set holds never changes, since that would change the hash of files that name it. A set that gains a schema gets a
+   new version, and the old one stays.
+5. A named set holds all that its schemas build on. A schema **must not** have the name of a named set.
+6. The set of §14.6 may be given by such a name too, and is then that named set in its latest version.
 
 ---
 
@@ -1371,7 +1404,8 @@ the element, robot or space it is about. `x` has the same members whatever it st
 4. **A missing value fails**, unless a fallback is given: `x.field("mass.com", default=[0, 0, 0])`. A value is missing when
    the element has no data for that schema, or leaves out an optional field. `x.feature` takes `default` in the same way.
 5. **What needs a robot waits for one.** Outside a robot, `x.robot()`, and any value that depends on it, is not known
-   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot.
+   yet. A rule or expression that asks for it is not checked on the type; it is checked in each robot. One that still can't be
+   worked out there is refused (§14.7).
 6. **A schema reads what it builds on.** In a schema's Starlark file, the first argument of `field`, `elements` and `element`
    **must** be written out as a string, and **must** name a field or section of that schema or of one in its `builds_on`. So
    that this can be checked, `getattr` is refused, and those three are always called where they are named. The same holds for
@@ -1471,9 +1505,9 @@ On an edge type:
 | `frames.ends` | end name → pose | `{}` | the port at each end, in the join frame |
 
 ```json
-"Knee": {"graph": {"ports": {"in": {}, "out": {}}},
+"Knee": {"graph": {"ports": {"in": {"type": "knee_in"}, "out": {"type": "knee_out"}}},
          "frames": {"ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}}}},
-"bent": {"graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+"bent": {"graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
          "frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}},
 "torso": {"type": "Torso", "frames": {"root": true, "anchor": {"xyz": [0, 0, 0.5]}}}
 ```
@@ -1817,7 +1851,7 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 
 ```json
 "knee_knee": {
-  "graph": {"ends": {"upper": {"node": ["Knee"], "port": ["out"]}, "lower": {"node": ["Knee"], "port": ["in"]}}},
+  "graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
   "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
 }
 ```
@@ -2071,8 +2105,8 @@ A file states a few turns, and the group follows from them:
 2. The turns **must** fit together, making a finite number of motions unless an axis is round. Two axes of order 3 at 45° do not: their
    turns never come back to the start.
 3. With exactly one round axis, every other axis **must** be at a right angle to it and have order 2.
-4. Every turn **must** take each port to the place of a port of the same type (`graph.ports.*.type`; a port
-   without a type goes to another without one). A port of a part with a round axis is on that axis.
+4. Every turn **must** take each port to the place of a port of the same type (`graph.ports.*.type`). A port of
+   a part with a round axis is on that axis.
 5. **What is not checked is the author's to get right**: that the shape and mass are the same, and that a port lands on one facing the
    same way, since neither `graph` nor `frames` says which way a port faces. A symmetry that is not there makes a search
    drop robots that are different, without a word.
@@ -2100,3 +2134,55 @@ ports (`frames.ports`) and `E` those of the edge's ends (`frames.ends`), for the
 3. A schema that lets a join move, or drives it, adds its own conditions: both must move the part alike, within the same limits.
 4. A search **must not** use the *parent's* symmetries in this way. Other parts may already hang on the parent, and then its other
    side is another robot.
+
+---
+
+## 34. Rigid merging
+
+`rigid_merging` is a standard schema (§14), version 1.0. It builds on `graph`.
+
+On the space:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `rigid_merging.merge` | bool | `true` | for the parts that say nothing themselves |
+
+On a node type, and a node may set its own (§3.5):
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `rigid_merging.merge` | bool | the space's | whether the part may merge into the one it was reached from (§18.3) |
+
+```json
+"space": {"rigid_merging": {"merge": false}, "node_types": {"Bracket": {"rigid_merging": {"merge": true}}}}
+```
+
+1. What a node says comes first, then its type, then the space. Without any of them, or without the schema, parts merge.
+2. `false` keeps the part as a body of its own, named after it, even when it has no mass and no shapes. Parts further out may still merge into it.
+3. `true` only allows it. It removes no joint, and a converter keeps a part apart when its sensors need that (§11.2).
+4. It changes how a robot is simulated, not what it is: motion and total mass are the same either way.
+
+---
+
+## 35. Solver
+
+`solver` is a standard schema (§14), version 1.0. It builds on no other.
+
+On the space:
+
+| Field | Value | Default | Meaning |
+|---|---|---|---|
+| `solver.timestep` | > 0, s | the simulator's | the time between two steps |
+| `solver.integrator` | `semi_implicit`, `implicit`, `rk4` | the simulator's | how speeds and positions are carried over a step |
+| `solver.iterations` | integer ≥ 1 | the simulator's | the most rounds that the solver of contacts and limits takes in a step |
+| `solver.stage.mass` **req** | > 0, kg | — | the mass of a body that a converter adds, or that has none of its own (§11.3) |
+| `solver.stage.inertia` **req** | > 0, kg·m² | — | its inertia, the same about every axis |
+
+```json
+"solver": {"timestep": 0.002, "integrator": "implicit", "stage": {"mass": 1e-5, "inertia": 1e-10}}
+```
+
+1. What is left out is not written: the simulator, or the scene that the robot is put into, decides.
+2. A simulator that lacks an integrator of the kind stated **must not** use another without a report (§11.4).
+3. These are in the space hash (§12), as all of a space's data is. A study that varies them leaves them out and sets them in its scene.
+4. Gravity, the floor and what surrounds the robot are the scene's, not the robot's. What only one simulator understands has no place here.

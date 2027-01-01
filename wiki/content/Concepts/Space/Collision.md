@@ -2,47 +2,66 @@
 title: Collision
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]].
+> **Lives in:** both. Types and the [[Concepts/Space/index|space]] say what can touch what; a robot may keep more of its own parts apart.
 
 ## Summary
-Collision rules say which parts may bump into which. By default everything collides with everything except two
-parts joined by an edge. The gripper keeps its palm from hitting its own fingers, and lets fingers hit each other:
+Collision says which shapes of a part can touch things, and which parts are never checked against each other. By
+default every part collides with every other except those it is joined to. The walker needs nothing more than to say
+which shapes collide:
 
 ```json
-"collision": {"groups": {"palm":   {"collides_with": ["world"]},
-                         "finger": {"collides_with": ["world", "finger"]}},
-              "exclude": [["Palm", "@phalanx"]]}
+"Knee": {"collision": {"shapes": {"link": {}}}, …}
+```
+
+An illustration of the rest: no palm hits its own fingers, and in one robot a fingertip may pass through a motor.
+
+```json
+"space": {"collision": {"exclude": [{"node_types": [["Palm"], ["re:Finger/.*"]]}]}, …},
+"robots": {"hand": {"collision": {"exclude": [{"nodes": ["tip_1", "motor_5"]}]}, …}}
 ```
 
 ## Details
-- **Groups.** Every collision shape is in one group: the one it names (`"group": "finger"`), else `default`, which
-  collides with everything. `world` means everything outside this robot (the floor, objects).
-- **Symmetric.** Two shapes collide when *either* group lists the other. The palm lists only `world` and no finger
-  lists `palm`, so the groups alone already keep them apart; the `exclude` says so by node type.
-- **Exclusions.** `exclude` lists pairs of node-type [[Patterns]] whose nodes never collide, wherever they are in
-  the robot.
-- **Joined parts.** The two nodes of an edge never collide, unless its edge type says `collide: true`.
+- **Shapes.** `collision.shapes` lists which of a part's [[Shapes]] collide, each with an optional `group` and, for a
+  mesh, how `convex` to take it.
+- **Joined parts.** The two nodes of an edge never collide, unless the edge type says `"collision": {"collide": true}`.
+- **Left out.** `exclude` on the space lists pairs of [[Patterns]] over node types. `exclude` on a robot lists pairs
+  of its nodes.
+- **Groups.** `collision.groups` on the space names groups of shapes, and for each the groups it collides with. A
+  shape that names none is in `default`, which collides with everything. `world` means everything outside the robot
+  (the floor, objects).
+- **Either way round.** Two shapes can touch when *either* group lists the other.
+- **Nothing on friction.** What happens when two shapes touch is the `contact` schema's: see [[Materials]].
+
+In Python, `cdrf.collision_pairs(robot)` gives the pairs of nodes to check.
 
 ## Rules
-- Groups and patterns named must exist.
+- Shapes, groups, types and nodes named must exist. `default` and `world` can't be defined.
+- The shapes of one node never collide with each other.
+- A robot's own `exclude` is not in the [[Space hash]].
 
 ## In simulators
-| | VSim | MJCF | URDF |
-|---|---|---|---|
-| joined by one joint | never collide: VSim skips them | never collide: MuJoCo skips them, or an `<exclude>` when the base is welded to the world | up to the loader |
-| other exclusions | reported | `<exclude>` | reported |
-| groups | reported | `contype`/`conaffinity` bits | reported |
-| `collide: true` across one joint | reported | works from a base welded to the world, else reported | reported |
-| `collide: true` across joints in series | works | works | up to the loader |
+In MJCF, from the [[MJCF converter]]:
 
-Skipping is per link, so it also covers parts merged into the two links. A foot merged into a shin can't hit the
-thigh, though no edge joins them; that is reported. In MJCF an `<exclude>` reaches merged parts in the same way.
-Parts that can't move relative to each other are reported only when their edge says `collide: true`.
+| | Written as |
+|---|---|
+| joined by one joint | nothing: MuJoCo skips a body and the one it hangs on. An `<exclude>` when the one it hangs on can't move at all, where MuJoCo doesn't skip them |
+| joined by joints in series | `<exclude>` |
+| kept apart by an `exclude` | `<exclude>` |
+| groups | `contype` and `conaffinity` bits; more than 29 groups are refused |
+| `collide: true` across one joint | works when the one it hangs on can't move at all, else dropped and reported |
+| `convex` other than `hull` | the hull, reported as emulated |
+
+Skipping is per body, so it also covers parts merged into the two bodies. A foot merged into a shin can't hit the
+thigh, though no edge joins them; that is reported.
+Parts that can't move against each other are reported only when their edge says `collide: true`.
+
+The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/07 Collision and constraints#9.1 Collision|§9.1 Collision]]
+- [[Reference/18 Collision|§21 Collision]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
 - [[Shapes]]: what collides
+- [[Materials]]: what happens where shapes touch
 - [[Concepts/Space/Edge types/index|Edge types]]: `collide` on a join

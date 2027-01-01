@@ -11,7 +11,7 @@ KNEE = "node_types|Knee"
 
 def test_the_walkers_hash_is_this_one():
     """Pinned: a change here changes every file's identity."""
-    assert HASH == "sha256:b9a86d2456b50a3e8d79b472460afce4f7b76bbb120eb34cbf74fa75df4d160e"
+    assert HASH == "sha256:d75b0e3d5092039944666f4b403947c90a5b162a527e22d37272d9fe0a4a7f79"
     assert WALKER["robots"]["walker"]["space"]["hash"] == HASH
 
 

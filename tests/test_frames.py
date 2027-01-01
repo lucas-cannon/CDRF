@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import cdrf
 import pytest
+from cdrf.core import matches
 from cdrf.frames import Tf, rpy_matrix, rpy_of
 
 from newform import EXAMPLE, ROOT, edit, pinned, problems, read, schema, using
@@ -58,11 +59,12 @@ def from4(path, root):
     shared = graph.get("shared", {})
     features = lambda t: {f: {k: v for k, v in d.items() if k != "shared"} for f, d in t.get("features", {}).items()
                           if d["type"] != "anchor" and "default" in d}
-    end = lambda e, side: {"node": [e[side]], "port": [e[f"{side}_port"]]}
+    end = lambda e, side: {"port_type": [f"{e[side]}.{p}" for p in space["node_types"][e[side]]["ports"]
+                                       if matches(e[f"{side}_port"], p)]}
     return {"cdrf": "5.0", "space": {
         "name": space["name"], "schemas": {"graph": {"version": "1.0"}, "frames": {"version": "1.0"}},
         "parameters": space.get("parameters", {}),
-        "node_types": {i: {"features": features(t), "graph": {"ports": {p: {} for p in t["ports"]}}, "frames": {"ports": t["ports"]}}
+        "node_types": {i: {"features": features(t), "graph": {"ports": {p: {"type": f"{i}.{p}"} for p in t["ports"]}}, "frames": {"ports": t["ports"]}}
                        for i, t in space["node_types"].items()},
         "edge_types": {i: {"graph": {"ends": {s: end(e, s) for s in ("parent", "child")}},
                            **({"frames": {"ends": {"child": e["mate"]}}} if "mate" in e else {})}
@@ -206,7 +208,7 @@ def test_a_port_known_only_in_a_robot_has_a_pose_there():
     data = edit(EXAMPLE, f"{T}|Knee|frames|ports", {"in": {"xyz": ["${0 * len(graph.nodes())}", 0, 0]}})
     assert "/robots/walker/nodes/l0: port 'out' has no pose" in problems(data)
     data = edit(EXAMPLE, f"{T}|Knee|frames|ports|in", {"xyz": ["${0 * len(graph.nodes())}", 0, 0]})
-    said = problems(edit(data, f"{T}|Unused", {"graph": {"ports": {"q": {}}}}))
+    said = problems(edit(data, f"{T}|Unused", {"graph": {"ports": {"q": {"type": "q"}}}}))
     assert said == "/space/node_types/Unused: port 'q' has no pose in frames.ports", "a type that waits hides no other"
 
 

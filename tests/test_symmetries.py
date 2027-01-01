@@ -30,7 +30,7 @@ def part(turns=(), rounds=(), ports=None):
     """A file with one part, with no ports unless they are given as name → (type, place)."""
     ports = ports or {}
     return {"cdrf": "5.0", "space": {"name": "t/part", "schemas": {s: {"version": "1.0"} for s in ("graph", "frames", "symmetries")}, "node_types": {
-        "P": {"graph": {"ports": {n: {"type": t} if t else {} for n, (t, _) in ports.items()}},
+        "P": {"graph": {"ports": {n: {"type": t} for n, (t, _) in ports.items()}},
               "frames": {"ports": {n: {"xyz": list(at)} for n, (_, at) in ports.items()}},
               "symmetries": {"turns": list(turns), "round": list(rounds)}}}}}
 
@@ -160,7 +160,6 @@ def test_the_check_is_quick_enough_to_run_in_every_robot():
     ([turn(Z, 4)], [], {"a": ("s", X), "b": ("s", Y)}, "a turn of order 4 takes port 'b' to"),
     ([turn(Z, 4)], [], {"a": ("s", X), "b": ("s", Y)}, "where there is no port"),
     ([turn(Z, 2)], [], {"a": ("s", X), "b": ("t", [-1, 0, 0])}, "a turn of order 2 takes port 'a' to port 'b', but not every port"),
-    ([turn(Z, 2)], [], {"a": ("s", X), "b": (None, [-1, 0, 0])}, "of the same type"),
     ([turn(Z, 2)], [], {"a": ("s", X), "b": ("s", X), "c": ("s", [-1, 0, 0])}, "not every port there has one"),
     ([turn(Z, 70000)], [], {"a": ("s", [0.01, 0, 0])}, "to more places than there are ports of its type"),
     ([turn(Z, 2), turn(X, 2)], [], {"a": ("s", [0, 1, 0.2]), "b": ("s", [0, -1, 0.2])}, "a turn of order 2 takes port 'a' to [0"),
@@ -168,7 +167,7 @@ def test_the_check_is_quick_enough_to_run_in_every_robot():
     ([turn(Z, 4)], [], {n: ("s", at) for n, at in zip("abcd", ([0.010001, 0, 0], [0, 0.01, 0], [-0.01, 0, 0], [0, -0.01, 0]))}, ""),
     ([], [round_(Z)], {"a": ("s", X)}, "port 'a' is not on the round axis"),
     ([turn(Z, 2)], [], {"a": ("s", X), "b": ("s", [-1, 0, 0])}, ""),
-    ([turn(Z, 2, (0.5, 0, 0))], [], {"a": (None, X), "b": (None, [0, 0, 0])}, ""),
+    ([turn(Z, 2, (0.5, 0, 0))], [], {"a": ("s", X), "b": ("s", [0, 0, 0])}, ""),
     ([turn(Z, 2)], [], {"a": ("s", X), "b": ("t", [-1, 0, 0]), "c": ("s", [-1, 0, 0]), "d": ("t", X)}, ""),
     ([], [round_(Z)], {"a": ("s", [0, 0, 2]), "b": ("t", [0, 0, 0])}, ""),
 ])
