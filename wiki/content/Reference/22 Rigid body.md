@@ -49,5 +49,5 @@ On a node type, worked out and never written (§14.4):
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Reference/16 Shapes|§19 Shapes]] · [[Reference/17 Visual|§20 Visual]] · [[Reference/18 Collision|§21 Collision]] · [[Reference/19 Mass|§22 Mass]] · [[Reference/20 Materials|§23 Materials]]: what it brings together
-- [[Concepts/Space/Node types/Body/index|Body]] · [[Mass and inertia]]: in plain words, still as in format 4.0
+- [[Concepts/Space/Node types/Body/index|Body]] · [[Mass and inertia]]: in plain words
 <!-- /wiki -->
