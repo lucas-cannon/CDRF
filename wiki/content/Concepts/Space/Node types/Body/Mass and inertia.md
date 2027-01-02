@@ -25,7 +25,7 @@ illustration:
   with no `inertia` the part is a point mass.
 - **From shapes** (`rigid_body`). Each shape that collides counts `density × volume`, filled evenly. Where two
   overlap, both count.
-  - The density is `rigid_body.density` for the whole body, else the shape's [[Materials|material]]'s.
+  - The density is `rigid_body.density` for the whole body, else the shape's [[Concepts/Space/Materials|material]]'s.
   - `"solid": "visual"` fills the shapes that are drawn instead.
   - A mesh is filled as its convex hull when it collides as one, else as it is, and it must then be closed.
 - **The result** is `rigid_body.inertial`: `mass`, `com` and `inertia`. In Python,
@@ -47,5 +47,5 @@ CDRF works out mass and inertia itself, and the [[MJCF converter]] always writes
 
 ## Relates To
 - [[Concepts/Space/Node types/Body/index|Body]]: parent
-- [[Materials]]: density
-- [[Shapes]]: what has volume
+- [[Concepts/Space/Materials|Materials]]: density
+- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: what has volume

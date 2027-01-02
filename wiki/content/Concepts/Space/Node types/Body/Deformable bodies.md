@@ -22,7 +22,7 @@ gripper's soft pad is a short silicone cable:
 | `shell` | a triangle surface `mesh` and a `thickness` |
 | `cable` | `length`, `radius`, `segments`; laid along the node's +x |
 
-- Its material must have `elastic` (Young's modulus, Poisson's ratio, damping). See [[Materials]].
+- Its material must have `elastic` (Young's modulus, Poisson's ratio, damping). See [[Concepts/Space/Materials|Materials]].
 - Mass is density × volume. [[Resolve]] works it out for cables only so far.
 - Ports attach to the mesh vertices within 1 mm of the port origin, or the nearest vertex.
 
@@ -39,4 +39,4 @@ carry.
 
 ## Relates To
 - [[Concepts/Space/Node types/Body/index|Body]]: parent
-- [[Materials]]: `elastic`
+- [[Concepts/Space/Materials|Materials]]: `elastic`

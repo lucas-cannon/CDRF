@@ -30,9 +30,9 @@ What a shape is for:
 
 - **`visual.shapes`** lists those that are drawn, each with a `color` (rgba, 0–1) or a `texture`. A part with no
   `visual` data says nothing of its looks, and a program may show the shapes that collide.
-- **`collision.shapes`** lists those that collide: see [[Collision]]. A mesh may say how: as its convex `hull` (the
+- **`collision.shapes`** lists those that collide: see [[Concepts/Space/Collision|Collision]]. A mesh may say how: as its convex `hull` (the
   default), in convex pieces (`decompose`), or `exact`.
-- **`materials.shapes`** and **`contact.shapes`** say what each is made of and how it touches: see [[Materials]].
+- **`materials.shapes`** and **`contact.shapes`** say what each is made of and how it touches: see [[Concepts/Space/Materials|Materials]].
 
 When what is drawn differs from what collides, they are two shapes.
 
@@ -59,6 +59,6 @@ converters for VSim and URDF are not on this branch.
 
 ## Relates To
 - [[Concepts/Space/Node types/Body/index|Body]]: parent
-- [[Materials]]: what a shape is made of
-- [[Collision]]: which shapes can touch
+- [[Concepts/Space/Materials|Materials]]: what a shape is made of
+- [[Concepts/Space/Collision|Collision]]: which shapes can touch
 - [[Mass and inertia]]: shapes give a mass

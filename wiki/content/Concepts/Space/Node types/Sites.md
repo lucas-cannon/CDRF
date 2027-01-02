@@ -3,7 +3,7 @@ title: Sites
 tags: [leaf]
 ---
 > **Format 4.0.** Format 5.0 has no sites. This page describes those of format 4.0. In the new form a sensor has a pose
-> of its own ([[Sensors]]), and tendon routes and thrusters have no schema yet. Links to other pages lead to the new
+> of its own ([[Concepts/Space/Node types/Sensors|Sensors]]), and tendon routes and thrusters have no schema yet. Links to other pages lead to the new
 > form.
 
 > **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]].
@@ -18,7 +18,7 @@ thruster. The walker's knee has a force sensor at its tip:
 
 ## Details
 A site is a frame (`xyz` and `rpy` or `quat` inline) plus, optionally:
-- **`sensor`**: what it measures. See [[Sensors]].
+- **`sensor`**: what it measures. See [[Concepts/Space/Node types/Sensors|Sensors]].
 - **`wrap`**: a sphere or cylinder a spatial tendon wraps around. See [[Tendons]].
 
 Sites are also where tendon routes pass (`{"site": "base.anchor0"}`), where a slider-crank's crank and rail
@@ -38,7 +38,7 @@ collide. See [[Output names]].
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
-- [[Sensors]]: what a site measures
+- [[Concepts/Space/Node types/Sensors|Sensors]]: what a site measures
 - [[Tendons]]: routes and wraps
 - [[Slider cranks]]: the crank and the rail
-- [[Drives]]: site transmissions
+- [[Concepts/Space/Node types/Drives|Drives]]: site transmissions

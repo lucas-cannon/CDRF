@@ -218,34 +218,34 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `space.parameters` | Knobs of the whole space. Any expression can read them, and a robot may set them. | [[Parameters]] |
 | `space.parameters.scale` | One size knob, from 0.5 to 2. Only the torso's size and slots use it. | [[Parameters]] |
 | `space.parameters.knee_radius` | The one radius of all the knees in a robot. | [[Parameters]] |
-| `space.material_types` | What parts are made of. Plastic has a density, from which masses are worked out, and a surface with friction and bounce. | [[Materials]] |
+| `space.material_types` | What parts are made of. Plastic has a density, from which masses are worked out, and a surface with friction and bounce. | [[Concepts/Space/Materials\|Materials]] |
 | `space.node_types` | The kinds of part. The slash in `Foot/Flat` is only part of its name, but lets one pattern match every foot. | [[Concepts/Space/Node types/index\|Node types]] |
 | `space.node_types.Torso` | A ball with two slots for legs. | [[Concepts/Space/Node types/index\|Node types]] |
 | `space.node_types.Torso.graph` | Its two ports, both of type `slot`, so whatever fits one fits the other. | [[Ports]] |
 | `space.node_types.Torso.frames` | Where the two ports are, on opposite sides. They move outwards as `scale` grows, and are turned so the legs point down. | [[Ports]], [[Frames and units]] |
-| `space.node_types.Torso.shapes` | Its one shape, a sphere called `ball`. The blocks after it say that it is drawn, that it collides, and that it is plastic. | [[Shapes]] |
+| `space.node_types.Torso.shapes` | Its one shape, a sphere called `ball`. The blocks after it say that it is drawn, that it collides, and that it is plastic. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]] |
 | `space.node_types.Torso.rigid_body` | The torso is a rigid body. Nothing states its mass, so it is worked out from the shape and the density. | [[Mass and inertia]] |
-| `space.node_types.Torso.joints` | How it moves against the world when a robot anchors it: slide in x, slide in z, and turn about y. No motor drives these. | [[Anchors]], [[Joints]] |
-| `space.node_types.Torso.joint_limits` | The two slides are kept within 100 m. | [[Joints]] |
+| `space.node_types.Torso.joints` | How it moves against the world when a robot anchors it: slide in x, slide in z, and turn about y. No motor drives these. | [[Anchors]], [[Concepts/Space/Edge types/Joints\|Joints]] |
+| `space.node_types.Torso.joint_limits` | The two slides are kept within 100 m. | [[Concepts/Space/Edge types/Joints\|Joints]] |
 | `space.node_types.Knee` | One leg segment: a capsule with a force sensor. | [[Concepts/Space/Node types/index\|Node types]] |
 | `space.node_types.Knee.features.length` | Each knee picks its own length, from 1 to 8 cm. `r0` doesn't, so it gets the default, 5 cm. | [[Features]] |
 | `space.node_types.Knee.graph` | Its ports `in` and `out`. They have types of their own, so that nothing can be joined to the wrong end. | [[Ports]] |
 | `space.node_types.Knee.frames` | `in` is at the top and `out` at the far end. `${length}` is an expression, so `out` is further away on a longer knee. | [[Ports]], [[Expressions]] |
-| `space.node_types.Knee.shapes` | A capsule that follows the knee's `length` and the space's `knee_radius`. | [[Shapes]], [[Expressions]] |
-| `space.node_types.Knee.sensors` | A force sensor at the far end. | [[Sensors]] |
-| `space.node_types.Foot/Flat` | A flat box foot. | [[Shapes]] |
-| `space.node_types.Foot/Flat.contact` | The sole replaces the plastic's friction with more grip. | [[Materials]] |
-| `space.node_types.Foot/Ball` | A ball foot. Its port has the same type as the flat foot's, so it fits wherever that does. | [[Shapes]], [[Ports]] |
+| `space.node_types.Knee.shapes` | A capsule that follows the knee's `length` and the space's `knee_radius`. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]], [[Expressions]] |
+| `space.node_types.Knee.sensors` | A force sensor at the far end. | [[Concepts/Space/Node types/Sensors\|Sensors]] |
+| `space.node_types.Foot/Flat` | A flat box foot. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]] |
+| `space.node_types.Foot/Flat.contact` | The sole replaces the plastic's friction with more grip. | [[Concepts/Space/Materials\|Materials]] |
+| `space.node_types.Foot/Ball` | A ball foot. Its port has the same type as the flat foot's, so it fits wherever that does. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]], [[Ports]] |
 | `space.node_types.Foot/Ball.features` | `pattern` is a feature of the author's own, which nothing reads. A converter lists it in the sidecar. | [[Features]], [[Sidecar]] |
 | `space.edge_types` | The joins allowed. If no edge type allows a connection, a robot can't have it. | [[Concepts/Space/Edge types/index\|Edge types]] |
 | `space.edge_types.torso_knee` | A knee may hang off either torso slot, on a hinge. | [[Concepts/Space/Edge types/index\|Edge types]] |
 | `space.edge_types.torso_knee.graph` | Its two ends, and the types of port each takes. Neither end is a parent. | [[Ports]] |
-| `space.edge_types.torso_knee.joints` | One hinge about y. A positive value moves the leg, and it starts at 0.5 rad. | [[Joints]] |
-| `space.edge_types.torso_knee.joint_limits` | The hinge has stops at ±1.5 rad, and limits on torque and speed. | [[Joints]] |
-| `space.edge_types.torso_knee.joint_dynamics` | What resists the hinge: damping, and the inertia of the motor's turning parts. | [[Joints]] |
-| `space.edge_types.torso_knee.drives` | The motor that turns the hinge. It is mounted in the leg. | [[Drives]] |
-| `space.edge_types.knee_knee` | A knee may hang off another knee, on a hinge whose motor is in the lower one. | [[Joints]], [[Drives]] |
-| `space.edge_types.knee_foot` | Any part with a port of type `foot_in` may go on the end of a knee. The motor is in the knee, so a foot needs none. | [[Joints]], [[Drives]] |
+| `space.edge_types.torso_knee.joints` | One hinge about y. A positive value moves the leg, and it starts at 0.5 rad. | [[Concepts/Space/Edge types/Joints\|Joints]] |
+| `space.edge_types.torso_knee.joint_limits` | The hinge has stops at ±1.5 rad, and limits on torque and speed. | [[Concepts/Space/Edge types/Joints\|Joints]] |
+| `space.edge_types.torso_knee.joint_dynamics` | What resists the hinge: damping, and the inertia of the motor's turning parts. | [[Concepts/Space/Edge types/Joints\|Joints]] |
+| `space.edge_types.torso_knee.drives` | The motor that turns the hinge. It is mounted in the leg. | [[Concepts/Space/Node types/Drives\|Drives]] |
+| `space.edge_types.knee_knee` | A knee may hang off another knee, on a hinge whose motor is in the lower one. | [[Concepts/Space/Edge types/Joints\|Joints]], [[Concepts/Space/Node types/Drives\|Drives]] |
+| `space.edge_types.knee_foot` | Any part with a port of type `foot_in` may go on the end of a knee. The motor is in the knee, so a foot needs none. | [[Concepts/Space/Edge types/Joints\|Joints]], [[Concepts/Space/Node types/Drives\|Drives]] |
 | `space.constraints` | Rules every robot must keep: a knee is at least as long as it is wide, the robot is one piece with no loop, and it has at most eight motors. | [[Constraints]] |
 | `robots.walker` | One robot built from the space, named `walker`. A file may hold many. | [[Concepts/Graph/index\|Graph]] |
 | `robots.walker.space` | Which space this robot uses. The hash is the space's fingerprint: if the catalogue changes, it no longer matches and `cdrf check` says so. | [[Space hash]] |

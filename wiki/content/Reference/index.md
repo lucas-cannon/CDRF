@@ -66,7 +66,7 @@ Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cd
 - [[Reference/30 Symmetries|§33 Symmetries]]: the `symmetries` schema: the turns that leave a part the same
 - [[Reference/31 Rigid merging|§34 Rigid merging]]: which parts a simulator may make one body
 - [[Reference/32 Solver|§35 Solver]]: time step, integrator, and the mass of bodies a converter adds
-- [[Schema map]]: a picture of how the schemas fit together, drawn from their definitions
+- [[Schemas/index|Schema map]]: a picture of how the schemas fit together, drawn from their definitions
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent

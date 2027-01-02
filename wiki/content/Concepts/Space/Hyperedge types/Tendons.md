@@ -52,7 +52,7 @@ phalanx, to the fingertip, and a position-controlled motor pulls it:
   no ends; the length is reported as dropped.
 - **MJCF effort** caps the drive's force after `gear`, as on any drive. MuJoCo's `forcerange` comes before `gear`, so
   the converter divides a `torque` drive's limits by its `gear`.
-- **MJCF stability.** Strong drive gains, damping or stiffness can be unstable on light parts: see [[Drives]].
+- **MJCF stability.** Strong drive gains, damping or stiffness can be unstable on light parts: see [[Concepts/Space/Node types/Drives|Drives]].
 - **VSim** has tendons only through its API, which the [[Sidecar]]'s `applied` is meant to carry.
 
 ## Reference
@@ -62,4 +62,4 @@ phalanx, to the fingertip, and a position-controlled motor pulls it:
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent
 - [[Sites]]: routes and wraps
-- [[Drives]]: a tendon's actuator
+- [[Concepts/Space/Node types/Drives|Drives]]: a tendon's actuator

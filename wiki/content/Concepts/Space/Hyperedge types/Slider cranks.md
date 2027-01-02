@@ -39,7 +39,7 @@ fixed length passes the push to the crank. An illustration (neither example has 
 |---|---|---|---|
 | slider-crank | reported | an actuator named after it, with `cranksite`, `slidersite` and `cranklength` | reported |
 
-- **MJCF drives** are `torque`, `position` or `velocity`. [[Drives]] covers their forces, their stability and
+- **MJCF drives** are `torque`, `position` or `velocity`. [[Concepts/Space/Node types/Drives|Drives]] covers their forces, their stability and
   which ones can't be written. Without its drive, all that is left of a slider-crank is its two sites; the drive is
   reported.
 - **MJCF reach.** The rod can't reach the rail when the crank is farther from the rail's line than `rod_length`.
@@ -53,4 +53,4 @@ fixed length passes the push to the crank. An illustration (neither example has 
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent
 - [[Sites]]: the crank and the rail
-- [[Drives]]: what pushes the pin
+- [[Concepts/Space/Node types/Drives|Drives]]: what pushes the pin

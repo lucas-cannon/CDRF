@@ -63,7 +63,7 @@ How two touching surfaces combine is up to the simulator. The converters for VSi
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
-- [[Shapes]]: what names a material
+- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: what names a material
 - [[Mass and inertia]]: how density becomes mass
-- [[Collision]]: which shapes can touch
+- [[Concepts/Space/Collision|Collision]]: which shapes can touch
 - [[Sidecar]]: where reports go

@@ -21,7 +21,7 @@ An illustration of the rest: no palm hits its own fingers, and in one robot a fi
 ```
 
 ## Details
-- **Shapes.** `collision.shapes` lists which of a part's [[Shapes]] collide, each with an optional `group` and, for a
+- **Shapes.** `collision.shapes` lists which of a part's [[Concepts/Space/Node types/Body/Shapes|Shapes]] collide, each with an optional `group` and, for a
   mesh, how `convex` to take it.
 - **Joined parts.** The two nodes of an edge never collide, unless the edge type says `"collision": {"collide": true}`.
 - **Left out.** `exclude` on the space lists pairs of [[Patterns]] over node types. `exclude` on a robot lists pairs
@@ -30,7 +30,7 @@ An illustration of the rest: no palm hits its own fingers, and in one robot a fi
   shape that names none is in `default`, which collides with everything. `world` means everything outside the robot
   (the floor, objects).
 - **Either way round.** Two shapes can touch when *either* group lists the other.
-- **Nothing on friction.** What happens when two shapes touch is the `contact` schema's: see [[Materials]].
+- **Nothing on friction.** What happens when two shapes touch is the `contact` schema's: see [[Concepts/Space/Materials|Materials]].
 
 In Python, `cdrf.collision_pairs(robot)` gives the pairs of nodes to check.
 
@@ -62,6 +62,6 @@ The converters for VSim and URDF are not on this branch.
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
-- [[Shapes]]: what collides
-- [[Materials]]: what happens where shapes touch
+- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: what collides
+- [[Concepts/Space/Materials|Materials]]: what happens where shapes touch
 - [[Concepts/Space/Edge types/index|Edge types]]: `collide` on a join

@@ -58,8 +58,8 @@ Simulators have no notion of a space: a converter writes one robot. The [[Sideca
 - [[Concepts/Space/Edge types/index|Edge types]]: the permitted joins
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: relations over several parts or joins
 - [[Parameters]]: knobs of the whole space
-- [[Materials]]: density, friction, contact
-- [[Collision]]: what can touch what
+- [[Concepts/Space/Materials|Materials]]: density, friction, contact
+- [[Concepts/Space/Collision|Collision]]: what can touch what
 - [[Constraints]]: rules every robot keeps
 - [[Assets]]: the files a space uses, hashed
 - [[Settings]]: format 4.0's simulator settings

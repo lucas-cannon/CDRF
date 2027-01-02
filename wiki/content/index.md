@@ -53,12 +53,12 @@ slots, knees, and flat or ball feet. Anything else says so.
   "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"}
   ```
 - **[[Parameters]]**: knobs for the whole space, like an overall `scale`.
-- **[[Materials]]**: what parts are made of: density, friction, bounce.
+- **[[Concepts/Space/Materials|Materials]]**: what parts are made of: density, friction, bounce.
 
   ```json
   "plastic": {"materials": {"density": 1000}, "contact": {"surface": {"friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}}}
   ```
-- **[[Collision]]** and **[[Constraints]]**: who may bump into whom, and rules every robot must keep ("a knee is
+- **[[Concepts/Space/Collision|Collision]]** and **[[Constraints]]**: who may bump into whom, and rules every robot must keep ("a knee is
   longer than it is wide").
 
 ### What's in a robot
@@ -85,7 +85,7 @@ anything the simulator couldn't hold. See [[Pipeline/index|Pipeline]].
 - Writing a file: [[Writing a space]], then [[Reference/index|Reference]] for every field.
 - Using it: [[Python API]], [[Command line]].
 - Why it is the way it is: [[Decisions/index|Decisions]].
-- A word you don't know: [[Glossary]].
+- A word you don't know: [[Concepts/Glossary|Glossary]].
 
 In the graph view, colour shows the Section, larger dots are Nodes (pages that group others), and the ringed dot is
 the page you are on.
@@ -97,3 +97,6 @@ the page you are on.
 - [[Pipeline/index|Pipeline]]: what happens to a file: reading, layout, hashing, converters
 - [[Guides/index|Guides]]: the CLI, the Python API, writing a space
 - [[Decisions/index|Decisions]]: choices made in the format and why
+- [[Schemas/index|Schemas]]: a page for each schema, and a map of how they fit together
+- [[Glossary|Glossary of pages]]: each page in one line
+- [[Code map]]: which page explains which file of the package

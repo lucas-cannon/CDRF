@@ -31,7 +31,7 @@ schema is defined is in [[Reference/11 Schemas|§14 Schemas]]; each standard one
 
 Some ideas cut across both halves: [[Features]] (the knobs on every type), [[Expressions]] (numbers that depend on
 features), [[Patterns]] (naming many types at once), and [[Frames and units]]. New words are defined in the
-[[Glossary]].
+[[Concepts/Glossary|Glossary]].
 
 A few pages describe a part of format 4.0 that no schema holds yet, or that is gone. Each says so at its top.
 
@@ -42,7 +42,7 @@ A few pages describe a part of format 4.0 that no schema holds yet, or that is g
 - [[Expressions]]: `${…}` values computed from features
 - [[Patterns]]: `Name` and `re:` selectors over types
 - [[Frames and units]]: positions, rotations, SI units
-- [[Glossary]]: every term in one place
+- [[Concepts/Glossary|Glossary]]: every term in one place
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent

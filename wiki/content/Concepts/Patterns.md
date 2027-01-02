@@ -24,7 +24,7 @@ A field that takes patterns takes a list of them, and selects what any of them m
 
 - the types a [[Constraints|constraint]] is checked on;
 - the node or edge types that can play a role of a [[Concepts/Space/Hyperedge types/index|hyperedge type]];
-- the pairs of node types that never collide ([[Collision]]);
+- the pairs of node types that never collide ([[Concepts/Space/Collision|Collision]]);
 - a schema's functions and rules, as in `graph.nodes(["re:Foot/.*"])`.
 
 A type's name may contain `/`, so a family can share a prefix (`Foot/Flat`, `Foot/Ball`) and a regex picks the family.
@@ -53,5 +53,5 @@ A list of patterns, or a `re:` over names, says the same.
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent
-- [[Constraints]] · [[Collision]] · [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: where they are used
+- [[Constraints]] · [[Concepts/Space/Collision|Collision]] · [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: where they are used
 - [[Ports]]: how joins are allowed instead

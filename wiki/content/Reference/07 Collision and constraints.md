@@ -5,7 +5,7 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 Which shapes collide with which, and the boolean rules every graph must keep.
-Plain-words versions: [[Collision]], [[Constraints]].
+Plain-words versions: [[Concepts/Space/Collision|Collision]], [[Constraints]].
 <!-- /wiki -->
 ## 9. Collision and constraints
 
@@ -13,7 +13,7 @@ Plain-words versions: [[Collision]], [[Constraints]].
 
 > **Format 4.0.** This section describes the format before it was split into schemas. Rigid shapes now have `collision` (§21).
 <!-- wiki -->
-What this is → [[Collision]]
+What this is → [[Concepts/Space/Collision|Collision]]
 <!-- /wiki -->
 
 ```json
@@ -61,5 +61,5 @@ What this is → [[Constraints]]
 
 ## Relates To
 - [[Reference/index|Reference]]: parent
-- [[Collision]] · [[Constraints]]: in plain words
+- [[Concepts/Space/Collision|Collision]] · [[Constraints]]: in plain words
 <!-- /wiki -->

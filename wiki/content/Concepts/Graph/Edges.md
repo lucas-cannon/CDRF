@@ -39,4 +39,4 @@ part. The converters for VSim and URDF are not on this branch.
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent
 - [[Concepts/Space/Edge types/index|Edge types]]: the permission
-- [[Joints]]: what an edge's start and range are about
+- [[Concepts/Space/Edge types/Joints|Joints]]: what an edge's start and range are about

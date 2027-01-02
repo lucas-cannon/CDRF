@@ -21,7 +21,7 @@ motor; this is the one between two knees, mounted in the lower one:
   action, and `time_constant` adds a first-order lag.
 - **Where it is mounted.** `end` names the end whose part carries the motor. It changes nothing in how the joint
   moves; it is for what depends on where the motor is.
-- **What is not here.** The axis, limits, damping and armature are the [[Joints|joint]]'s, in schemas of their own,
+- **What is not here.** The axis, limits, damping and armature are the [[Concepts/Space/Edge types/Joints|joint]]'s, in schemas of their own,
   and hold whether or not anything drives it. So is the most torque: `joint_limits.effort`, measured at the joint,
   after the gear.
 - **Asking about it.** Constraints call `drives.all()`, as the walker's `len(drives.all()) <= 8` does.
@@ -64,6 +64,6 @@ The converters for VSim and URDF are not on this branch.
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
-- [[Joints]]: what a drive points at
+- [[Concepts/Space/Edge types/Joints|Joints]]: what a drive points at
 - [[Concepts/Space/Edge types/index|Edge types]]: where most drives are
 - [[Anchors]]: joints to the world can have drives

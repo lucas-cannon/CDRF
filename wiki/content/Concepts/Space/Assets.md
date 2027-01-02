@@ -17,7 +17,7 @@ An illustration (the walker uses no files):
 ## Details
 - **Paths** are relative to the `.cdrf` file, use `/`, are never absolute and never contain `..`. A space and its
   files travel as one folder.
-- **Used by path.** A [[Shapes|shape]] names a mesh by its path in this table, as does the entry of a schema that the
+- **Used by path.** A [[Concepts/Space/Node types/Body/Shapes|shape]] names a mesh by its path in this table, as does the entry of a schema that the
   space brings.
 - **Meshes** carry geometry only. Mass comes from a density times the mesh's volume, or is stated: see
   [[Mass and inertia]].
@@ -39,6 +39,6 @@ this branch.
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
-- [[Shapes]]: where meshes are used
+- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: where meshes are used
 - [[Space hash]]: files enter it through their hashes
 - [[Command line]]: `cdrf files`

@@ -23,7 +23,7 @@ free.
 ## Details
 - **`frames.anchor`** is a [[Frames and units|pose]] in the world frame. On a node it holds that node; on a node type,
   every node of the type, though a node may set its own.
-- **Joints to the world** are a node type's `joints`, written as on an edge type (see [[Joints]]) but without `moves`:
+- **Joints to the world** are a node type's `joints`, written as on an edge type (see [[Concepts/Space/Edge types/Joints|Joints]]) but without `moves`:
   the world is always held. They do nothing while a node has no anchor. Limits, springs and drives go beside them: the
   torso's `joint_limits.range` keeps it within 100 m.
 - **Any number of nodes** may be anchored. An anchor makes no node the [[Root]], and a root needs none.
@@ -48,5 +48,5 @@ The converters for VSim and URDF are not on this branch.
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
 - [[Root]]: often the anchored part
-- [[Joints]]: how it may move from there
+- [[Concepts/Space/Edge types/Joints|Joints]]: how it may move from there
 - [[Layout]]: where an anchored root starts

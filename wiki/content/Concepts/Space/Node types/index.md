@@ -31,10 +31,10 @@ those that have nothing to say of it.
 |---|---|---|
 | `graph` | the ports, each with its type | [[Ports]] |
 | `frames` | where each port is, and where a part is held to the world | [[Ports]], [[Anchors]] |
-| `shapes`, `visual`, `collision` | its geometry, and which of it is drawn and collides | [[Shapes]] |
-| `materials`, `contact` | what its shapes are made of, and how they touch | [[Materials]] |
+| `shapes`, `visual`, `collision` | its geometry, and which of it is drawn and collides | [[Concepts/Space/Node types/Body/Shapes\|Shapes]] |
+| `materials`, `contact` | what its shapes are made of, and how they touch | [[Concepts/Space/Materials\|Materials]] |
 | `mass`, `rigid_body` | what it weighs, stated or worked out | [[Concepts/Space/Node types/Body/index\|Body]] |
-| `sensors` | what it senses, and where | [[Sensors]] |
+| `sensors` | what it senses, and where | [[Concepts/Space/Node types/Sensors\|Sensors]] |
 | `joints`, `joint_limits`, `drives` and the like | how it moves against the world, when it is anchored | [[Anchors]] |
 | `symmetries` | the turns that leave it the same | [[Reference/30 Symmetries\|§33 Symmetries]] |
 | `rigid_merging` | whether a simulator may merge it into the part it is fixed to | [[Reference/31 Rigid merging\|§34 Rigid merging]] |
@@ -42,7 +42,7 @@ those that have nothing to say of it.
 Everything with a place is given in the part's **node frame**.
 
 A motor is not on the part that carries it: it is on the join whose joint it drives, and may say at which end it is
-mounted. See [[Drives]].
+mounted. See [[Concepts/Space/Node types/Drives|Drives]].
 
 Names may contain `/` to group a family (`Foot/Flat`, `Foot/Ball`) for [[Patterns]] to match.
 
@@ -61,8 +61,8 @@ In MJCF a node is a body named by its node id, unless it is merged into the body
 ## Contains
 - [[Ports]]: where edges attach
 - [[Concepts/Space/Node types/Body/index|Body]]: shapes and mass
-- [[Sensors]]: what a part senses
-- [[Drives]]: motors, which are now on edge types
+- [[Concepts/Space/Node types/Sensors|Sensors]]: what a part senses
+- [[Concepts/Space/Node types/Drives|Drives]]: motors, which are now on edge types
 - [[Anchors]]: holding a node to the world
 - [[Root]]: the node a piece of a robot is laid out from
 - [[Sites]]: format 4.0's marked spots

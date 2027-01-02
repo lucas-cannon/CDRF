@@ -34,7 +34,7 @@ Each joint has a name, and every schema that says something of it uses that name
   - `effort` and `velocity` cap it either way.
 - **`joint_dynamics`**: `damping`, dry `friction` and `armature`.
 - **`springs`**: a `stiffness` and a `rest` that the joint is pulled towards.
-- **`drives`**: what drives it. A joint without one is passive. See [[Drives]].
+- **`drives`**: what drives it. A joint without one is passive. See [[Concepts/Space/Node types/Drives|Drives]].
 
 In Python, `cdrf.robot_joints(robot)` lists a robot's joints, and `cdrf.poses(robot, {("edges", "e0", "hinge"): 0.5})`
 gives every part's place with joints at those values.
@@ -74,6 +74,6 @@ small default. The converters for VSim and URDF are not on this branch.
 
 ## Relates To
 - [[Concepts/Space/Edge types/index|Edge types]]: parent
-- [[Drives]]: what drives a joint
+- [[Concepts/Space/Node types/Drives|Drives]]: what drives a joint
 - [[Edges]]: each edge's own start and range
 - [[Anchors]]: joints to the world
