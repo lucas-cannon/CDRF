@@ -4,7 +4,7 @@
   "description": "Named groups of parts on a robot, such as its fingers.",
   "builds_on": {"graph": "1.0"},
   "value_types": {
-    "Part": {"class": {
+    "Part": {"description": "one part of a component", "class": {
       "node": {"type": "ref<graph.nodes>", "description": "a part of the component"}
     }}
   },

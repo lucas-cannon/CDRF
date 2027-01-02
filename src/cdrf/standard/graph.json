@@ -4,45 +4,45 @@
   "description": "Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.",
   "starlark": "graph.star",
   "kinds": {
-    "node": {"types": "node_types", "instances": "nodes"},
-    "edge": {"types": "edge_types", "instances": "edges"},
-    "hyperedge": {"types": "hyperedge_types", "instances": "hyperedges"}
+    "node": {"types": "node_types", "instances": "nodes", "description": "a part"},
+    "edge": {"types": "edge_types", "instances": "edges", "description": "a join between two ports"},
+    "hyperedge": {"types": "hyperedge_types", "instances": "hyperedges", "description": "a relation over several parts or joins"}
   },
   "value_types": {
-    "Port": {"class": {
+    "Port": {"description": "a place on a part where an edge can attach", "class": {
       "type": {"type": "string", "plain": true, "description": "what sort of port it is, in the author's words: an end says which sorts it takes"}
     }},
-    "End": {"class": {
+    "End": {"description": "one of the two ends of an edge type, and what can be there", "class": {
       "port_type": {"type": "list<string>", "unique": true, "plain": true, "description": "the types of port it takes, on any node type"}
     }},
-    "Attachment": {"class": {
+    "Attachment": {"description": "what is at one end of an edge", "class": {
       "node": {"type": "ref<nodes>", "description": "the node at this end"},
       "port": {"type": "item<port@node>", "description": "the port of it that is used"}
     }},
-    "Role": {"class": {
+    "Role": {"description": "a place in a relation, and what can take it: node types or edge types, not both", "class": {
       "node": {"type": "select<node_types>", "optional": true, "description": "the node types that can play it"},
       "edge": {"type": "select<edge_types>", "optional": true, "description": "the edge types that can play it"}
     }},
-    "Member": {"class": {
-      "node": {"type": "ref<nodes>", "optional": true},
-      "edge": {"type": "ref<edges>", "optional": true}
+    "Member": {"description": "what plays a role: a node or an edge, as the role says", "class": {
+      "node": {"type": "ref<nodes>", "optional": true, "description": "the node that plays the role"},
+      "edge": {"type": "ref<edges>", "optional": true, "description": "the edge that plays the role"}
     }}
   },
   "on": {
     "node_types": {
-      "ports": {"type": "map<Port>", "names": "port", "default": {}}
+      "ports": {"type": "map<Port>", "names": "port", "default": {}, "description": "the places an edge can attach, by name"}
     },
     "edge_types": {
-      "ends": {"type": "map<End>", "names": "end"}
+      "ends": {"type": "map<End>", "names": "end", "description": "its two ends, by name; neither comes first"}
     },
     "edges": {
-      "ends": {"type": "map<item<end>,Attachment>", "reads": true}
+      "ends": {"type": "map<item<end>,Attachment>", "reads": true, "description": "the node and port at each end"}
     },
     "hyperedge_types": {
-      "roles": {"type": "map<Role>", "names": "role"}
+      "roles": {"type": "map<Role>", "names": "role", "description": "the places in the relation, by name"}
     },
     "hyperedges": {
-      "members": {"type": "map<item<role>,Member>", "reads": true}
+      "members": {"type": "map<item<role>,Member>", "reads": true, "description": "the node or edge that plays each role"}
     }
   },
   "rules": [
