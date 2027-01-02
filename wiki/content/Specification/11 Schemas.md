@@ -248,9 +248,9 @@ name them one by one:
 In Python, `cdrf.named_sets()` gives what each holds, and `cdrf.read(path, schemas=["kinematics"])` reads a file against one.
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
-- [[Reference/08 Graph|§10 Graph]] · [[Reference/15 Frames|§18 Frames]] · [[Reference/14 Components|§17 Components]] · [[Reference/23 Joints|§26 Joints]] · [[Reference/30 Symmetries|§33 Symmetries]] · [[Reference/31 Rigid merging|§34 Rigid merging]] · [[Reference/32 Solver|§35 Solver]]: some of the schemas there are
+- [[Specification/index|Specification]]: parent
+- [[Specification/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets
+- [[Specification/08 Graph|§10 Graph]] · [[Specification/15 Frames|§18 Frames]] · [[Specification/14 Components|§17 Components]] · [[Specification/23 Joints|§26 Joints]] · [[Specification/30 Symmetries|§33 Symmetries]] · [[Specification/31 Rigid merging|§34 Rigid merging]] · [[Specification/32 Solver|§35 Solver]]: some of the schemas there are
 - [[Schemas/index|Schema map]]: a picture of how those that come with `cdrf` fit together
 - [[Expressions are not code]]: why Starlark
 <!-- /wiki -->

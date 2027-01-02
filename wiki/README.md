@@ -39,7 +39,7 @@ stale. They need the packages `cdrf` needs, so run them with its environment.
 | `build_glossary.py` | `glossary` | `Glossary.md`, from each page's `summary` and `glossary.json` |
 | `build_sidebar.py` | | the order of the sidebar in `quartz.config.yaml`, from each page's `order` |
 | `build_vocabulary.py` | | `plugins/cdrf-json/vocabulary.json`, from the schemas |
-| `build_spec.py` | | `SPEC.md`, from `Reference/` |
+| `build_spec.py` | | `SPEC.md`, from `Specification/` |
 
 `pages.py` is what they share. Two data files are kept by hand: `glossary.json`, terms that have no page
 (`{"term": "what it is"}`), and `unclaimed.json`, files of the package that still wait for a page.

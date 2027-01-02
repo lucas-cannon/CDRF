@@ -35,7 +35,7 @@ In MJCF, parts that can't move against each other become one body, with their ma
 URDF are not on this branch.
 
 ## Reference
-- [[Reference/22 Rigid body|§25 Rigid body]]
+- [[Specification/22 Rigid body|§25 Rigid body]]
 
 ## Contains
 - [[Concepts/Space/Node types/Body/Shapes|Shapes]]: geometry, by name

@@ -138,6 +138,6 @@ A field on a type is one of three:
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
+- [[Specification/index|Specification]]: parent
 - [[Expressions]] · [[Features]] · [[Patterns]] · [[Feature values]]: what each is, in plain words
 <!-- /wiki -->

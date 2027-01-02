@@ -35,7 +35,7 @@ for groups.
 Simulators have no parameters: every value is worked out before a converter reads it.
 
 ## Reference
-- [[Reference/03 Space and parameters#5. Parameters|§5 Parameters]]
+- [[Specification/03 Space and parameters#5. Parameters|§5 Parameters]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

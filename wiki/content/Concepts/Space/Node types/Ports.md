@@ -34,8 +34,8 @@ The torso has two leg sockets, `slot0` and `slot1`, both of type `slot`.
 Ports are not written: a converter works out from them where each body and joint is.
 
 ## Reference
-- [[Reference/08 Graph#10.1 Ports|§10.1 Ports]]
-- [[Reference/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]]: their poses
+- [[Specification/08 Graph#10.1 Ports|§10.1 Ports]]
+- [[Specification/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]]: their poses
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

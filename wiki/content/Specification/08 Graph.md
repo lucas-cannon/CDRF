@@ -112,9 +112,9 @@ All of them need a robot. Hyperedges join nothing.
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
+- [[Specification/index|Specification]]: parent
 - [[Concepts/Graph/index|Graph]] · [[Nodes]] · [[Edges]] · [[Hyperedges]] · [[Ports]]: in plain words
-- [[Reference/11 Schemas|§14 Schemas]]: what a schema is
-- [[Reference/14 Components|§17 Components]]: names for groups of these nodes
-- [[Reference/15 Frames|§18 Frames]]: where they are
+- [[Specification/11 Schemas|§14 Schemas]]: what a schema is
+- [[Specification/14 Components|§17 Components]]: names for groups of these nodes
+- [[Specification/15 Frames|§18 Frames]]: where they are
 <!-- /wiki -->

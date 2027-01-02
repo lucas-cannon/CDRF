@@ -35,7 +35,7 @@ binary STL, so a text STL is written as a binary one under a new name. The conve
 this branch.
 
 ## Reference
-- [[Reference/03 Space and parameters#4.2 Files table|§4.2 Files table]]
+- [[Specification/03 Space and parameters#4.2 Files table|§4.2 Files table]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

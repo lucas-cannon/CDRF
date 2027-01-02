@@ -58,8 +58,8 @@ In MJCF, from the [[MJCF converter]]:
 How two touching surfaces combine is up to the simulator. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/20 Materials|§23 Materials]]
-- [[Reference/21 Contact|§24 Contact]]
+- [[Specification/20 Materials|§23 Materials]]
+- [[Specification/21 Contact|§24 Contact]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

@@ -51,7 +51,7 @@ A part with sensors, and with mass or shapes that collide, keeps a body of its o
 `force` or `torque` sensor. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/28 Sensors|§31 Sensors]]
+- [[Specification/28 Sensors|§31 Sensors]]
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

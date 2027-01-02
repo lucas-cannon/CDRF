@@ -29,8 +29,8 @@ in the space, `material_types`, and no instances.
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/16 Shapes|§19 Shapes]]: the shapes it names
-- [[Reference/21 Contact|§24 Contact]] · [[Reference/22 Rigid body|§25 Rigid body]]: what they are used for
+- [[Specification/index|Specification]]: parent
+- [[Specification/16 Shapes|§19 Shapes]]: the shapes it names
+- [[Specification/21 Contact|§24 Contact]] · [[Specification/22 Rigid body|§25 Rigid body]]: what they are used for
 - [[Concepts/Space/Materials|Materials]]: in plain words
 <!-- /wiki -->

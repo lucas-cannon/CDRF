@@ -32,7 +32,7 @@ In MJCF each root is a body directly under the world, and its piece hangs from i
 *not* a root is refused. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/15 Frames#18.3 Roots|§18.3 Roots]]
+- [[Specification/15 Frames#18.3 Roots|§18.3 Roots]]
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

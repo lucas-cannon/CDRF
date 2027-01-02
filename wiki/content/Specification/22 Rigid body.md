@@ -47,7 +47,7 @@ On a node type, worked out and never written (§14.4):
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/16 Shapes|§19 Shapes]] · [[Reference/17 Visual|§20 Visual]] · [[Reference/18 Collision|§21 Collision]] · [[Reference/19 Mass|§22 Mass]] · [[Reference/20 Materials|§23 Materials]]: what it brings together
+- [[Specification/index|Specification]]: parent
+- [[Specification/16 Shapes|§19 Shapes]] · [[Specification/17 Visual|§20 Visual]] · [[Specification/18 Collision|§21 Collision]] · [[Specification/19 Mass|§22 Mass]] · [[Specification/20 Materials|§23 Materials]]: what it brings together
 - [[Concepts/Space/Node types/Body/index|Body]] · [[Mass and inertia]]: in plain words
 <!-- /wiki -->

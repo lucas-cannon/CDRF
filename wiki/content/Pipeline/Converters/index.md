@@ -21,9 +21,9 @@ mjcf.save(made, "out/walker.xml")   # out/walker.xml + out/walker.xml.json (the 
 - **Trees.** Each separate piece of a robot is a tree of bodies of its own under the world, starting at its [[Root]].
   An edge may be entered from either end.
 - **Merging.** Parts that can't move against each other become one body, unless a sensor needs the further one apart or
-  [[Reference/31 Rigid merging|`rigid_merging`]] says no.
+  [[Specification/31 Rigid merging|`rigid_merging`]] says no.
 - **Stages.** Joints in series get a small **stage** body between them, with the mass that
-  [[Reference/32 Solver|`solver.stage`]] states, else a reported default.
+  [[Specification/32 Solver|`solver.stage`]] states, else a reported default.
 - **Names.** Every output name comes from the robot's ids by fixed rules: see [[Output names]].
 - **Strict.** With `strict=True` (or `--strict` on the command line) anything that would be emulated or dropped is
   refused instead.
@@ -66,7 +66,7 @@ In order of preference, a converter writes a thing natively; or to the sidecar, 
 emulates it and reports that; or drops it and reports that.
 
 ## Reference
-- [[Reference/09 Converters|§11 Converters]]
+- [[Specification/09 Converters|§11 Converters]]
 
 ## Contains
 - [[MJCF converter]]: MuJoCo XML

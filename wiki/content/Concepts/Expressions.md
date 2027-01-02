@@ -46,9 +46,9 @@ Change one knee's `length` and its port, shape and mass all follow.
 Simulators never see expressions: a converter reads every value worked out.
 
 ## Reference
-- [[Reference/02 Values#3.1 Expressions|§3.1 Expressions]]: the language
-- [[Reference/02 Values#3.2 Scope|§3.2 Scope]]: what a name reads where
-- [[Reference/13 What Starlark reads|§16 What Starlark reads]]: what a schema's functions see
+- [[Specification/02 Values#3.1 Expressions|§3.1 Expressions]]: the language
+- [[Specification/02 Values#3.2 Scope|§3.2 Scope]]: what a name reads where
+- [[Specification/13 What Starlark reads|§16 What Starlark reads]]: what a schema's functions see
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent

@@ -34,7 +34,7 @@ On a node type, and a node may set its own (§3.5):
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/09 Converters|§11 Converters]]: where it is used, and what else keeps a part apart
-- [[Reference/22 Rigid body|§25 Rigid body]]: the parts that are bodies
+- [[Specification/index|Specification]]: parent
+- [[Specification/09 Converters|§11 Converters]]: where it is used, and what else keeps a part apart
+- [[Specification/22 Rigid body|§25 Rigid body]]: the parts that are bodies
 <!-- /wiki -->

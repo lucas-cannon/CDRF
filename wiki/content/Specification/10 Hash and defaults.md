@@ -66,7 +66,7 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
+- [[Specification/index|Specification]]: parent
 - [[Space hash]]: in plain words
 - [[Decisions/index|Decisions]]: why `root: false` is dropped
 <!-- /wiki -->

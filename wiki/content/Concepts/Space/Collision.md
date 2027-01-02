@@ -58,7 +58,7 @@ Parts that can't move against each other are reported only when their edge says 
 The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/18 Collision|§21 Collision]]
+- [[Specification/18 Collision|§21 Collision]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

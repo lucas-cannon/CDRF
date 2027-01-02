@@ -54,13 +54,13 @@ With action `u`, joint position `q` and speed `q̇`:
   `effort` can hide it by capping the force, so MuJoCo may give no warning. It happens with MuJoCo's default
   integrator, Euler, roughly when `kd·timestep` (`kp·timestep` for a `velocity` drive) is over twice the joint's
   effective inertia, armature included. Lower the gain, shorten the time step, or state the `implicit` integrator in
-  `solver` ([[Reference/32 Solver|§35]]).
+  `solver` ([[Specification/32 Solver|§35]]).
 
 The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/27 Drives|§30 Drives]]
-- [[Reference/24 Joint limits|§27 Joint limits]]: effort and velocity
+- [[Specification/27 Drives|§30 Drives]]
+- [[Specification/24 Joint limits|§27 Joint limits]]: effort and velocity
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

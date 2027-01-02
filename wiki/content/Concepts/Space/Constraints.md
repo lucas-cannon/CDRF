@@ -39,8 +39,8 @@ knees each have a range, but a knee must also be longer than it is wide:
 Nothing of a constraint reaches a simulator. A robot that breaks one is refused before it can be converted.
 
 ## Reference
-- [[Reference/07 Collision and constraints#9.2 Constraints|§9.2 Constraints]]
-- [[Reference/11 Schemas#14.5 Starlark: rules and functions|§14.5 Starlark: rules and functions]]: rules of a schema
+- [[Specification/07 Collision and constraints#9.2 Constraints|§9.2 Constraints]]
+- [[Specification/11 Schemas#14.5 Starlark: rules and functions|§14.5 Starlark: rules and functions]]: rules of a schema
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

@@ -60,6 +60,6 @@ What this is → [[Constraints]]
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
+- [[Specification/index|Specification]]: parent
 - [[Concepts/Space/Collision|Collision]] · [[Constraints]]: in plain words
 <!-- /wiki -->

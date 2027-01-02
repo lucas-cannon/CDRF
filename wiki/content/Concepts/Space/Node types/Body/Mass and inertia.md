@@ -42,8 +42,8 @@ CDRF works out mass and inertia itself, and the [[MJCF converter]] always writes
 0: a point mass gets 1e-10 kg·m², a reported default. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/19 Mass|§22 Mass]]
-- [[Reference/22 Rigid body#25.2 Mass|§25.2 Mass]]
+- [[Specification/19 Mass|§22 Mass]]
+- [[Specification/22 Rigid body#25.2 Mass|§25.2 Mass]]
 
 ## Relates To
 - [[Concepts/Space/Node types/Body/index|Body]]: parent

@@ -47,8 +47,8 @@ A list of patterns, or a `re:` over names, says the same.
   `* + ? {m,n}`, alternation and non-capturing groups.
 
 ## Reference
-- [[Reference/02 Values#3.4 Patterns|§3.4 Patterns]]
-- [[Reference/03 Space and parameters#4.3 What format 4.0 had and this leaves out|§4.3 What format 4.0 had]]: groups
+- [[Specification/02 Values#3.4 Patterns|§3.4 Patterns]]
+- [[Specification/03 Space and parameters#4.3 What format 4.0 had and this leaves out|§4.3 What format 4.0 had]]: groups
   and tags
 
 ## Relates To

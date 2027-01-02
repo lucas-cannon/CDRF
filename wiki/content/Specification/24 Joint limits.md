@@ -43,8 +43,8 @@ On an edge type or a node type:
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/23 Joints|§26 Joints]]: the joints it limits, and the zero offset
-- [[Reference/29 Limit sweep|§32 Limit sweep]]: how a robot's range was found
-- [[Reference/27 Drives|§30 Drives]]: what the effort limit holds back
+- [[Specification/index|Specification]]: parent
+- [[Specification/23 Joints|§26 Joints]]: the joints it limits, and the zero offset
+- [[Specification/29 Limit sweep|§32 Limit sweep]]: how a robot's range was found
+- [[Specification/27 Drives|§30 Drives]]: what the effort limit holds back
 <!-- /wiki -->

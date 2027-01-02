@@ -36,8 +36,8 @@ those that have nothing to say of it.
 | `mass`, `rigid_body` | what it weighs, stated or worked out | [[Concepts/Space/Node types/Body/index\|Body]] |
 | `sensors` | what it senses, and where | [[Concepts/Space/Node types/Sensors\|Sensors]] |
 | `joints`, `joint_limits`, `drives` and the like | how it moves against the world, when it is anchored | [[Anchors]] |
-| `symmetries` | the turns that leave it the same | [[Reference/30 Symmetries\|§33 Symmetries]] |
-| `rigid_merging` | whether a simulator may merge it into the part it is fixed to | [[Reference/31 Rigid merging\|§34 Rigid merging]] |
+| `symmetries` | the turns that leave it the same | [[Specification/30 Symmetries\|§33 Symmetries]] |
+| `rigid_merging` | whether a simulator may merge it into the part it is fixed to | [[Specification/31 Rigid merging\|§34 Rigid merging]] |
 
 Everything with a place is given in the part's **node frame**.
 
@@ -56,7 +56,7 @@ In MJCF a node is a body named by its node id, unless it is merged into the body
 [[Output names]]. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph#10.1 Ports|§10.1 Ports]], and the schemas above: [[Reference/index|Reference]]
+- [[Specification/08 Graph#10.1 Ports|§10.1 Ports]], and the schemas above: [[Specification/index|Specification]]
 
 ## Contains
 - [[Ports]]: where edges attach

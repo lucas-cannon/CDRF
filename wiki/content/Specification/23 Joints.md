@@ -73,8 +73,8 @@ In Python, `cdrf.robot_joints(robot)` gives every joint with the nodes it holds 
 joints that close a loop.
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/15 Frames|§18 Frames]]: the join frame, the ends' poses and anchors
-- [[Reference/24 Joint limits|§27 Joint limits]] · [[Reference/25 Joint dynamics|§28 Joint dynamics]] · [[Reference/26 Springs|§29 Springs]] · [[Reference/27 Drives|§30 Drives]]: what else is said of a joint
+- [[Specification/index|Specification]]: parent
+- [[Specification/15 Frames|§18 Frames]]: the join frame, the ends' poses and anchors
+- [[Specification/24 Joint limits|§27 Joint limits]] · [[Specification/25 Joint dynamics|§28 Joint dynamics]] · [[Specification/26 Springs|§29 Springs]] · [[Specification/27 Drives|§30 Drives]]: what else is said of a joint
 - [[Concepts/Space/Edge types/Joints|Joints]]: the same idea in plain words
 <!-- /wiki -->

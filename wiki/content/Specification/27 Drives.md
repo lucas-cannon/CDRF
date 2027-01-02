@@ -44,8 +44,8 @@ Expressions and constraints call `drives.all()`, or `drives.all(control="torque"
 Not in this version, though format 4.0 had them: pneumatic, muscle and adhesion drives, thrust at a site, and drives on tendons.
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/23 Joints|§26 Joints]]: what a drive points at
-- [[Reference/24 Joint limits|§27 Joint limits]]: effort and velocity
+- [[Specification/index|Specification]]: parent
+- [[Specification/23 Joints|§26 Joints]]: what a drive points at
+- [[Specification/24 Joint limits|§27 Joint limits]]: effort and velocity
 - [[Concepts/Space/Node types/Drives|Drives]]: the same idea in plain words
 <!-- /wiki -->

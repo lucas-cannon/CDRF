@@ -58,8 +58,8 @@ nodes that are not joined can be asked for, by leaving the others out in the rob
 In Python, `cdrf.collision_pairs(robot)` gives the pairs, in the order of `nodes`.
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/16 Shapes|§19 Shapes]]: the shapes it names
-- [[Reference/21 Contact|§24 Contact]]: what happens where two shapes touch
+- [[Specification/index|Specification]]: parent
+- [[Specification/16 Shapes|§19 Shapes]]: the shapes it names
+- [[Specification/21 Contact|§24 Contact]]: what happens where two shapes touch
 - [[Concepts/Space/Collision|Collision]]: in plain words
 <!-- /wiki -->

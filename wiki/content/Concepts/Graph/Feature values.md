@@ -36,8 +36,8 @@ A robot can have fields that no type has, such as `frames.root` on a node.
 Converters read the value that holds for each part. The [[Sidecar]] lists the features.
 
 ## Reference
-- [[Reference/02 Values#3.3 Features|§3.3 Features]] ·
-  [[Reference/02 Values#3.5 Fixed, free and settable|§3.5 Fixed, free and settable]]
+- [[Specification/02 Values#3.3 Features|§3.3 Features]] ·
+  [[Specification/02 Values#3.5 Fixed, free and settable|§3.5 Fixed, free and settable]]
 
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent

@@ -27,6 +27,6 @@ The `components` schema: names for groups of parts on a robot, such as its left 
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/08 Graph|§10 Graph]]: the nodes it points at
+- [[Specification/index|Specification]]: parent
+- [[Specification/08 Graph|§10 Graph]]: the nodes it points at
 <!-- /wiki -->

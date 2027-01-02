@@ -48,8 +48,8 @@ the new form a fixed number is written where it is used, and a shared one is a p
 Simulators have no features. The [[Sidecar]] of a converted robot lists the value of every one, under `features`.
 
 ## Reference
-- [[Reference/02 Values#3.3 Features|§3.3 Features]]: the field table
-- [[Reference/02 Values#3.5 Fixed, free and settable|§3.5 Fixed, free and settable]]: fields that a robot sets
+- [[Specification/02 Values#3.3 Features|§3.3 Features]]: the field table
+- [[Specification/02 Values#3.5 Fixed, free and settable|§3.5 Fixed, free and settable]]: fields that a robot sets
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent

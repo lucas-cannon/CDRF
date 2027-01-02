@@ -32,6 +32,6 @@ On the space:
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/09 Converters|§11 Converters]]: how each setting is written
+- [[Specification/index|Specification]]: parent
+- [[Specification/09 Converters|§11 Converters]]: how each setting is written
 <!-- /wiki -->

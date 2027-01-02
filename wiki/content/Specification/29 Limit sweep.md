@@ -27,6 +27,6 @@ The `limit_sweep` schema: how the limits of a join in a robot were found, by mov
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/24 Joint limits|§27 Joint limits]]: the range a sweep finds
+- [[Specification/index|Specification]]: parent
+- [[Specification/24 Joint limits|§27 Joint limits]]: the range a sweep finds
 <!-- /wiki -->

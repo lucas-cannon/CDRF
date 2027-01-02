@@ -26,7 +26,7 @@ The `visual` schema: which of a part's shapes are drawn, and in what colour or t
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/16 Shapes|§19 Shapes]]: the shapes it names
+- [[Specification/index|Specification]]: parent
+- [[Specification/16 Shapes|§19 Shapes]]: the shapes it names
 - [[Concepts/Space/Node types/Body/Shapes|Shapes]]: in plain words
 <!-- /wiki -->

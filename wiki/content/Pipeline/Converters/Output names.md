@@ -7,7 +7,7 @@ Every name in a converter's output comes from the robot's ids by fixed rules, so
 simulator by its name in the file. The walker's first knee is body `l0`, and the hinge above it is joint `e0/0`.
 
 ## Details
-In MJCF, the only target on this branch ([[Reference/09 Converters#11.2 Names and bodies|§11.2]]):
+In MJCF, the only target on this branch ([[Specification/09 Converters#11.2 Names and bodies|§11.2]]):
 
 | In the robot | Name in the output |
 |---|---|
@@ -42,7 +42,7 @@ The VSim and URDF converters, which are not on this branch, name things so:
 Their result has `link_of` for `body_of`.
 
 ## Reference
-- [[Reference/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]]
+- [[Specification/09 Converters#11.2 Names and bodies|§11.2 Names and bodies]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent

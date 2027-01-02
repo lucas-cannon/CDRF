@@ -73,7 +73,7 @@ In MJCF, from the [[MJCF converter]]:
 
 | | Written as |
 |---|---|
-| rigid edge | one body, unless the further part has sensors that need its own or [[Reference/31 Rigid merging\|rigid merging]] says no |
+| rigid edge | one body, unless the further part has sensors that need its own or [[Specification/31 Rigid merging\|rigid merging]] says no |
 | one joint | a joint |
 | joints in series | the same, with a stage body between each two |
 | an edge that closes a loop | refused, naming the edge |
@@ -81,9 +81,9 @@ In MJCF, from the [[MJCF converter]]:
 How `collide` carries over is on [[Concepts/Space/Collision|Collision]]. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph#10.2 Ends|§10.2 Ends]]
-- [[Reference/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]] ·
-  [[Reference/23 Joints|§26 Joints]]
+- [[Specification/08 Graph#10.2 Ends|§10.2 Ends]]
+- [[Specification/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]] ·
+  [[Specification/23 Joints|§26 Joints]]
 
 ## Contains
 - [[Concepts/Space/Edge types/Joints|Joints]]: how a join moves

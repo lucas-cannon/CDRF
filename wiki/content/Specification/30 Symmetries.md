@@ -93,8 +93,8 @@ ports (`frames.ports`) and `E` those of the edge's ends (`frames.ends`), for the
 96 attachments, 59 of them different.
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/15 Frames|§18 Frames]]: directions, points, and the poses of ports and ends
-- [[Reference/08 Graph|§10 Graph]]: ports and their types
-- [[Reference/11 Schemas|§14 Schemas]]: how a schema's fields and rules work
+- [[Specification/index|Specification]]: parent
+- [[Specification/15 Frames|§18 Frames]]: directions, points, and the poses of ports and ends
+- [[Specification/08 Graph|§10 Graph]]: ports and their types
+- [[Specification/11 Schemas|§14 Schemas]]: how a schema's fields and rules work
 <!-- /wiki -->

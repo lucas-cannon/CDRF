@@ -22,7 +22,7 @@ The `joint_dynamics` schema: what resists a joint's motion.
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/23 Joints|§26 Joints]]: the joints it is about
-- [[Reference/26 Springs|§29 Springs]]: the other passive force
+- [[Specification/index|Specification]]: parent
+- [[Specification/23 Joints|§26 Joints]]: the joints it is about
+- [[Specification/26 Springs|§29 Springs]]: the other passive force
 <!-- /wiki -->

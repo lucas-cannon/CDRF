@@ -54,8 +54,8 @@ A mesh of fewer than 4 points, a flat one that collides, and a file that isn't S
 converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/16 Shapes|§19 Shapes]]
-- [[Reference/17 Visual|§20 Visual]] · [[Reference/18 Collision#21.1 Shapes that collide|§21.1 Shapes that collide]]
+- [[Specification/16 Shapes|§19 Shapes]]
+- [[Specification/17 Visual|§20 Visual]] · [[Specification/18 Collision#21.1 Shapes that collide|§21.1 Shapes that collide]]
 
 ## Relates To
 - [[Concepts/Space/Node types/Body/index|Body]]: parent

@@ -33,7 +33,7 @@ and a robot binds one:
 The [[MJCF converter]] drops every hyperedge and reports it. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph#10.3 Roles and members|§10.3 Roles and members]]
+- [[Specification/08 Graph#10.3 Roles and members|§10.3 Roles and members]]
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

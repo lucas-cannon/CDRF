@@ -93,7 +93,7 @@ A parameter is a knob of the whole space, declared as a feature is (§3.3). A ro
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
+- [[Specification/index|Specification]]: parent
 - [[Concepts/Space/index|Space]] · [[Not yet ported from format 4.0|imports]] · [[Assets]] · [[Parameters]]: in plain words
-- [[Reference/11 Schemas|§14 Schemas]]: where everything else on a type comes from
+- [[Specification/11 Schemas|§14 Schemas]]: where everything else on a type comes from
 <!-- /wiki -->

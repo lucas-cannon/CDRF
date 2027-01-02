@@ -5,7 +5,7 @@ tags: [node]
 ## Summary
 What each part of a CDRF file is. Every page starts in plain words with an example, usually from the walker
 (`examples/walker.cdrf`), then gets technical, then lists the rules and what simulators do with it. The field tables
-live in [[Reference/index|Reference]].
+live in [[Specification/index|Specification]].
 
 ## Details
 A CDRF file holds a **space**, one or more **robots**, or both.
@@ -26,8 +26,8 @@ under its name:
 ```
 
 So a program that only cares where parts are reads `graph` and `frames`, and need not understand the rest. How a
-schema is defined is in [[Reference/11 Schemas|§14 Schemas]]; each standard one has a page in
-[[Reference/index|Reference]].
+schema is defined is in [[Specification/11 Schemas|§14 Schemas]]; each standard one has a page in
+[[Specification/index|Specification]].
 
 Some ideas cut across both halves: [[Features]] (the knobs on every type), [[Expressions]] (numbers that depend on
 features), [[Patterns]] (naming many types at once), and [[Frames and units]]. New words are defined in the
@@ -46,4 +46,4 @@ A few pages describe a part of format 4.0 that no schema holds yet, or that is g
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
-- [[Reference/index|Reference]]: the normative field tables
+- [[Specification/index|Specification]]: the normative field tables

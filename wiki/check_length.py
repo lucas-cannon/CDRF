@@ -4,7 +4,7 @@
 
 For each page with hand-written text: how many words of prose it has, the longest run of them with no heading, table, code block or
 diagram between, and whether it has a diagram or a snippet at all. It is a guide, not a rule: it always exits 0. Generated
-regions don't count as prose, and the specification (`Reference/`, `Specification/`) is left out.
+regions don't count as prose, and the specification (`Specification/`) is left out.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import pages
 
 PROSE = 300  # words of prose on a page
 RUN = 120  # words with nothing between them
-LEFT_OUT = ("Reference", "Specification")
+LEFT_OUT = ("Specification",)
 
 
 def measure(text: str) -> tuple[int, int, bool]:

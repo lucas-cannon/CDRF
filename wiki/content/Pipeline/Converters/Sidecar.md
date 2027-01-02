@@ -32,8 +32,8 @@ every element.
 - With `--strict`, emulating or dropping refuses the conversion instead; defaults are still allowed.
 
 ## Reference
-- [[Reference/09 Converters#11.4 What the target cannot hold|§11.4 What the target cannot hold]] ·
-  [[Reference/09 Converters#11.5 The sidecar|§11.5 The sidecar]]
+- [[Specification/09 Converters#11.4 What the target cannot hold|§11.4 What the target cannot hold]] ·
+  [[Specification/09 Converters#11.5 The sidecar|§11.5 The sidecar]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent

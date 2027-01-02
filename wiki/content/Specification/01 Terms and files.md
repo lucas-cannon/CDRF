@@ -103,9 +103,9 @@ Each is unique in its own map. An end's name **must** also have a feature's form
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
+- [[Specification/index|Specification]]: parent
 - [[Concepts/Glossary|Glossary]]: the same terms, in plain words
 - [[Frames and units]]: what frames mean, with examples
-- [[Reference/15 Frames|§18 Frames]]: the schema for them
-- [[Reference/11 Schemas|§14 Schemas]]: what a schema is
+- [[Specification/15 Frames|§18 Frames]]: the schema for them
+- [[Specification/11 Schemas|§14 Schemas]]: what a schema is
 <!-- /wiki -->

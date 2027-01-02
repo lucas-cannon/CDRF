@@ -49,9 +49,9 @@ Format 4.0 let one space use another's types, or build on another space. Format 
 Simulators have no notion of a space: a converter writes one robot. The [[Sidecar]] names the space it came from.
 
 ## Reference
-- [[Reference/03 Space and parameters|§4–5 Space and parameters]]
-- [[Reference/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
-  [[Reference/11 Schemas#14.8 Named sets|§14.8 Named sets]]
+- [[Specification/03 Space and parameters|§4–5 Space and parameters]]
+- [[Specification/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
+  [[Specification/11 Schemas#14.8 Named sets|§14.8 Named sets]]
 
 ## Contains
 - [[Concepts/Space/Node types/index|Node types]]: the kinds of part

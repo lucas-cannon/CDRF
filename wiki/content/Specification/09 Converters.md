@@ -219,9 +219,9 @@ What this is → [[Not yet ported from format 4.0|VSim converter]]
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/11 Schemas|§14 Schemas]]: required, optional and unknown schemas
-- [[Reference/31 Rigid merging|§34 Rigid merging]] · [[Reference/32 Solver|§35 Solver]]: two schemas made for it
+- [[Specification/index|Specification]]: parent
+- [[Specification/11 Schemas|§14 Schemas]]: required, optional and unknown schemas
+- [[Specification/31 Rigid merging|§34 Rigid merging]] · [[Specification/32 Solver|§35 Solver]]: two schemas made for it
 - [[Pipeline/Converters/index|Converters]] · [[Output names]] · [[Layout]] · [[Sidecar]]: in plain words
 - [[Not yet ported from format 4.0|VSim converter]] · [[MJCF converter]] · [[Not yet ported from format 4.0|URDF converter]]
 <!-- /wiki -->

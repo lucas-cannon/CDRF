@@ -53,8 +53,8 @@ The [[MJCF converter]] refuses a loop, and writes each separate piece as a tree 
 dropped and reported. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph|§10 Graph]]
-- [[Reference/01 Terms and files#2.1 Robots|§2.1 Robots]]
+- [[Specification/08 Graph|§10 Graph]]
+- [[Specification/01 Terms and files#2.1 Robots|§2.1 Robots]]
 
 ## Contains
 - [[Nodes]]: parts

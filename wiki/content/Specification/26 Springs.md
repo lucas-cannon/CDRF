@@ -25,7 +25,7 @@ The `springs` schema: a spring that pulls a joint towards a value.
 <!-- wiki -->
 
 ## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/23 Joints|§26 Joints]]: the joints it is about
-- [[Reference/25 Joint dynamics|§28 Joint dynamics]]: damping
+- [[Specification/index|Specification]]: parent
+- [[Specification/23 Joints|§26 Joints]]: the joints it is about
+- [[Specification/25 Joint dynamics|§28 Joint dynamics]]: damping
 <!-- /wiki -->
