@@ -1,6 +1,6 @@
 # CDRF 5.0 — Co-Design Robot Format
 
-<!-- Generated from wiki/content/Reference by wiki/build_spec.py: edit those pages, not this file. -->
+<!-- Generated from wiki/content/Specification by wiki/build_spec.py: edit those pages, not this file. -->
 
 CDRF describes co-designed robots: a **space** of parts and the ways they may join, and **robots** drawn from a space. It is
 simulator-neutral; converters turn a robot into a simulator's own file.
@@ -9,15 +9,9 @@ The format is a small core and a set of **schemas** (§14). The core says how a 
 how a space is identified. Everything that can be said of a part or a join comes from a schema. The key words **must**,
 **must not** and **may** are normative.
 
-**Format 5.0 is being built.** What is not built yet is still described as it was in format 4.0, and is not read by this
-version of `cdrf`:
+Section numbers are kept when a section goes, so there is no section 6, 7, 8 or 15.
 
-| Sections | Describe |
-|---|---|
-| §1–5, §9.2, §10, §11.1–11.6, §12, §14, §16–35 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11.7–11.9 (URDF, VSim, and couplings in MJCF), §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5) and an edge type's `mate` (§7); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
-
-Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cdrf` is in 4.0, and so is `old/walker.cdrf`, the same walker.
+Example: `examples/walker.cdrf`, a planar walker.
 
 ---
 
@@ -312,413 +306,11 @@ A parameter is a knob of the whole space, declared as a feature is (§3.3). A ro
 
 ---
 
-## 6. Node types
-
-> **Format 4.0.** This page describes the format before it was split into schemas. Rigid bodies (§6.3) are now
-> `shapes`, `visual`, `collision`, `mass` and `rigid_body` (§19–22, §25). For the rest see the table in the introduction.
-
-```json
-"node_types": {"Effector/Knee": {"features": {…}, "ports": {…}, "sites": {…}, "body": {…}, "drives": {…}}}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `features` | name → feature (§3.3) | `{}` | the type's own features |
-| `tags` | list of tag names (§3.5) | `[]` | author-defined type classifications, inherited by every node |
-| `root` | bool | `false` | its nodes may be a graph's **root** |
-| `ports` **E** | id → frame (§6.1) | `{}` | where edges attach |
-| `sites` **E** | id → site (§6.2) | `{}` | sensors, tendon routes, wraps, thrust |
-| `body` **E** | rigid or deformable body (§6.3) | none: massless | what it is made of |
-| `drives` **E** | name → drive (§6.4) | `{}` | its actuators |
-| `description` | text | — | documentation |
-
-1. Each node has its own frame (the **node frame**); every frame below is given in it.
-2. `root: true` marks a type whose nodes may be a graph's **root** (§10): the part a robot is built out from,
-   which tree converters make the base. A root type **may** still appear as an ordinary node elsewhere.
-
-### 6.1 Ports **E**
-
-`ports` maps a port id to a frame. Each port carries at most one edge in a graph.
-
-### 6.2 Sites **E**
-
-`sites` maps a site id to a frame (inline `xyz`/`rpy`/`quat`) plus, optionally:
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `sensor.kind` **req** | below | — | what the sensor reads |
-| `sensor.noise` | ≥ 0 | `0` | standard deviation of additive Gaussian noise |
-| `sensor.fov` | rad | — | field of view; `camera` only, where it is required |
-| `sensor.resolution` | `[w, h]` | — | pixels; `camera` only, where it is required |
-| `sensor.max_range` | ≥ 0, m | — | furthest reading; `rangefinder` only |
-| `wrap` | `{"sphere": {radius}}` or `{"cylinder": {radius, length}}` | — | a surface a spatial tendon wraps around (§8); cylinder axis along the site's z |
-
-| `kind` | Reads |
-|---|---|
-| `force`, `torque` | the load the site's node transmits through its edge toward the converter's base (§11.2), in the site frame |
-| `imu` | accelerometer + gyro |
-| `touch` | normal force on the node's shapes near the site |
-| `camera` | an image looking along the site's +x |
-| `rangefinder` | distance along +x |
-| `magnetometer` | the magnetic field |
-| `velocimeter` | the site's linear velocity |
-| `frame` | the site's pose |
-
-Joint position and velocity, and actuator force, are always observable and need no sensor.
-
-### 6.3 Body
-
-A node is massless with no `body`. Otherwise its body is **rigid** or **deformable**.
-
-**Rigid:**
-
-| Field **E** | Value | Default | Meaning |
-|---|---|---|---|
-| `collision` | list of collision shapes | `[]` | shapes the simulator collides |
-| `visual` | list of visual shapes | the collision shapes | shapes the simulator draws |
-| `inertial.mass` **req** | ≥ 0, kg | — | explicit mass |
-| `inertial.com` | 3 numbers, node frame | `[0, 0, 0]` | centre of mass |
-| `inertial.inertia` | `ixx iyy izz` (**req**), `ixy ixz iyz` (default `0`) | zero: a point mass | about the COM, in node axes |
-| `scale` | `[sx, sy, sz]` | `[1, 1, 1]` | applied to every mesh in the body, about the node origin, in node axes |
-| `scaling` | `none`, `uniform-density`, `fixed-mass` | `none` | how an explicit `inertial` follows `scale` (§6.3.1) |
-
-A non-uniform `scale` on a mesh whose frame is rotated against the node axes would shear it, and is refused.
-
-**Collision shape:**
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `frame` | frame | identity | the shape's frame in the node frame |
-| one geometry **req** | below | — | its size and kind |
-| `material` | material name (§7.1) | `settings.material` (§7.3), else none | what it is made of |
-| `friction`, `restitution`, `contact` | as in a material | the material's | override for this shape. The whole field is replaced: a `friction` with only `dynamic` drops the material's other coefficients |
-| `density` | ≥ 0, kg/m³ | the material's | override for this shape |
-| `margin`, `mujoco`, `vsim` | as in a material | the material's | override for this shape; `mujoco` and `vsim` field by field |
-| `group` | collision group (§9.1) | `default` | which shapes it collides with |
-
-**Visual shape:** a `frame`, exactly one geometry, `color` (rgba in [0, 1]) and/or `texture` (an asset path).
-
-**Geometries** (in the shape's frame):
-
-| Geometry | Fields | Meaning |
-|---|---|---|
-| `box` | `size` | full extents x y z, centred |
-| `sphere` | `radius` | centred |
-| `cylinder` | `radius`, `length` | axis along z, centred |
-| `capsule` | `radius`, `length` | axis along z, centred; `length` excludes the caps |
-| `ellipsoid` | `radii` | semi-axes x y z |
-| `mesh` | `path`, `convex` | an asset; units m. `convex`: `hull` (default, its convex hull), `decompose` (a convex decomposition), `exact` (as given, for simulators that support it; otherwise the converter reports it) |
-
-**Mass.**
-
-1. With `inertial`, the body has exactly that mass and inertia.
-2. Without it, each collision shape contributes `density × volume` (its own `density`, else its material's) with
-   the inertia of a uniform solid, and the body's mass is the sum; a shape with neither contributes nothing.
-3. A body with collision shapes but no mass anywhere is refused.
-
-**Deformable:**
-
-```json
-"body": {"deformable": {"kind": "volume", "mesh": "meshes/pad.msh", "material": "silicone"}, "visual": […]}
-```
-
-| `kind` | Needs |
-|---|---|
-| `volume` | `mesh`: a tetrahedral mesh (Gmsh `.msh` or `.vtk`) |
-| `shell` | `mesh`: a triangle surface mesh, `thickness` |
-| `cable` | `length`, `radius`, `segments`; along the node's +x from its origin |
-
-1. Its `material` **must** have `elastic` (§7).
-2. Mass is density × volume.
-3. Each port attaches to the mesh vertices within 1 mm of the port origin (at least the nearest one).
-
-#### 6.3.1 Inertia scaling
-
-With `inertial` and `scale` both present, `inertial` describes the body at scale 1 and the rule applies. Let
-`D = diag(sx, sy, sz)`, `m` the mass, `c` the COM, `I` the inertia about `c` in node axes, and `S = ½·tr(I)·𝟙 − I` its
-second moment:
-
-| `scaling` | mass | COM | second moment |
-|---|---|---|---|
-| `none` | `m` | `c` | `S` (write expressions instead) |
-| `uniform-density` | `det(D)·m` | `D·c` | `det(D)·D·S·D` |
-| `fixed-mass` | `m` | `D·c` | `D·S·D` |
-
-and the scaled inertia is `I′ = tr(S′)·𝟙 − S′`. For uniform `s`: `uniform-density` gives mass ×s³ and inertia ×s⁵;
-`fixed-mass` inertia ×s².
-
-### 6.4 Drives **E**
-
-`drives` maps a drive name to an actuator; `main` is the one a joint uses unless it names another (§7.2).
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `control` **req** | `torque`, `position`, `velocity`, `pneumatic`, `muscle`, `adhesion` | — | control mode |
-| `gear` | number | `1` | action → actuation: an action `u` gives `gear·u` N·m (revolute) or N (prismatic, tendon, site) |
-| `effort` | ≥ 0 | unlimited | max \|force or torque\| |
-| `velocity` | ≥ 0 | unlimited | max \|joint speed\| |
-| `action_range` | `[lo, hi]` | unlimited | the action is clipped to it |
-| `time_constant` | s | `0` | first-order lag τ from action to actuation |
-| `gains` | `kp`, `kd`, `ki`, each ≥ 0 and optional | — | for `position` (target = action) and `velocity` (target = action) |
-| `pneumatic` | `area` (**req**) m², `bias` [b0, b1, b2] | — | a cylinder whose pressure follows the action with lag τ; force = area·pressure |
-| `muscle` | `range`, `force`, `scale`, `lmin`, `lmax`, `vmax`, `fpmax`, `fvmax` | — | MuJoCo's muscle model |
-| `adhesion` | `force` (**req**), N | — | pulls the node's own collision shapes toward whatever they touch, scaled by the action |
-| `transmission` | `"joint"` or `{"site", "direction"}`; `direction` defaults to the site's +z | `"joint"` | `joint`: acts on the joints and tendons that name this drive. `site`: a force (or thrust) at a site, along `direction` in the site frame |
-| `axis`, `limit`, `dynamics` | as on a joint (§7.2); `axis` in the node frame | — | defaults for every joint this drive turns; missing `dynamics` fields are `0` |
-| `zero_offset` **E** | number, radians | `0` | default physical zero-pose rotation for revolute/continuous joints this drive turns (§7.2); a joint may override it |
-
-1. `gains` is allowed only with `position` and `velocity`.
-2. The `pneumatic`, `muscle` and `adhesion` blocks are allowed only with their control mode, where they are required.
-3. An `adhesion` or site-transmission drive acts on its own node and is named by no joint.
-
-### 6.5 Anchors
-
-A node type **may** declare a feature named `anchor` of type `anchor`. Its `values` map option names to `null` (the
-node floats) or an anchor:
-
-```json
-{"frame": {"xyz": [0, 0, 0.1]},
- "joints": [{"type": "prismatic", "axis": [1, 0, 0], "driver": "self.slide", "limit": [-0.5, 0.5]}]}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `frame` | frame | identity | the node's anchor frame |
-| `joints` **req** | list of joints (§7.2), `driver` `self`, `self.<drive>` or `none`; may be empty | — | from the **world frame** to `frame`, in order |
-
-1. An empty `joints` list welds the node to the world. A node type without an `anchor` feature always floats.
-2. An axis written on an anchor joint is in the world frame; one inherited from a drive is mapped from the node
-   frame in the reference pose before offsets. Anchor hinges use the same `zero_offset` rules as edge hinges;
-   their offsets compose in joint order about the same pivots as reported motion. The final anchor joint pivots
-   at `frame.xyz`; preceding anchor joints pivot at the world origin. For a single hinge, the offset changes
-   the node's orientation at the anchor position, without rotating that position about the world origin.
-3. Any number of nodes **may** be anchored.
-4. Where the world frame sits (the spawn pose) is not part of CDRF.
-
----
-
-## 7. Materials and edge types
-
-> **Format 4.0.** This page describes the format before it was split into schemas. `materials` (§23) and `contact` (§24)
-> replace §7.1, all but `elastic` and the settings for one simulator. For the rest see the table in the introduction.
-
-### 7.1 Materials **E**
-
-```json
-"materials": {"pla": {"density": 1250, "friction": {"static": 0.6, "dynamic": 0.5, "torsional": 0.005,
-                      "rolling": 0.0001}, "restitution": 0.1, "contact": {"stiffness": 1e5, "damping": 50},
-                      "margin": 0.001, "mujoco": {"condim": 3, "solimp": [0.9, 0.95, 0.001]},
-                      "vsim": {"roughness": 0.2}}}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `density` | ≥ 0, kg/m³ | none: shapes using it add no mass (§6.3) | mass per volume of shapes using it |
-| `friction.static` | ≥ 0 | converter's † | static coefficient |
-| `friction.dynamic` | ≥ 0 | converter's | sliding coefficient |
-| `friction.torsional` | ≥ 0, m | converter's | resistance to spinning |
-| `friction.rolling` | ≥ 0, m | converter's | resistance to rolling |
-| `restitution` | 0 … 1 | converter's | bounce |
-| `contact.stiffness` | ≥ 0, N/m | converter's | soft-contact spring |
-| `contact.damping` | ≥ 0, N·s/m | converter's | soft-contact damper |
-| `margin` | ≥ 0, m | converter's | distance at which contact starts |
-| `mujoco.condim` | `1`, `3`, `4`, `6` | MuJoCo's | MuJoCo only: contact dimensions (`1` no friction, `3` sliding, `4` + torsional, `6` + rolling) |
-| `mujoco.solimp` | 3 to 5 numbers | MuJoCo's | MuJoCo only: contact impedance |
-| `mujoco.solref` | 2 numbers | MuJoCo's | MuJoCo only: contact reference, either form |
-| `mujoco.priority` | integer | MuJoCo's | MuJoCo only: which shape's numbers a contact takes |
-| `vsim.roughness` | ≥ 0 | VSim's | VSim only: material roughness |
-| `elastic.youngs_modulus` * | ≥ 0, Pa | — | stiffness of a deformable body |
-| `elastic.poisson_ratio` * | (−1, 0.5) | — | lateral strain ratio |
-| `elastic.damping` | ≥ 0 | — | internal damping |
-
-\* required when `elastic` is given; `elastic` is required by deformable bodies (§6.3).
-
-† a **converter** is the program that writes a graph as one simulator's robot file (§11). "Converter's" means that
-simulator's own default, or the value its converter picks, which the converter **must** report (§11.4).
-
-1. When two shapes touch, the converter's simulator combines their materials by its own rule.
-2. A contact field (`friction`, `restitution`, `contact`, `margin`, `mujoco`, `vsim`) missing from a material, or
-   on a shape with no material and no `settings.material` (§7.3), takes the converter's default.
-3. Expressions in a material read only parameters (§3.2); `mujoco` fields are literals.
-4. A shape's `mujoco` and `vsim` fields replace its material's field by field.
-5. In MuJoCo, `mujoco.solref` replaces `contact.stiffness` and `contact.damping`, which are reported dropped.
-6. A field under `mujoco` or `vsim` that this spec doesn't list is invalid. A user's own settings go in `user`
-   features (§3.3).
-
-### 7.3 Settings
-
-```json
-"settings": {"material": "pla",
-             "mujoco": {"integrator": "implicitfast", "joint": {"solreflimit": [0.02, 1]},
-                        "coupling": {"solref": [0.004, 1], "solimp": [0.999, 0.999, 0.001]}}}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `material` | material name (§7.1) | none | the material of collision shapes that name none |
-| `merge_rigid_default` | boolean | `true` | allow nodes to merge into their layout parent's output body across rigid edges; a node's `merge_rigid` overrides this (§10, §11.2) |
-| `mujoco.integrator` | `Euler`, `RK4`, `implicit`, `implicitfast` | MuJoCo's | MuJoCo only: the integrator |
-| `mujoco.joint` | as a joint's `mujoco` (§7.2) | none | MuJoCo only: every joint's limit settings, under its own |
-| `mujoco.coupling.solref` | 2 numbers | `[0.004, 1]` | MuJoCo only: how stiffly a coupling holds its ratio |
-| `mujoco.coupling.solimp` | 3 to 5 numbers | `[0.999, 0.999, 0.001]` | MuJoCo only: a coupling's impedance |
-
-1. Only the space being converted counts: an imported space's `settings` are ignored.
-2. Nothing overrides `mujoco.integrator`; a joint's own `mujoco` fields replace `mujoco.joint`'s field by field.
-3. Settings are part of the space and its hash (§12). Scene settings (timestep, solver, gravity, fluid, the floor's
-   contacts) are not: they belong to whatever loads the robot.
-
-### 7.2 Edge types
-
-```json
-"edge_types": {"knee_any": {"parent": "Effector/Knee", "child": "re:.*", "parent_port": "out", "child_port": "in",
-               "where": "child.mount == 'up'", "mate": {…}, "joints": […], "compliance": {…}, "collide": false,
-               "features": {…}}}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `parent` **req** | pattern (§3.4) | — | node types allowed as parent |
-| `child` **req** | pattern | — | node types allowed as child |
-| `parent_port` **req** | port id or `re:` pattern | — | parent ports allowed |
-| `child_port` **req** | port id or `re:` pattern | — | child ports allowed |
-| `where` | boolean expression | — | the type applies only where it is true; absent, it always applies |
-| `mate` **E** | frame | identity | the child port's frame in the parent port's frame, with every joint's geometric motion at 0 (reported hinge coordinate `q = -zero_offset`) |
-| `joints` | list of joints (below) | `[]`: rigid | in series, parent side first |
-| `compliance.stiffness` **req** **E** | 6-vector, x y z rx ry rz | — | a spring at the mate, in the parent port frame, on the axes no joint frees |
-| `compliance.damping` **E** | 6-vector | zeros | its damper, same axes |
-| `collide` | bool | `false` | whether the parent and child nodes collide with each other |
-| `features` | name → feature (§3.3) | `{}` | the edge type's own features |
-| `tags` | list of tag names (§3.5) | `[]` | author-defined type classifications, inherited by every edge |
-| `description` | text | — | documentation |
-
-1. **An edge type is the permission**: a graph edge is valid only against its type (§10.1).
-2. Two edge types **may** match the same pair of ports; a graph edge names which one it uses.
-3. Expressions read own features, `parent.<f>`, `child.<f>` and parameters (§3.2).
-
-**Pose.** With joints `J₁ … Jₙ` at positions `q`, the child's node frame in the parent's node frame is
-
-```
-T = P_parent · J₁(q₁ + o₁) · … · Jₙ(qₙ + oₙ) · M · P_child⁻¹
-```
-
-where `P_parent` and `P_child` are the ports and `M` the mate. For a revolute or continuous joint, `o` is its resolved
-`zero_offset`; for all other joint types, `o = 0`. Joints sit at the parent port, in series, parent side first;
-joint *k*'s declared axis is expressed in the frame after the preceding joints' motions. Offsets compose with
-the existing mate, including its translation; they do not replace it.
-
-#### Joints **E**
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `type` **req** | `revolute`, `continuous`, `prismatic`, `spherical`, `universal` | — | kind of motion |
-| `driver` **req** | `parent`, `child`, `parent.<drive>`, `child.<drive>`, `none` | — | whose drive turns it; a bare `parent`/`child` means its `main` drive |
-| `axis` | unit 3-vector, parent port frame | the drive's | revolute, continuous and prismatic |
-| `axes` | two unit 3-vectors, parent port frame | — | universal only, where it is required |
-| `limit` | `[lo, hi]` rad or m; spherical: the cone half-angle | the drive's | a continuous joint has none and ignores its drive's |
-| `zero_offset` **E** | number, radians; revolute and continuous only | the drive's, else `0` | positive-axis rotation of the physical pose at reported coordinate `q = 0` |
-| `dynamics.damping` | ≥ 0 | the drive's, else `0` | viscous damping |
-| `dynamics.stiffness` | ≥ 0 | the drive's, else `0` | spring toward `spring_ref` |
-| `dynamics.spring_ref` | number | the drive's, else `0` | the stiffness's rest position |
-| `dynamics.friction` | ≥ 0 | the drive's, else `0` | dry friction |
-| `dynamics.armature` | ≥ 0 | the drive's, else `0` | rotor inertia |
-| `initial` | a number; spherical: an axis-angle 3-vector; universal: two numbers | — | start position; a graph edge **may** override it (§10) |
-| `mujoco.solreflimit` | 2 numbers | `settings.mujoco.joint`'s, else MuJoCo's | MuJoCo only: limit reference |
-| `mujoco.solimplimit` | 3 to 5 numbers | `settings.mujoco.joint`'s, else MuJoCo's | MuJoCo only: limit impedance |
-
-1. A driven joint takes `axis`, `limit`, `zero_offset` and `dynamics` from its driver's drive, field by field, wherever it states
-   none.
-2. A drive's `axis` is in its own node's frame and is mapped into the joint's reference frame before offsets: for a `child`
-   driver by the rotation of `M · P_child⁻¹`, for a `parent` driver by the inverse rotation of `P_parent`.
-3. A revolute, continuous or prismatic joint **must** have an `axis`, and a revolute joint a `limit`: its own or its
-   drive's. A `none` joint has no drive, so it states its own; it is unactuated. A drive has no `axes`, so a
-   universal joint always states its own. A spherical joint needs none.
-4. A prismatic joint with no `limit` (its own or its drive's) slides without limit.
-5. The drive's actuation turns the joint.
-6. `zero_offset` changes the morphology's physical zero pose. Limits, `initial`, `spring_ref`, position targets
-   and coupling coordinates remain in reported joint coordinates, relative to that zero. It is not a sensor
-   calibration that preserves the old physical stops. An explicit joint value, including `0`, overrides its
-   drive's default. A passive hinge may set it directly. Declaring or inheriting it on another joint type is invalid.
-7. A node feature named `zero_offset` has no automatic meaning. A drive may read an ordinary feature as
-   `"zero_offset": "${zero_offset}"`; an edge joint may read `"${child.zero_offset}"` or
-   `"${parent.zero_offset}"`. Those features use the ordinary fixed/free, range/list and shared rules (§3.3).
-
-| Kind | Written as |
-|---|---|
-| rigid | no joints |
-| child-driven | one joint, `driver: "child"` |
-| parent-driven | one joint, `driver: "parent"` |
-| double | two joints (e.g. one parent-driven, one child-driven) |
-| passive | `driver: "none"` with its own axis and limit |
-
----
-
-## 8. Hyperedge types
-
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
-
-A hyperedge spans several nodes or edges, each bound to a **role**:
-
-```json
-"members": {"a": {"edge": "proximal_middle"}, "tip": {"node": "Distal"}}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `kind` **req** | `coupling`, `fixed_tendon`, `spatial_tendon`, `slider_crank` | — | below |
-| `members` **req** | role → `{"node": pattern}` or `{"edge": pattern}` | — | `node` patterns select node types; `edge` patterns select edge type names |
-| `features` | name → feature (§3.3) | `{}` | the hyperedge type's own features |
-| `tags` | list of tag names (§3.5) | `[]` | author-defined type classifications, inherited by every hyperedge |
-| `description` | text | — | documentation |
-
-1. Fields are **E** and read `<role>.<f>` (§3.2).
-2. Sites are named `role.site`; joints `{"member": role, "index": k}`, `index` default `0`.
-
-| `kind` | Fields (**bold** required) | Means |
-|---|---|---|
-| `coupling` | **`joints`** (two), **`ratio`**, `offset` (default `0`) | `q_b = ratio·q_a + offset`, `a` the first joint (the leader) and `b` the second (the follower), held as closely as the simulator allows. A gear train or mimic joint |
-| `fixed_tendon` | **`joints`**, each with **`coef`**; `rest_length`, `stiffness`, `damping`, `limit`; `drive` | a length `L = Σ coefₖ·qₖ` with a spring about `rest_length`, limits on `L`, and optionally an actuator on `L` |
-| `spatial_tendon` | **`route`** (two or more steps); `rest_length`, `stiffness`, `damping`, `limit`; `drive` | a cord through `{"site": …}` points in order, wrapping around `{"wrap": …}` sites (§6.2); `L` its length |
-| `slider_crank` | **`crank`**, **`slider`** (sites), **`rod_length`**, **`drive`** | a rod of fixed length from the crank site to a pin on the slider site's z axis; the drive acts on the pin's travel `x` |
-
-1. A hyperedge's `drive` is a drive (§6.4) acting on `L` (tendons) or `x` (slider-cranks).
-2. A coupling has no drive: the joints it couples keep their own.
-3. A coupling's `ratio` is not 0, and its two joints differ. In a graph, a joint follows at most one other, and
-   couplings form no loop, even where they agree. Chains are fine: a follower may lead other joints.
-4. Positive force on a tendon lengthens it. A spatial tendon is a cord, so its spring and drive only pull: the spring
-   acts only while `L` is over `rest_length`, and the drive's force is never positive. Pulling with a `torque` drive
-   takes a negative `gear·u`. A fixed tendon's spring and drive act both ways.
-5. A spatial tendon whose `stiffness` isn't 0 needs a `rest_length`. A fixed tendon's `rest_length` is 0 when unset.
-6. In a `route`, each wrap has a site just before it and one just after.
-7. A slider-crank's pin is a point, not a body. Of the two points on the slider site's z axis that are `rod_length`
-   from the crank site, it is the one with the lower z. `x` is its z in the slider site's frame, and positive force
-   pushes it along +z. The rod only passes on the drive's force: it doesn't constrain the bodies. Where the rod can't
-   reach the axis, the pin's position is up to the simulator.
-8. A slider-crank's `rod_length` is more than 0.
-
----
-
 ## 9. Collision and constraints
 
 ### 9.1 Collision
 
-> **Format 4.0.** This section describes the format before it was split into schemas. Rigid shapes now have `collision` (§21).
-
-```json
-"collision": {"groups": {"palm": {"collides_with": ["world"]}, "finger": {"collides_with": ["world", "finger"]}},
-              "exclude": [["Palm", "@phalanx"]]}
-```
-
-| Field | Value | Default | Meaning |
-|---|---|---|---|
-| `groups` | name → `{"collides_with": [group, …]}` | `{}` | collision groups; the list holds this space's groups, `default` or `world` |
-| `exclude` | list of `[pattern, pattern]` | `[]` | pairs of node-type patterns whose nodes never collide |
-
-1. Every collision shape is in one group: the one it names, else `default`, which collides with everything.
-2. Two shapes collide when either's group lists the other's (collision is symmetric); `world` means everything
-   outside this graph.
-3. The two nodes of an edge never collide unless its type says `collide: true`.
-4. A converter **may** report a rule its simulator cannot express exactly.
+What can touch what is said by the `collision` schema (§21).
 
 ### 9.2 Constraints
 
@@ -848,7 +440,7 @@ All of them need a robot. Hyperedges join nothing.
 
 ## 11. Converters
 
-A converter writes one robot as one simulator's file (`mjcf`, and later `vsim` and `urdf` again), with a **sidecar** that says what the
+A converter writes one robot as one simulator's file (`mjcf` is the only one so far), with a **sidecar** that says what the
 file could not hold. It reads the robot through its schemas: it sees every value as it is after defaults, expressions and changes.
 
 ### 11.1 Which schemas it reads
@@ -961,86 +553,6 @@ Requires `graph`, `frames`, `rigid_body` and `joints`, and so what `rigid_body` 
 16. With `keep_bodies`, every part with mass or shapes that collide is its own body, and a body has all its joints in itself, with no stages. This keeps an
     imported robot's bodies as they were.
 
-### 11.7 URDF
-
-> **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
-> the sidecar are those of format 4.0.
-
-1. The URDF converter writes the same links, with stage links between joints in series (`urdf.stage_mass`,
-   `urdf.stage_inertia`).
-2. A floating base is the root link (the loader's fixed/floating flag decides); an anchored one hangs on a `world`
-   link.
-3. URDF has no capsule: it is a cylinder and two spheres (emulated).
-4. `effort` and `velocity` go on the joint's `<limit>`; on a limited joint, unstated ones are 3.4e38, reported as a
-   default. A prismatic joint with no limit gets ±3.4e38.
-5. Beyond plain URDF it writes ROS `<transmission>`s (a motor's gear as `mechanicalReduction`), `<gazebo>` tags
-   (joint `springStiffness` and `springReference`, `selfCollide`, a contact sensor per `touch` site, and per link
-   `mu1`/`mu2` (`static`, else `dynamic`) and `kp`/`kd` (whichever are stated), from its first shape that states
-   friction or contact; if its shapes differ, that is reported as emulated) and a `<mujoco><compiler>` that keeps
-   visuals, fixed links and mesh paths.
-6. Joint stiffness is reported as emulated, since only Gazebo reads it. Armature, action ranges, `time_constant`,
-   other controls, sensors other than `touch`, sensor noise, restitution, `margin`, `mujoco` and `vsim` settings,
-   textures, ellipsoids, collision groups,
-   exclusions between non-adjacent links, torsional and rolling friction, a `dynamic` that differs from `static`, a
-   collision mesh's `convex` (the loader decides) and deformables are dropped and reported.
-7. Loaders are taken to skip collisions between a joint's two links, as MuJoCo and VSim do.
-8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower. The follower's drive is dropped and
-   reported, since ros2_control takes no commands on a mimic joint; its `effort` and `velocity` stay on `<limit>`.
-
-It references meshes by their path relative to the document's base. Saving copies them beside the file.
-
-### 11.8 Couplings, tendons and slider-cranks in MJCF
-
-> **Format 4.0.** No schema has these yet. This is how the converter of format 4.0 wrote them.
-
-Every converter writes couplings. The file still starts every joint at 0, where a coupling with a non-zero `offset`
-doesn't hold, so each of those is reported as a default: how far off it starts, and start positions for every joint
-in its chain that match. They are the ones closest to the chain's first leader at 0 that keep every joint within its
-limits; if there are none, the report says so. The task sets them.
-
-1. A coupling is an `<equality>` `<joint>`: `joint1` the follower, `joint2` the leader,
-   `polycoef="offset ratio 0 0 0"`. The follower's drive is written as on any joint. The coupling's stiffness is
-   `settings.mujoco.coupling`; unset fields are `solref="0.004 1" solimp="0.999 0.999 0.001"`, stiffer than
-   MuJoCo's default, reported as a default.
-2. A tendon is a `<fixed>` or `<spatial>`: `damping`, `limit` as `range`, and, when `stiffness` isn't 0,
-   `stiffness` with `springlength` `"0 rest_length"` (spatial, so it only pulls) or `"rest_length"` (fixed). MuJoCo
-   applies the damping even while a cord is slack. A fixed tendon adds up the `coef`s of a joint listed more than
-   once.
-3. The sites a route names are written, whether or not they have a sensor. A wrap is a `<geom>` that doesn't collide
-   and adds no mass. MuJoCo ignores a wrap cylinder's length, which is dropped and reported.
-4. A tendon's drive is written as in §11.6 (11), acting on the tendon, except that its force limits are the actuator's
-   `forcerange`: from `-effort` (-3.4e38 when unset) to 0 for a spatial tendon, so it only pulls, and ±`effort`, when
-   set, for a fixed one. MuJoCo applies `forcerange` before `gear`, so a `torque` drive's limits are divided by its
-   `gear`. A site-transmission drive is dropped and reported.
-5. A slider-crank is only an actuator, with `cranksite`, `slidersite` and `cranklength`. Its two sites are always
-   written. Its drive is written as in 4, with force limits of ±`effort` when set. Where the rod can't reach,
-   MuJoCo puts the pin level with the crank.
-
-### 11.9 VSim
-
-> **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
-> the sidecar are those of format 4.0.
-
-1. The VSim converter writes a tree of links whose frames are parallel to the base node's.
-2. A node joins its tree parent's link across a rigid edge when rigid merging is allowed (§11.2), unless it has
-   a body and a sensor site (a contact reading is per link); a separate child hangs on a fixed joint.
-3. A link's mass is a density when all its collision shapes share one and no body in it has an `inertial`, else its
-   resolved inertial.
-4. Stages and bodiless links take `vsim.stage_mass` (kg) and `vsim.stage_inertia` (kg·m², isotropic) from the edge
-   they hang on (for the base and its anchor's stages, the base node), else a reported default.
-5. It writes `touch` sensors and `torque` drives. A joint's `effort` and `velocity` go on its `<limit>`, so only when
-   it has a limit; unstated ones are 3.4e38, reported as a default. On a joint with no limit, stated ones are
-   dropped and reported. VSim never collides a joint's two links.
-6. Other sensors and controls, sensor noise, `time_constant`, `spring_ref`, friction, restitution, contact,
-   `vsim` settings (all set through VSim's API), `mujoco` settings, colours, textures, ellipsoids, collision groups,
-   exclusions between non-adjacent links and deformables are dropped and reported. A mesh collides as its convex hull (reported when `convex` asks for more),
-   and is referenced by absolute path, not copied.
-7. VSim has no true cylinder: it builds one as a capsule of the same radius and length (caps included in its mass
-   and contacts), reported as an emulation.
-8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower, whose drive is written as on any joint.
-9. A link's `<miscellaneous contactOffset>` is the largest `margin` of its shapes, reported as emulated when they
-   differ.
-
 ---
 
 ## 12. Space hash
@@ -1074,28 +586,8 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
 
 ## 13. Defaults
 
-> **Format 4.0.** This table is of the format before it was split into schemas. A schema's own defaults are
-> now in its definition (§14.2).
-
-| Field | Default |
-|---|---|
-| `mate`, any frame (port, site, shape, anchor) | identity |
-| `joints` | `[]` (rigid) |
-| `collide` | `false` |
-| node type `root` | `false` (removed, not written out) |
-| type `tags` | `[]` (removed, not written out); nonempty lists are sorted in canonical form |
-| `zero_offset` on a drive or passive hinge | `0` (removed, not written out); a driven joint inherits when absent, so an explicit joint `0` remains significant |
-| `scaling` | `none` |
-| mesh `convex` | `hull` |
-| drive `gear` | `1` |
-| drive `time_constant` | `0` |
-| drive `transmission` | `joint` |
-| `dynamics` fields | `0` |
-| sensor `noise` | `0` |
-| coupling `offset` | `0` |
-| hyperedge joint `index` | `0` |
-| collision shape `group` | `default` |
-| drive named by `parent` / `child` / `self` | `main` |
+A schema's defaults are in its definition (§14.2), and in the tables of its own section here. The core's are in the tables of
+§2 to §5, §9.2 and §14.
 
 ---
 
@@ -1334,58 +826,6 @@ name them one by one:
 
 ---
 
-## 15. Importers
-
-> **Format 4.0.** This page describes the format before it was split into schemas. The schema that replaces it is
-> not written yet: see the table in the introduction.
-
-An importer reads a simulator's robot file once and writes a document whose graph is that robot and whose space
-holds only what the file shows. A person then edits the space; nothing reads a simulator file at runtime.
-
-1. Every body (MJCF) or link (URDF) is one node type and one node, named after it; the root body or link is the graph's root. Every other
-   body is one edge type and one edge, from its parent to it, through a port on the parent named after the child
-   (`c_<child>`, MJCF) or the joint (`j_<joint>`, URDF).
-2. A node's frame is its body's or link's frame. Its `in` port sits where its joints act, with no rotation, so the
-   child's pose and joint axes are the file's.
-3. Joints keep their order. The root's joints are its `anchor` (its default value, `source`); a free root has
-   none, so it floats.
-4. Every number is the one the file means after its own defaults: the MJCF importer compiles the file with MuJoCo and
-   reads the compiled model, plus each geom's density from the file.
-5. The importer reports what CDRF doesn't hold, and refuses what it can't build. Written back out by the same
-   simulator's converter (MJCF with `keep_bodies`), an imported robot **must** move as the original.
-
-### 15.1 MJCF
-
-1. A geom that collides or has mass is a collision shape with its density (a stated `mass` becomes one); others are
-   visual. Spheres, capsules, cylinders, boxes and ellipsoids are read; any other geom is refused.
-2. When a body's shape densities don't give its compiled mass (an `<inertial>`, or a compiler rule), it states the
-   compiled inertial instead.
-3. Contact numbers become materials, one per distinct set (`friction`, `margin`, `mujoco.condim`, `solimp`, `solref`,
-   `priority`); the commonest is `settings.material`. Unless every geom has `contype` and `conaffinity` 1, each
-   distinct pair becomes a collision group that lists the groups MuJoCo lets it touch, and `world` when bit 0 is in
-   either.
-4. Actuators on joints become drives on the child's node type, named after the joint: `motor` a `torque` drive
-   (`gear`), `position` and `velocity` servos with their gains. `ctrlrange` is `action_range`; `forcerange`, else the
-   joint's `actuatorfrcrange`, is `effort`.
-5. Joint limit settings that aren't MuJoCo's defaults become the joint's `mujoco`; the integrator becomes
-   `settings.mujoco.integrator`. Touch sensors become site sensors; other sites are kept as sites.
-6. Reported: a joint's `ref`, other sensors, tendons, equality constraints, keyframes and scene settings (timestep,
-   solver, gravity, fluid). Refused: several bodies on the world, a free joint below the root, joints of one body at
-   different points.
-
-### 15.2 URDF
-
-1. Collision and visual geometries keep their kind; a mesh is listed in `assets` by its path relative to the file. A
-   `package://` or URL mesh is refused.
-2. A link's `<inertial>` is its body's inertial; a link with collision shapes and none is massless.
-3. A joint with a `<transmission>` is driven: a `torque` drive with its `mechanicalReduction` as `gear` and its limit's
-   `effort` and `velocity`. Without one it is passive, and those limits are reported.
-4. A `<mimic>` is a coupling: the mimicked joint leads, `multiplier` is `ratio`, `offset` is `offset`.
-5. Gazebo's per-link `mu1` becomes the link's friction, and `kp` and `kd` its contact.
-6. A `world` root link's joint is the anchor. A floating or planar joint is refused.
-
----
-
 ## 16. What Starlark reads
 
 A schema's rules and functions (§14.5) are Starlark functions. Each gets one argument from the core, called `x` here:
@@ -1450,8 +890,12 @@ argument. It **must not** remove one or change what one gives without a new majo
 | `components.parts.*.*.node` **req** | node id | — | one part |
 
 ```json
-"components": {"parts": {"left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
-                         "right_leg": [{"node": "r0"}, {"node": "f1"}]}}
+"components": {
+  "parts": {
+    "left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
+    "right_leg": [{"node": "r0"}, {"node": "f1"}]
+  }
+}
 ```
 
 1. A part is listed once in a component. It may be in several components, or in none.
@@ -1490,8 +934,7 @@ A **pose** has:
 1. A pose of frame A given *in* frame B takes a point's coordinates `p` in A to `R·p + xyz` in B.
 2. `{}` is the pose of a frame that coincides with the one it is given in.
 3. A direction that is not of length 1 is refused, not scaled. A program may rely on its length.
-4. `rpy` is the one way to write a rotation. A quaternion is refused. (Format 4.0 also took `quat`, as `[x, y, z, w]`; the
-   sections still on it show that.)
+4. `rpy` is the one way to write a rotation. A quaternion is refused. (Format 4.0 also took `quat`, as `[x, y, z, w]`.)
 
 ### 18.2 Ports, joins and anchors
 
@@ -1604,11 +1047,19 @@ On a node type:
 | `shapes.geometry.*.`*kind* **req** | one of §19.2 | — | what shape it is |
 
 ```json
-"Knee": {"shapes": {"geometry": {"link": {
-  "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-  "capsule": {"radius": "${knee_radius}", "length": "${length}"}}}},
+"Knee": {
+  "shapes": {
+    "geometry": {
+      "link": {
+        "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+        "capsule": {"radius": "${knee_radius}", "length": "${length}"}
+      }
+    }
+  },
   "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}},
-  "collision": {"shapes": {"link": {}}}}
+  "collision": {"shapes": {"link": {}}},
+  …
+}
 ```
 
 1. A shape has exactly one kind.
@@ -1689,6 +1140,7 @@ A program that can't do what `convex` asks **must** say so.
 ```
 
 1. `collides_with` lists groups of the space, `default` and `world`; it is required. `world` is everything outside the robot.
+   A shape's `group` **must** be `default` or one of the space's groups.
 2. `default` and `world` are always there, and **must not** be defined. `default` collides with everything.
 3. A robot's own `exclude` is not in the space hash: robots of one space may differ in it.
 
@@ -1717,7 +1169,11 @@ nodes that are not joined can be asked for, by leaving the others out in the rob
 | `mass.inertia` | `ixx`, `iyy`, `izz` **req**; `ixy`, `ixz`, `iyz`, default `0`; kg·m² | none: a point mass | its inertia about the centre of mass, along the node's axes |
 
 ```json
-"mass": {"total": 0.023, "com": [0, 0, 0.015], "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}}
+"mass": {
+  "total": 0.023,
+  "com": [0, 0, 0.015],
+  "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}
+}
 ```
 
 1. `ixy`, `ixz` and `iyz` are the entries of the inertia matrix, signs included.
@@ -1861,8 +1317,17 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 
 ```json
 "knee_knee": {
-  "graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
-  "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
+  "graph": {
+    "ends": {
+      "upper": {"port_type": ["knee_out"]},
+      "lower": {"port_type": ["knee_in"]}
+    }
+  },
+  "joints": {
+    "joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}},
+    "moves": "lower"
+  },
+  …
 }
 ```
 
@@ -1895,10 +1360,7 @@ For a node held to the world, its frame in the world is `A · J₁(q₁) · … 
 
 Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`; a type there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `joint` and `type`: the edges' joints in the order of `edges`, then those of anchored nodes. One of `edge` and `node` is `None`.
-
-```json
-{"expr": "len(joints.all()) <= 12", "description": "at most twelve joints"}
-```
+So `len(joints.all()) <= 12`, as a constraint, allows at most twelve joints.
 
 ---
 
@@ -1917,7 +1379,11 @@ On an edge type or a node type:
 | `joint_limits.limits` | joint name → `[lowest, highest]`, rad or m | worked out | stops and range together, as the joint reads |
 
 ```json
-"joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}}
+"joint_limits": {
+  "stops": {"hinge": [-1.5, 1.5]},
+  "effort": {"hinge": 3.4},
+  "velocity": {"hinge": 6.81}
+}
 ```
 
 1. **Stops and range.** A joint's zero offset `o` (§26.1) turns the robot's zero, not its parts. So stops stay where they are on the parts and
@@ -1933,7 +1399,7 @@ On an edge type or a node type:
 6. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
 
 ```json
-"e1": {"type": "knee_knee", "graph": {"ends": {…}}, "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}}
+"e1": {"joint_limits": {"range": {"hinge": [-0.4, 1.1]}}, …}
 ```
 
 ---
@@ -1949,7 +1415,10 @@ On an edge type or a node type:
 | `joint_dynamics.armature` | joint name → ≥ 0, kg·m² or kg | `{}`: 0 for each | inertia of what turns with the joint inside its drive, as felt at the joint |
 
 ```json
-"joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}}
+"joint_dynamics": {
+  "damping": {"hinge": 0.137},
+  "armature": {"hinge": 0.0001}
+}
 ```
 
 ---
@@ -1990,7 +1459,17 @@ to the world:
 | `drives.drives.*.gains` | `kp`, `ki`, `kd`, each ≥ 0 | not stated | for `position` and `velocity` control, where the action is the target |
 
 ```json
-"drives": {"drives": {"motor": {"joint": "hinge", "end": "upper", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
+"drives": {
+  "drives": {
+    "motor": {
+      "joint": "hinge",
+      "end": "lower",
+      "control": "torque",
+      "gear": 0.93,
+      "action_range": [-1, 1]
+    }
+  }
+}
 ```
 
 1. A joint that no drive points at is passive.
@@ -2004,7 +1483,10 @@ Expressions and constraints call `drives.all()`, or `drives.all(control="torque"
 `edge`, `node`, `drive`, `joint` and `control`, in the order of `joints.all()` (§26.3).
 
 ```json
-{"expr": "len(drives.all()) <= 8", "description": "at most eight motors"}
+{
+  "expr": "len(drives.all()) <= 8",
+  "description": "at most eight motors"
+}
 ```
 
 ---
@@ -2035,7 +1517,11 @@ Expressions and constraints call `drives.all()`, or `drives.all(control="torque"
 | `frame` | the pose of the sensor's frame |
 
 ```json
-"sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
+"sensors": {
+  "sensors": {
+    "tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}
+  }
+}
 ```
 
 1. A sensor has `camera` when its kind is `camera`, and only then. Only a `rangefinder` **may** have `max_range`.
@@ -2053,8 +1539,10 @@ Expressions and constraints call `drives.all()`, or `drives.all(control="torque"
 | `limit_sweep.swept_accuracy` | ≥ 0, rad or m | not stated | how closely the value where parts touch was then found |
 
 ```json
-"e1": {"type": "knee_knee", "graph": {"ends": {…}},
-       "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}, "limit_sweep": {"swept_step": 0.01, "swept_accuracy": 0.0005}}
+"e1": {
+  "joint_limits": {"range": {"hinge": [-0.4, 1.1]}},
+  "limit_sweep": {"swept_step": 0.01, "swept_accuracy": 0.0005}
+}
 ```
 
 1. The limits themselves are the edge's `joint_limits.range` (§27). An edge without `limit_sweep` data was not swept.
@@ -2164,7 +1652,10 @@ On a node type, and a node may set its own (§3.5):
 | `rigid_merging.merge` | bool | the space's | whether the part may merge into the one it was reached from (§18.3) |
 
 ```json
-"space": {"rigid_merging": {"merge": false}, "node_types": {"Bracket": {"rigid_merging": {"merge": true}}}}
+"space": {
+  "rigid_merging": {"merge": false},
+  "node_types": {"Bracket": {"rigid_merging": {"merge": true}}}
+}
 ```
 
 1. What a node says comes first, then its type, then the space. Without any of them, or without the schema, parts merge.
@@ -2189,7 +1680,11 @@ On the space:
 | `solver.stage.inertia` **req** | > 0, kg·m² | — | its inertia, the same about every axis |
 
 ```json
-"solver": {"timestep": 0.002, "integrator": "implicit", "stage": {"mass": 1e-5, "inertia": 1e-10}}
+"solver": {
+  "timestep": 0.002,
+  "integrator": "implicit",
+  "stage": {"mass": 1e-5, "inertia": 1e-10}
+}
 ```
 
 1. What is left out is not written: the simulator, or the scene that the robot is put into, decides.

@@ -27,6 +27,19 @@ flowchart RL
   s_rigid_body --> s_mass
 ```
 
+## Example
+From `examples/schemas/mass.json`, which adds this to the walker at `space.node_types`:
+
+```json
+"Motor": {
+  "mass": {
+    "total": 0.023,
+    "com": [0, 0, 0.015],
+    "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}
+  }
+}
+```
+
 ## Fields
 ### On node types
 | Field | Type | Default | Meaning |

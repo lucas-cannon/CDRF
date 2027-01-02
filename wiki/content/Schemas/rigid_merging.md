@@ -22,6 +22,16 @@ flowchart RL
   s_rigid_merging --> s_graph
 ```
 
+## Example
+From `examples/schemas/rigid_merging.json`, which adds this to the walker:
+
+```json
+"space": {
+  "rigid_merging": {"merge": false},
+  "node_types": {"Bracket": {"rigid_merging": {"merge": true}}}
+}
+```
+
 ## Fields
 ### On the space
 | Field | Type | Default | Meaning |

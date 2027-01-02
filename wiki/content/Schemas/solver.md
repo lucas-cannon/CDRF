@@ -14,6 +14,17 @@ How a simulator should step this robot, in terms that simulators share.
 |---|---|---|---|
 | 1.0 | nothing | nothing | [[Schemas/Sets\|rigid_body_sim 1.0]] |
 
+## Example
+From `examples/schemas/solver.json`, which adds this to the walker at `space`:
+
+```json
+"solver": {
+  "timestep": 0.002,
+  "integrator": "implicit",
+  "stage": {"mass": 1e-5, "inertia": 1e-10}
+}
+```
+
 ## Fields
 ### On the space
 | Field | Type | Default | Meaning |

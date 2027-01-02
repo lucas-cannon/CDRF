@@ -22,6 +22,25 @@ flowchart RL
   s_limit_sweep --> s_joint_limits
 ```
 
+## Example
+From `examples/schemas/limit_sweep.json`, which adds this to the walker:
+
+```json
+{
+  "schemas": {"limit_sweep": {"version": "1.0", "optional": true}},
+  "robots": {
+    "walker": {
+      "edges": {
+        "e1": {
+          "joint_limits": {"range": {"hinge": [-0.4, 1.1]}},
+          "limit_sweep": {"swept_step": 0.01, "swept_accuracy": 0.0005}
+        }
+      }
+    }
+  }
+}
+```
+
 ## Fields
 ### On edges
 | Field | Type | Default | Meaning |
