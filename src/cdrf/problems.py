@@ -59,6 +59,11 @@ class NotFinished(Exception):
         return [s.robot for s in self.stops if s.robot is not None]
 
 
+class RememberedDiffers(Exception):
+    """With `Diagnostics.verify_remembered`: something remembered of a type came out otherwise when it was worked out again. That
+    is a fault in a schema, whose Python must give the same result for the same input (SPEC §14.4), not in the robot."""
+
+
 class Bad(ValueError):
     """One value is wrong. Collected into a `ValidationError` while a file is read."""
 

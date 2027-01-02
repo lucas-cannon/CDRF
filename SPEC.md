@@ -1237,6 +1237,9 @@ unavailable when the JSON was read without its folder.
 5. A schema that changes values is always required (§14.6): without it, the others' values would be wrong.
 6. Python computes. To refuse a file, use a rule. A failure in it is a fault in the schema, not in the file. What it is given
    is a copy.
+7. It **must** give the same result for the same input: what it reads through `x`, and the `value` and `at` of a change. A
+   clock, a random number, or a file read in any other way than `x.file` is no input. A reader **may** use a result again wherever
+   the input is the same.
 
 ### 14.5 Starlark: rules and functions
 

@@ -75,7 +75,8 @@ import gc, json, sys
 import cdrf
 walker = json.load(open(sys.argv[1]))
 robot = walker["robots"]["walker"]
-space = cdrf.read({**walker, "robots": {}})
+most = int(sys.argv[5])
+space = cdrf.read({**walker, "robots": {}}, settings=cdrf.Settings(cdrf.Speed(max_remembered=most)))
 def length(i):
     robot["nodes"]["l0"]["features"]["length"] = 0.03 + i * 1e-5
 def anew(i):
@@ -83,6 +84,11 @@ def anew(i):
 def in_one_space(i):
     length(i)
     space.robot(robot)
+def remembered(i):  # with a parameter that the torso and its joins read, so that most types are new ones
+    robot["parameters"] = {"scale": 1 + i * 1e-4}
+    in_one_space(i)
+    memory = space._memory
+    assert len(memory.kept) <= most and len(memory._names) <= most and (len(memory.kept) == most or i < most)
 def stopped(i):
     length(i)
     try:
@@ -102,15 +108,16 @@ print(check(f, times) - before)
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="reads the memory where Linux gives it, in kB")
-@pytest.mark.parametrize("how, file, warm, times, most", [
-    ("anew", "examples/walker.cdrf", 10, 20, 40_000),
-    ("in_one_space", "tests/fixtures/walker_graph.cdrf", 100, 1024, 10_000),
-    ("stopped", "tests/fixtures/walker_graph.cdrf", 100, 300, 10_000),
+@pytest.mark.parametrize("how, file, warm, times, types, most", [
+    ("anew", "examples/walker.cdrf", 10, 20, 5000, 40_000),
+    ("in_one_space", "tests/fixtures/walker_graph.cdrf", 100, 1024, 5000, 10_000),
+    ("remembered", "examples/walker.cdrf", 100, 400, 100, 2_000),  # its 400 robots would leave some 10 MB
+    ("stopped", "tests/fixtures/walker_graph.cdrf", 100, 300, 5000, 10_000),
 ])
-def test_checking_more_robots_takes_no_more_memory(how, file, warm, times, most):
+def test_checking_more_robots_takes_no_more_memory(how, file, warm, times, types, most):
     """In a process of its own, so that no other test counts. 20 checks took 280 MB more before executions were freed."""
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-    done = subprocess.run([sys.executable, "-c", GROWTH, str(ROOT / file), how, str(warm), str(times)], env=env, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", GROWTH, str(ROOT / file), how, str(warm), str(times), str(types)], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
     print(done.stdout)
     assert int(done.stdout) < most

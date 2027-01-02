@@ -287,3 +287,71 @@ milliseconds (calls), with the clocks:
 - It has fewer parts than the tables above. Filling the robot, going over its entries and checking its JSON are now one part, and what expressions read
   counts with the values and constraints they are in.
 - The sketch in `reuse.py` still gives the same answers as the core. On top of modules loaded once, it takes the 1,024 walkers to 19.9 ms with types remembered, and 20.2 with joins too.
+
+# Configured types remembered
+
+Measured on 2027-01-01 on branch `speed-3-remember-types`. One process on the same laptop, held to one processor, and one run of each table.
+`Speed(remember=...)` is now in the core, and `"everything"` is the default. The sketch above called "parts remembered" did much the same.
+
+**Run it again** (about twenty minutes): `PYTHONPATH=src taskset -c 2 python benchmarks/time_rules.py remember remembered`.
+
+**How much it saves depends on how often types come back.** Means over 1,024 walkers, in milliseconds a robot. "All different" draws every length
+and parameter at random, so 5 of a walker's 12 types are new each time. "From short lists" draws them from five lengths and a few parameters,
+which makes 22 configured types in all.
+
+| `remember` | All different, up to joints | All different, every schema | From short lists, up to joints | From short lists, every schema |
+|---|---|---|---|---|
+| `"nothing"` | 21.7 | 24.7 | 22.1 | 24.5 |
+| `"checks"` | 20.5 | 23.2 | 15.1 | 15.5 |
+| `"results"` | 20.2 | 22.7 | 13.4 | 13.6 |
+| **`"everything"`** | **18.2** | **20.6** | **7.8** | **7.8** |
+| `"everything"`, `remember_continuous=False` | 17.9 | 20.1 | 17.9 | 19.5 |
+| `"everything"`, `max_remembered=100` | 18.2 | 20.7 | 8.0 | 7.7 |
+
+- These are means over the walkers read at the steady clock: nearly all, but about two thirds in the last column.
+- **When all differ**, nearly all that is saved comes from the few types that do come back. So keeping none with a continuous value is as fast, and
+  takes no memory. Within one run, differences of some 0.5 ms say little.
+- **17 ms, what format 4.0 took**, is still not reached when all differ. It is when types come back.
+
+Megabytes that the same 1,024 walkers add to one open space, each measured in a process of its own, up to joints:
+
+| `remember` | All different | Types kept | From short lists | Types kept |
+|---|---|---|---|---|
+| `"nothing"` | 2.4 | 0 | 2.4 | 0 |
+| `"checks"` | 5.8 | 5,000 | 3.8 | 22 |
+| `"results"` | 13.6 | 5,000 | 3.5 | 22 |
+| `"everything"` | 36.7 | 5,000 | 0.4 | 22 |
+| `"everything"`, `remember_continuous=False` | 1.9 | 6 | 1.9 | 6 |
+| `"everything"`, `max_remembered=100` | 2.2 | 100 | 0.4 | 22 |
+
+So the default cap of 5,000 costs about 35 MB with the walker's types, some 7 kB each. Types with more data take more.
+
+With every type seen before, every schema, median of 15 robots:
+
+| `remember` | 6 nodes | 10 nodes | 17 nodes | 50 nodes |
+|---|---|---|---|---|
+| `"nothing"` | 23.6 | 38.1 | 61.7 | 175.7 |
+| `"everything"` | 7.6 | 11.3 | 18.1 | 48.0 |
+
+Where the time goes, from the profiler. Self times of one walker up to joints, in milliseconds (calls), with the clocks. Means over 300 walkers, half of them with the clocks:
+
+| Part | Nothing | Everything, all different | Everything, from short lists |
+|---|---|---|---|
+| rules | 6.73 (15) | 5.33 (15) | 2.30 (3) |
+| core: reading and checking values | 5.44 (319) | 3.54 (150) | 0.63 (19) |
+| core: starting Starlark runs | 3.55 (62) | 3.03 (54) | 0.54 (5) |
+| constraints | 2.84 (5) | 2.82 (5) | 2.67 (2) |
+| core: the robot's entries, and the rest | 1.77 (1) | 1.91 (1) | 0.78 (1) |
+| core: answers to Starlark | 1.48 (217) | 1.27 (169) | 0.80 (131) |
+| core: answers to installed Python | 0.77 (136) | 0.63 (93) | 0.18 (32) |
+| expressions | 0.61 (23) | 0.62 (23) | 0.01 (0) |
+| installed Python | 0.61 (24) | 0.47 (14) | 0.23 (1) |
+| checks on values | 0.35 (19) | 0.22 (11) | 0.00 (0) |
+| core: calling rules, checks, constraints, changes | 0.26 (39) | 0.24 (31) | 0.09 (5) |
+| **Sum of the parts** | 24.42 | 20.08 | 8.24 |
+| Measured, with the clocks | 24.44 | 20.09 | 8.25 |
+| Measured, without the clocks | 21.91 | 18.14 | 7.57 |
+
+- "Nothing" is for the walkers that all differ. Those from short lists take the same to within 0.3 ms.
+- **What is left when all types come back** is mostly about the whole robot: its two constraints (2.67 ms), two rules on it, its layout, and `graph.fits_its_type`,
+  a rule on joins that takes 1.3 ms.
