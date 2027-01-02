@@ -40,7 +40,7 @@ Format 4.0 chose a base by itself when a file named no root: the first anchored 
 - [[Specification/15 Frames#18.3 Roots|§18.3 Roots]] · [[Specification/15 Frames#18.4 The layout|§18.4 The layout]]
 
 ## Relates To
-- [[Pipeline/index|Pipeline]]: parent
+- [[Core/index|Core]]: parent
 - [[Root]]: where it starts
 - [[Anchors]]: where an anchored root is
 - [[Pipeline/Converters/index|Converters]]: they write bodies in this order

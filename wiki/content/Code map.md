@@ -11,29 +11,29 @@ In `src/cdrf/`:
 |---|---|---|
 | `__init__.py` | CDRF, the Co-Design Robot Format: read, check and hash spaces of robots and the robots in them. | [[Guides/Python API\|Python API]] |
 | `cli.py` | `cdrf`: check, hash, convert and summarise `.cdrf` files. | [[Guides/Command line\|Command line]] |
-| `core.py` | The core: elements and their fields, how each value is worked out, and the checks. | *no page yet* |
-| `expr.py` | Starlark expressions and `${…}` interpolation. | *no page yet* |
-| `files.py` | Read `.cdrf` files, check them, and keep the table of the files a space uses. | *no page yet* |
+| `core.py` | The core: elements and their fields, how each value is worked out, and the checks. | [[Core/Reading a robot\|Reading a robot]], [[Core/Values\|Values]] |
+| `expr.py` | Starlark expressions and `${…}` interpolation. | [[Core/Expressions\|Expressions]] |
+| `files.py` | Read `.cdrf` files, check them, and keep the table of the files a space uses. | [[Core/A file\|A file]] |
 | `frames.py` | Rigid transforms. | *no page yet* |
-| `hashing.py` | The space hash: the space's data with everything that equals its default left out, serialised by RFC 8785 and hashed with SHA-256. | *no page yet* |
+| `hashing.py` | The space hash: the space's data with everything that equals its default left out, serialised by RFC 8785 and hashed with SHA-256. | [[Core/Space hash\|Space hash]] |
 | `inertia.py` | Mass properties of uniform solids. | *no page yet* |
-| `problems.py` | What can go wrong while a file is read, and where in the file it is. | *no page yet* |
-| `remember.py` | What an open space remembers of configured types and of joins, so that a later robot need not work it out again (`settings.Speed`). | *no page yet* |
+| `problems.py` | What can go wrong while a file is read, and where in the file it is. | [[Core/Reading a robot\|Reading a robot]] |
+| `remember.py` | What an open space remembers of configured types and of joins, so that a later robot need not work it out again (`settings.Speed`). | [[Core/What is remembered\|What is remembered]] |
 | `schema_map.css` | The schema map (schema_map.py), in the wiki and on a page of its own. | [[Schemas/index\|Schemas]] |
 | `schema_map.js` | The clicks of the schema map (schema_map.py), in the wiki and on a page of its own. | [[Schemas/index\|Schemas]] |
 | `schema_map.py` | A picture of how schemas fit together, drawn from their definitions alone: a new schema needs nothing added here. | [[Schemas/index\|Schemas]] |
-| `schemas.py` | Schemas: their definitions, their field types, and which of them a file is read with. | *no page yet* |
-| `settings.py` | The settings a space is read with. | *no page yet* |
-| `starlark_runtime.py` | Restricted Starlark execution, independent of CDRF graph adaptation. | *no page yet* |
-| `stdlib.star` | CDRF standard library; Python numerical callbacks are explicit runtime capabilities. | *no page yet* |
-| `view.star` | What Starlark reads of a robot. | *no page yet* |
+| `schemas.py` | Schemas: their definitions, their field types, and which of them a file is read with. | [[Core/How a schema works\|How a schema works]] |
+| `settings.py` | The settings a space is read with. | [[Core/Reading a robot\|Reading a robot]] |
+| `starlark_runtime.py` | Restricted Starlark execution, independent of CDRF graph adaptation. | [[Core/Expressions\|Expressions]] |
+| `stdlib.star` | CDRF standard library; Python numerical callbacks are explicit runtime capabilities. | [[Core/Expressions\|Expressions]] |
+| `view.star` | What Starlark reads of a robot. | [[Core/Expressions\|Expressions]] |
 
 ## Schemas
 In `src/cdrf/standard/`:
 
 | File | What it is | Page |
 |---|---|---|
-| `__init__.py` | The schemas that come with `cdrf`: each one's definition, its Starlark, and its Python when it computes something. | [[Schemas/index\|Schemas]] |
+| `__init__.py` | The schemas that come with `cdrf`: each one's definition, its Starlark, and its Python when it computes something. | [[Core/How a schema works\|How a schema works]], [[Schemas/index\|Schemas]] |
 | `collision.json`, `collision.py`, `collision.star` | What can touch what: which shapes of a part collide, and which parts are never checked against each other. | [[Schemas/collision\|collision]] |
 | `components.json` | Named groups of parts on a robot, such as its fingers. | [[Schemas/components\|components]] |
 | `contact.json`, `contact.py` | What happens where two shapes touch: friction, bounce and softness, of a material or of one shape. | [[Schemas/contact\|contact]] |

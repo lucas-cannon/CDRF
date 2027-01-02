@@ -2,7 +2,7 @@
 title: Mass and inertia
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]].
+> **Lives in:** the [[Core/A file|space]], on a [[Concepts/Space/Node types/index|node type]].
 
 ## Summary
 A part's mass comes one of two ways. Usually from its shapes: each weighs its volume times its density, as if solid.

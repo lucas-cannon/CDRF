@@ -218,11 +218,11 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `cdrf` | The version of the format this file is written in. | [[01 Terms and files\|Terms and files]] |
 | `meta` | Notes about the file. They sit outside the space, so they never change its hash. | [[01 Terms and files\|Terms and files]] |
 | `schemas` | The schemas that only the robots use. `components` is optional: a reader without it can read the rest. | [[11 Schemas\|Schemas]] |
-| `space` | The catalogue: every kind of part, every join allowed between them, and the rules. It describes every robot you may build, not one robot. | [[Concepts/Space/index\|Space]] |
+| `space` | The catalogue: every kind of part, every join allowed between them, and the rules. It describes every robot you may build, not one robot. | [[Core/A file\|Space]] |
 | `space.schemas` | The schemas the space's data uses. `rigid_body_sim` is a set: one name for the 17 schemas that a simulator of rigid bodies reads. | [[11 Schemas\|Schemas]] |
-| `space.parameters` | Knobs of the whole space. Any expression can read them, and a robot may set them. | [[Parameters]] |
-| `space.parameters.scale` | One size knob, from 0.5 to 2. Only the torso's size and slots use it. | [[Parameters]] |
-| `space.parameters.knee_radius` | The one radius of all the knees in a robot. | [[Parameters]] |
+| `space.parameters` | Knobs of the whole space. Any expression can read them, and a robot may set them. | [[Core/Values\|Parameters]] |
+| `space.parameters.scale` | One size knob, from 0.5 to 2. Only the torso's size and slots use it. | [[Core/Values\|Parameters]] |
+| `space.parameters.knee_radius` | The one radius of all the knees in a robot. | [[Core/Values\|Parameters]] |
 | `space.material_types` | What parts are made of. Plastic has a density, from which masses are worked out, and a surface with friction and bounce. | [[Concepts/Space/Materials\|Materials]] |
 | `space.node_types` | The kinds of part. The slash in `Foot/Flat` is only part of its name, but lets one pattern match every foot. | [[Concepts/Space/Node types/index\|Node types]] |
 | `space.node_types.Torso` | A ball with two slots for legs. | [[Concepts/Space/Node types/index\|Node types]] |
@@ -233,15 +233,15 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `space.node_types.Torso.joints` | How it moves against the world when a robot anchors it: slide in x, slide in z, and turn about y. No motor drives these. | [[Anchors]], [[Concepts/Space/Edge types/Joints\|Joints]] |
 | `space.node_types.Torso.joint_limits` | The two slides are kept within 100 m. | [[Concepts/Space/Edge types/Joints\|Joints]] |
 | `space.node_types.Knee` | One leg segment: a capsule with a force sensor. | [[Concepts/Space/Node types/index\|Node types]] |
-| `space.node_types.Knee.features.length` | Each knee picks its own length, from 1 to 8 cm. `r0` doesn't, so it gets the default, 5 cm. | [[Features]] |
+| `space.node_types.Knee.features.length` | Each knee picks its own length, from 1 to 8 cm. `r0` doesn't, so it gets the default, 5 cm. | [[Core/Values\|Features]] |
 | `space.node_types.Knee.graph` | Its ports `in` and `out`. They have types of their own, so that nothing can be joined to the wrong end. | [[Ports]] |
-| `space.node_types.Knee.frames` | `in` is at the top and `out` at the far end. `${length}` is an expression, so `out` is further away on a longer knee. | [[Ports]], [[Expressions]] |
-| `space.node_types.Knee.shapes` | A capsule that follows the knee's `length` and the space's `knee_radius`. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]], [[Expressions]] |
+| `space.node_types.Knee.frames` | `in` is at the top and `out` at the far end. `${length}` is an expression, so `out` is further away on a longer knee. | [[Ports]], [[Core/Expressions\|Expressions]] |
+| `space.node_types.Knee.shapes` | A capsule that follows the knee's `length` and the space's `knee_radius`. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]], [[Core/Expressions\|Expressions]] |
 | `space.node_types.Knee.sensors` | A force sensor at the far end. | [[Concepts/Space/Node types/Sensors\|Sensors]] |
 | `space.node_types.Foot/Flat` | A flat box foot. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]] |
 | `space.node_types.Foot/Flat.contact` | The sole replaces the plastic's friction with more grip. | [[Concepts/Space/Materials\|Materials]] |
 | `space.node_types.Foot/Ball` | A ball foot. Its port has the same type as the flat foot's, so it fits wherever that does. | [[Concepts/Space/Node types/Body/Shapes\|Shapes]], [[Ports]] |
-| `space.node_types.Foot/Ball.features` | `pattern` is a feature of the author's own, which nothing reads. A converter lists it in the sidecar. | [[Features]], [[Sidecar]] |
+| `space.node_types.Foot/Ball.features` | `pattern` is a feature of the author's own, which nothing reads. A converter lists it in the sidecar. | [[Core/Values\|Features]], [[Sidecar]] |
 | `space.edge_types` | The joins allowed. If no edge type allows a connection, a robot can't have it. | [[Concepts/Space/Edge types/index\|Edge types]] |
 | `space.edge_types.torso_knee` | A knee may hang off either torso slot, on a hinge. | [[Concepts/Space/Edge types/index\|Edge types]] |
 | `space.edge_types.torso_knee.graph` | Its two ends, and the types of port each takes. Neither end is a parent. | [[Ports]] |
@@ -251,10 +251,10 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `space.edge_types.torso_knee.drives` | The motor that turns the hinge. It is mounted in the leg. | [[Concepts/Space/Node types/Drives\|Drives]] |
 | `space.edge_types.knee_knee` | A knee may hang off another knee, on a hinge whose motor is in the lower one. | [[Concepts/Space/Edge types/Joints\|Joints]], [[Concepts/Space/Node types/Drives\|Drives]] |
 | `space.edge_types.knee_foot` | Any part with a port of type `foot_in` may go on the end of a knee. The motor is in the knee, so a foot needs none. | [[Concepts/Space/Edge types/Joints\|Joints]], [[Concepts/Space/Node types/Drives\|Drives]] |
-| `space.constraints` | Rules every robot must keep: a knee is at least as long as it is wide, the robot is one piece with no loop, and it has at most eight motors. | [[Constraints]] |
+| `space.constraints` | Rules every robot must keep: a knee is at least as long as it is wide, the robot is one piece with no loop, and it has at most eight motors. | [[Core/How a schema works\|Constraints]] |
 | `robots.walker` | One robot built from the space, named `walker`. A file may hold many. | [[Concepts/Graph/index\|Graph]] |
-| `robots.walker.space` | Which space this robot uses. The hash is the space's fingerprint: if the catalogue changes, it no longer matches and `cdrf check` says so. | [[Space hash]] |
-| `robots.walker.parameters` | The scale and the knee radius this robot uses. | [[Parameters]] |
+| `robots.walker.space` | Which space this robot uses. The hash is the space's fingerprint: if the catalogue changes, it no longer matches and `cdrf check` says so. | [[Core/Space hash\|Space hash]] |
+| `robots.walker.parameters` | The scale and the knee radius this robot uses. | [[Core/Values\|Parameters]] |
 | `robots.walker.nodes` | The six parts in the picture. Each names its type and sets any features it needs to; the rest take their defaults. | [[Nodes]] |
 | `robots.walker.nodes.torso` | The torso is the root, from which the robot is laid out, and is held at the world's origin, where its three joints let it move. | [[Root]], [[Anchors]] |
 | `robots.walker.edges` | The five joins in the picture. Each names its edge type, and the node and port at each end. | [[Edges]] |
@@ -274,7 +274,7 @@ defaults filled in.
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
-- [[Concepts/Space/index|Space]]: the first half of the file
+- [[Core/A file|Space]]: the first half of the file
 - [[Concepts/Graph/index|Graph]]: the second half
 - [[Writing a space]]: build a smaller file yourself, step by step
 - [[Command line]]: the commands above

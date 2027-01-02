@@ -63,5 +63,5 @@ Example: `examples/walker.cdrf`, a planar walker.
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
-- [[Concepts/index|Concepts]]: what each thing is, in plain words
+- [[Core/index|Core]]: how a file is read and checked, in plain words
 <!-- /wiki -->

@@ -5,11 +5,11 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 The space object, the types in it, the table of files it uses, what format 4.0 had that this one leaves out, and parameters.
-Plain-words versions: [[Concepts/Space/index|Space]], [[Assets]], [[Parameters]].
+Plain-words versions: [[Core/A file|A file]], [[Core/Values|Values]].
 <!-- /wiki -->
 ## 4. Space
 <!-- wiki -->
-What this is → [[Concepts/Space/index|Space]]
+What this is → [[Core/A file|A file]]
 <!-- /wiki -->
 
 ```json
@@ -49,7 +49,7 @@ Everything else that can be said of a type comes from a schema, under that schem
 
 ### 4.2 Files table
 <!-- wiki -->
-What this is → [[Assets]]
+What this is → [[Core/A file|A file]]
 <!-- /wiki -->
 
 ```json
@@ -82,7 +82,7 @@ Each marked "none yet" can be added without breaking a file.
 
 ## 5. Parameters
 <!-- wiki -->
-What this is → [[Parameters]]
+What this is → [[Core/Values|Values]]
 <!-- /wiki -->
 
 A parameter is a knob of the whole space, declared as a feature is (§3.3). A robot sets it in its own `parameters`.
@@ -94,6 +94,6 @@ A parameter is a knob of the whole space, declared as a feature is (§3.3). A ro
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
-- [[Concepts/Space/index|Space]] · [[Assets]] · [[Parameters]]: in plain words
+- [[Core/A file|A file]] · [[Core/Values|Values]]: in plain words
 - [[Specification/11 Schemas|§14 Schemas]]: where everything else on a type comes from
 <!-- /wiki -->

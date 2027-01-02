@@ -2,17 +2,6 @@
   "src/cdrf/convert/__init__.py",
   "src/cdrf/convert/_common.py",
   "src/cdrf/convert/mjcf.py",
-  "src/cdrf/core.py",
-  "src/cdrf/expr.py",
-  "src/cdrf/files.py",
   "src/cdrf/frames.py",
-  "src/cdrf/hashing.py",
-  "src/cdrf/inertia.py",
-  "src/cdrf/problems.py",
-  "src/cdrf/remember.py",
-  "src/cdrf/schemas.py",
-  "src/cdrf/settings.py",
-  "src/cdrf/starlark_runtime.py",
-  "src/cdrf/stdlib.star",
-  "src/cdrf/view.star"
+  "src/cdrf/inertia.py"
 ]

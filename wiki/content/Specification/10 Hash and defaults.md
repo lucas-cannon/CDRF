@@ -5,11 +5,11 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 How a space's identity is computed, and where defaults are stated.
-Plain-words version: [[Space hash]].
+Plain-words version: [[Core/Space hash|Space hash]].
 <!-- /wiki -->
 ## 12. Space hash
 <!-- wiki -->
-What this is → [[Space hash]]
+What this is → [[Core/Space hash|Space hash]]
 <!-- /wiki -->
 
 `sha256:` and the lower-case hex SHA-256 of the space's **canonical form**, serialised by RFC 8785 (JSON
@@ -47,5 +47,5 @@ A schema's defaults are in its definition (§14.2), and in the tables of its own
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
-- [[Space hash]]: in plain words
+- [[Core/Space hash|Space hash]]: in plain words
 <!-- /wiki -->

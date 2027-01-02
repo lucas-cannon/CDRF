@@ -2,7 +2,7 @@
 title: Collision
 tags: [leaf]
 ---
-> **Lives in:** both. Types and the [[Concepts/Space/index|space]] say what can touch what; a robot may keep more of its own parts apart.
+> **Lives in:** both. Types and the [[Core/A file|space]] say what can touch what; a robot may keep more of its own parts apart.
 
 ## Summary
 Collision says which shapes of a part can touch things, and which parts are never checked against each other. By
@@ -24,7 +24,7 @@ An illustration of the rest: no palm hits its own fingers, and in one robot a fi
 - **Shapes.** `collision.shapes` lists which of a part's [[Concepts/Space/Node types/Body/Shapes|Shapes]] collide, each with an optional `group` and, for a
   mesh, how `convex` to take it.
 - **Joined parts.** The two nodes of an edge never collide, unless the edge type says `"collision": {"collide": true}`.
-- **Left out.** `exclude` on the space lists pairs of [[Patterns]] over node types. `exclude` on a robot lists pairs
+- **Left out.** `exclude` on the space lists pairs of [[Core/Values|Patterns]] over node types. `exclude` on a robot lists pairs
   of its nodes.
 - **Groups.** `collision.groups` on the space names groups of shapes, and for each the groups it collides with. A
   shape that names none is in `default`, which collides with everything. `world` means everything outside the robot
@@ -37,7 +37,7 @@ In Python, `cdrf.collision_pairs(robot)` gives the pairs of nodes to check.
 ## Rules
 - Shapes, groups, types and nodes named must exist. `default` and `world` can't be defined.
 - The shapes of one node never collide with each other.
-- A robot's own `exclude` is not in the [[Space hash]].
+- A robot's own `exclude` is not in the [[Core/Space hash|Space hash]].
 
 ## In simulators
 In MJCF, from the [[MJCF converter]]:
@@ -61,7 +61,7 @@ The converters for VSim and URDF are not on this branch.
 - [[Specification/18 Collision|§21 Collision]]
 
 ## Relates To
-- [[Concepts/Space/index|Space]]: parent
+- [[Core/A file|Space]]: parent
 - [[Concepts/Space/Node types/Body/Shapes|Shapes]]: what collides
 - [[Concepts/Space/Materials|Materials]]: what happens where shapes touch
 - [[Concepts/Space/Edge types/index|Edge types]]: `collide` on a join

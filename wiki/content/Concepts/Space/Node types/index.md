@@ -2,7 +2,7 @@
 title: Node types
 tags: [node]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]]. A [[Nodes|node]] of a robot is one part of a type.
+> **Lives in:** the [[Core/A file|space]]. A [[Nodes|node]] of a robot is one part of a type.
 
 ## Summary
 A node type is a kind of part: a knee, a foot, a torso. It says where other parts plug into it, what it looks like,
@@ -24,7 +24,7 @@ The walker's knee, cut down:
 ```
 
 ## Details
-Besides its [[Features]], all that a node type says comes from schemas, each under its own name. A type leaves out
+Besides its [[Core/Values|Features]], all that a node type says comes from schemas, each under its own name. A type leaves out
 those that have nothing to say of it.
 
 | Schema | Says | Page |
@@ -44,12 +44,12 @@ Everything with a place is given in the part's **node frame**.
 A motor is not on the part that carries it: it is on the join whose joint it drives, and may say at which end it is
 mounted. See [[Concepts/Space/Node types/Drives|Drives]].
 
-Names may contain `/` to group a family (`Foot/Flat`, `Foot/Ball`) for [[Patterns]] to match.
+Names may contain `/` to group a family (`Foot/Flat`, `Foot/Ball`) for [[Core/Values|Patterns]] to match.
 
 ## Rules
 - In a space with `frames`, every port has a pose, `{}` included.
 - A part with `rigid_body` data must have a mass of more than 0.
-- Expressions read the type's own features, its other fields, and [[Parameters]].
+- Expressions read the type's own features, its other fields, and [[Core/Values|Parameters]].
 
 ## In simulators
 In MJCF a node is a body named by its node id, unless it is merged into the body of a part it can't move against. See
@@ -67,6 +67,6 @@ In MJCF a node is a body named by its node id, unless it is merged into the body
 - [[Root]]: the node a piece of a robot is laid out from
 
 ## Relates To
-- [[Concepts/Space/index|Space]]: parent
+- [[Core/A file|Space]]: parent
 - [[Nodes]]: one part of a type, in a robot
 - [[Concepts/Space/Edge types/index|Edge types]]: how node types join

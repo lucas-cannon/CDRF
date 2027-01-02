@@ -2,7 +2,7 @@
 title: Shapes
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]].
+> **Lives in:** the [[Core/A file|space]], on a [[Concepts/Space/Node types/index|node type]].
 
 ## Summary
 Shapes are the geometry of a part: boxes, spheres, capsules, meshes, each with a name. On its own a shape is neither
@@ -24,7 +24,7 @@ A shape has a `pose` in the node frame and exactly one kind, given in the shape'
 | `cylinder` | `radius`, `length` | axis along z, centred |
 | `capsule` | `radius`, `length` | axis along z, centred; `length` leaves out the round caps |
 | `ellipsoid` | `radii` | half lengths |
-| `mesh` | `file`, `scale` | an [[Assets\|asset]], in metres; `scale` is along the mesh's own axes, and a negative one mirrors it |
+| `mesh` | `file`, `scale` | an [[Core/A file\|asset]], in metres; `scale` is along the mesh's own axes, and a negative one mirrors it |
 
 What a shape is for:
 

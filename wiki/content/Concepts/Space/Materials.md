@@ -2,7 +2,7 @@
 title: Materials
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], in a section of its own, `material_types`. Shapes name a material; a robot never does.
+> **Lives in:** the [[Core/A file|space]], in a section of its own, `material_types`. Shapes name a material; a robot never does.
 
 ## Summary
 A material says what a shape is made of: how heavy it is for its size, how grippy, how bouncy, how soft on contact.
@@ -35,7 +35,7 @@ Two schemas share the work:
 entry is replaced on its own, but `friction` is taken whole: overriding it with just `dynamic` drops the material's
 `static` too. `contact.surfaces` holds the result for each shape.
 
-A material may have [[Features]] and read [[Parameters]], so a robot can change a density by a parameter.
+A material may have [[Core/Values|Features]] and read [[Core/Values|Parameters]], so a robot can change a density by a parameter.
 
 Format 4.0 also had settings for one simulator on a material, a default material for the space, and elasticity for
 [[Not yet ported from format 4.0|deformable bodies]]. None is in format 5.0.
@@ -62,7 +62,7 @@ How two touching surfaces combine is up to the simulator. The converters for VSi
 - [[Specification/21 Contact|§24 Contact]]
 
 ## Relates To
-- [[Concepts/Space/index|Space]]: parent
+- [[Core/A file|Space]]: parent
 - [[Concepts/Space/Node types/Body/Shapes|Shapes]]: what names a material
 - [[Mass and inertia]]: how density becomes mass
 - [[Concepts/Space/Collision|Collision]]: which shapes can touch

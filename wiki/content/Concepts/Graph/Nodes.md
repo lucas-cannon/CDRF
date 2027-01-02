@@ -36,4 +36,4 @@ that is refused. The converters for VSim and URDF are not on this branch.
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent
 - [[Concepts/Space/Node types/index|Node types]]: what a node is one of
-- [[Feature values]]: how unset values are found
+- [[Core/Values|Feature values]]: how unset values are found

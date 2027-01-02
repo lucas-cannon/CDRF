@@ -2,7 +2,7 @@
 title: Ports
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]]. An
+> **Lives in:** the [[Core/A file|space]], on a [[Concepts/Space/Node types/index|node type]]. An
 > [[Edges|edge]] of a robot names the ports it uses.
 
 ## Summary

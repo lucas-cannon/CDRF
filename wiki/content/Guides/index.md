@@ -14,4 +14,4 @@ How to do things with CDRF: check and convert files, use it from Python, and wri
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
-- [[Pipeline/index|Pipeline]]: what the commands do underneath
+- [[Core/index|Core]]: what the commands do underneath

@@ -20,9 +20,9 @@ target couldn't hold. No simulator file can hold everything CDRF can describe. A
   was, and the `action`: `default` (a value the converter picked), `emulated` (built another way) or `dropped`.
 - **`applied`**: what a runtime helper should set up through the simulator's API after
   loading. Empty today.
-- **`features`**: the value of every [[Features|feature]], by element.
+- **`features`**: the value of every [[Core/Values|feature]], by element.
 - **`robot`**, **`space`**: which robot it is, and the space it came from. When a schema of the space isn't known,
-  `space` has a `partial_hash` instead of a `hash`: see [[Space hash]].
+  `space` has a `partial_hash` instead of a `hash`: see [[Core/Space hash|Space hash]].
 
 In format 4.0 `features` held only those that no expression read, as `user_features`, and `tags` held the type tags of
 every element.

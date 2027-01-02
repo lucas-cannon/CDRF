@@ -2,7 +2,7 @@
 title: Body
 tags: [node]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]].
+> **Lives in:** the [[Core/A file|space]], on a [[Concepts/Space/Node types/index|node type]].
 
 ## Summary
 A body is what a part is physically made of: its shapes, and its mass. The walker's knee is a capsule of plastic, as

@@ -11,7 +11,7 @@ declared module loads. Filesystem/network access, native/Python imports, clocks 
 are unavailable. Cooperative cancellation and application limits guard accidental runaways;
 this is not hostile-code isolation or a hard memory sandbox.
 
-See [[Expressions]] and [[Specification/02 Values|the language profile]].
+See [[Core/Expressions|Expressions]] and [[Specification/02 Values|the language profile]].
 
 **In format 5.0** this stands. Reusable functions moved from a space's own modules into
 [[Specification/11 Schemas|schemas]]: a schema's rules and functions are Starlark too, and no file ever says which Python
@@ -19,4 +19,4 @@ to run.
 
 ## Relates To
 - [[Decisions/index|Decisions]]: parent
-- [[Expressions]]: what they are
+- [[Core/Expressions|Expressions]]: what they are
