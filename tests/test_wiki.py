@@ -107,6 +107,16 @@ def test_the_sidebar_leaves_out_the_page_of_each_schema_and_no_other():
     assert 'node.slugSegment !== \\"tags\\"' in config, "as Quartz does by itself"
 
 
+def test_without_a_script_the_page_of_the_map_lists_the_pages():
+    """There are no cards, so this list is all there is then."""
+    text = build_schema_map.PAGE.read_text()
+    region = pages.regions(text, "children")[0]
+    listed = re.findall(r"^- \[\[Schemas/(\w+)\|", text[region.start:region.end], re.M)
+    assert set(listed) == {*cdrf.standard_schemas(), "Sets"} and "sm-card" not in text
+    note = re.search(r'<noscript>\n.*<a href="#(.*?)">.*\n</noscript>', text)
+    assert note[1] in [pages.slug(h) for h in re.findall(r"^## (.*)", text[:region.start], re.M)]
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 @pytest.mark.parametrize("options, opens", [("", "true"), ("{linksOpenMap: false}", "false")])
 def test_the_plugin_of_the_map_knows_the_schemas_and_has_a_switch(options, opens):

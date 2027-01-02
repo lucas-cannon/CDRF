@@ -39,7 +39,7 @@ stale. They need the packages `cdrf` needs, so run them with its environment.
 | `build_code_map.py` | `code-map` | `Code map.md`, from each page's `source` |
 | `build_children.py` | `children` | the list of a folder's pages, in an `index.md` that asks for it |
 | `build_glossary.py` | `glossary` | `Glossary.md`, from each page's `summary` and `glossary.json` |
-| `build_sidebar.py` | | the order of the sidebar in `quartz.config.yaml`, from each page's `order` |
+| `build_sidebar.py` | | the order of the sidebar in `quartz.config.yaml`, from each page's `order`, and the schema pages it leaves out |
 | `build_vocabulary.py` | | `plugins/cdrf-json/vocabulary.json`, from the schemas |
 | `build_spec.py` | | `SPEC.md`, from `Specification/` |
 
@@ -62,6 +62,10 @@ A wrong example is typed in as a plain fenced block, which no script touches.
 **A drawing** is for what Mermaid can't show, such as frames and axes. `<!-- drawing: layout -->` and `<!-- /drawing -->` ask for one by
 its name in `build_drawings.py`.
 
+**A schema's page** is its file, `Schemas/<name>.md`, and is read under the map in `Schemas/index`, so the sidebar doesn't list it. What its
+region `schema` says comes from `describe` in `src/cdrf/schema_map.py`, which also fills the cards of `python -m cdrf.schema_map`;
+only the example is added in `build_schemas.py`. Link to it as to any page: `[[Schemas/joints|joints]]`.
+
 **A schema's example** is `examples/schemas/<name>.json`, a JSON merge patch (RFC 7396) on `examples/walker.cdrf`: it holds only what
 it adds, where it goes. `tests/test_wiki.py` reads the walker with each. A schema without one shows its first use in the walker.
 
@@ -80,5 +84,10 @@ links under the headings it names. Search its source for "Wiki:" to find the cha
   into the file (`space.node_types.Knee`, or `{ }` for the whole file), the note, and links. The build reports a path
   that isn't in the JSON. Use one such table per page.
 
-`plugins/schema-map` gives the map in `Schemas/index` its colours and clicks, both kept in `src/cdrf/schema_map.css` and `.js`, since
-`python -m cdrf.schema_map` writes the same map as a page of its own.
+`plugins/schema-map` gives the map in `Schemas/index` its colours and clicks, `src/cdrf/schema_map.css` and `.js`, which
+`python -m cdrf.schema_map` puts in a page of its own too. Its `wiki.js` is only for the wiki:
+- It loads `Schemas/<name>` under the map when that schema is picked. The address says which: `schemas/#joints`, or
+  `schemas/#joints/rules` for a heading. Quartz's own navigation then sets up the diagrams and previews in it.
+- It turns a click on a link to a schema's page into the map with that schema picked. Previews, the graph and a new tab still get
+  the page. `linksOpenMap: false`, its option in `quartz.config.yaml`, turns this off.
+- Without JavaScript the links open the pages, and the list under the map has them all.
