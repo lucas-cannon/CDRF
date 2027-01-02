@@ -1,0 +1,43 @@
+{
+  "cdrf": "5.0",
+  "space": {
+    "name": "examples/hub",
+    "schemas": {
+      "graph": {"version": "1.0"},
+      "wiring": {"version": "1.0", "file": "wiring.json"}
+    },
+    "files": {
+      "wiring.json": "sha256:36f6ad16857496d9a7db3b4d763b47d4ba3d77842e3a1c039de4709fe08e048d",
+      "wiring.star": "sha256:2e24a96ff33607cfd714148263763edb70947c5689ace3c161c91b73ff5db91e"
+    },
+    "node_types": {
+      "Hub": {
+        "graph": {"ports": {"left": {"type": "plug"}, "right": {"type": "plug"}}},
+        "wiring": {"sockets": 4}
+      },
+      "Motor": {
+        "graph": {"ports": {"back": {"type": "motor_plug"}}},
+        "wiring": {"sockets": 2}
+      }
+    },
+    "edge_types": {
+      "hub_motor": {
+        "graph": {"ends": {"hub": {"port_type": ["plug"]}, "motor": {"port_type": ["motor_plug"]}}},
+        "wiring": {"cables": 2}
+      }
+    },
+    "constraints": [
+      {"expr": "wiring.cables() <= 6", "description": "at most six cables"}
+    ]
+  },
+  "robots": {
+    "pair": {
+      "space": {"name": "examples/hub", "hash": "sha256:104ac7e996a7d12d1912a78ff6c3057ee677e673f46d515544c70f41c4e4ca63"},
+      "nodes": {"h": {"type": "Hub"}, "m0": {"type": "Motor"}, "m1": {"type": "Motor"}},
+      "edges": {
+        "e0": {"type": "hub_motor", "graph": {"ends": {"hub": {"node": "h", "port": "left"}, "motor": {"node": "m0", "port": "back"}}}},
+        "e1": {"type": "hub_motor", "graph": {"ends": {"hub": {"node": "h", "port": "right"}, "motor": {"node": "m1", "port": "back"}}}}
+      }
+    }
+  }
+}

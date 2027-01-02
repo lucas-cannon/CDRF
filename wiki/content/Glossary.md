@@ -7,6 +7,7 @@ summary: "Every term in one line, linked to its page."
 | Term | In one line |
 |---|---|
 | [[Core/A file\|A file]] | A `.cdrf` file is JSON that holds a space, robots built from it, or both, and names the schemas its data uses. |
+| [[Decisions/A small core with schemas\|A small core with schemas]] | The core knows no parts, joints or masses. Schemas define them, and a file names the schemas it uses. |
 | [[index\|CDRF Wiki]] | CDRF, the Co-Design Robot Format, is a JSON format for robots that are being designed: a catalogue of parts, and robots built from it. |
 | [[Code map\|Code map]] | Which page explains which file of the package. |
 | [[Schemas/collision\|collision]] | What can touch what: which shapes of a part collide, and which parts are never checked against each other. |
@@ -15,16 +16,20 @@ summary: "Every term in one line, linked to its page."
 | [[Schemas/components\|components]] | Named groups of parts on a robot, such as its fingers. |
 | Constraint | A rule of a space's own, written as one expression that must be true in every robot, such as `length >= 2 * knee_radius`. |
 | [[Schemas/contact\|contact]] | What happens where two shapes touch: friction, bounce and softness, of a material or of one shape. |
+| [[Converters/index\|Converters]] | A converter is a program that writes one robot as a simulator's file, and reports what the simulator can't hold. |
 | [[Core/index\|Core]] | The part of `cdrf` that knows no robotics: it reads a file, works out its values and checks them. |
+| [[Decisions/index\|Decisions]] | The choices that shape CDRF: what was chosen, why, and what it costs. |
 | [[Schemas/drives\|drives]] | What turns or slides the joints: motors and other actuators, each with a pointer to its joint. |
 | Edge | A join between two parts of a robot, at a port of each. Its edge type, in the space, says which ports may join. |
+| [[Decisions/Edge types are permissions\|Edge types are permissions]] | Parts may join only where the space has an edge type for it. Nothing is inferred from shapes or names. |
 | Element | What data can be said of: a type, a part, a join, a robot or the space. |
 | [[Core/Expressions\|Expressions]] | An expression is a value written as a formula, `${…}`, that reads features, parameters and other fields. |
+| [[Decisions/Expressions are Starlark, not Python\|Expressions are Starlark, not Python]] | Formulas, rules and functions in a file are Starlark, which reaches nothing outside the file. A file never runs Python. |
 | Feature | A knob on a type, with a range and a default, that each part or join of that type may set, such as a knee's `length`. |
 | Field | One named value that a schema defines, such as `joints.initial`. |
 | [[Schemas/frames\|frames]] | Where things are: the pose of each port, how the two ports of a join sit, and which parts are held to the world. |
 | [[Schemas/graph\|graph]] | Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass. |
-| [[Guides/index\|Guides]] | How to do things with CDRF: check and convert files, use it from Python, and write a space of your own. |
+| [[Guides/index\|Guides]] | How to do things with CDRF: try it, write a space or a schema of your own, and use the commands and the Python API. |
 | [[Core/How a schema works\|How a schema works]] | A schema defines one sort of data, such as joints: its fields, what each may hold, and the rules they keep. |
 | [[Schemas/joint_dynamics\|joint_dynamics]] | What resists a joint's motion: damping, dry friction and the inertia of its rotor. |
 | [[Schemas/joint_limits\|joint_limits]] | How far, how hard and how fast a joint may go, whether or not anything drives it. |
@@ -32,13 +37,16 @@ summary: "Every term in one line, linked to its page."
 | [[Schemas/limit_sweep\|limit_sweep]] | How the limits of a join in a robot were found: by moving its joint until parts touch. |
 | [[Schemas/mass\|mass]] | What a part weighs: its mass, centre of mass and inertia, as stated. |
 | [[Schemas/materials\|materials]] | What a part's shapes are made of. A material has a density; other schemas add to it. |
+| [[Converters/MJCF\|MJCF]] | The converter for MuJoCo: what each schema becomes in its XML, and what is dropped. |
 | Named set | A name for several schemas, such as `rigid_body_sim`, so that a file need not name each. |
 | Node | One part of a robot. Its node type, in the space, says what it is. |
 | [[Not yet ported from format 4.0\|Not yet ported from format 4.0]] | What format 4.0 could say or do that format 5.0 has no schema, converter or importer for, and where the old code and text are. |
+| [[Decisions/One-way conversion\|One-way conversion]] | Simulator files are written from CDRF and never read back: the CDRF file is the source. |
 | Parameter | A knob of the whole space, with one value for each robot, such as the walker's `scale`. |
 | Pattern | A way to pick types by name: `"Knee"` is one type, and `"re:Foot/.*"` every type whose name matches. |
 | Port | A named place on a part where a join can attach. |
 | [[Guides/Python API\|Python API]] | What `import cdrf` gives: each name it exports, with its parameters and what it does. |
+| [[Guides/Quick start\|Quick start]] | Install the package, check the example robot, and load it in MuJoCo. |
 | [[Core/Reading a robot\|Reading a robot]] | Reading a file checks everything in it and gives robots whose values are all worked out, or says what is wrong and where. |
 | [[Schemas/rigid_body\|rigid_body]] | A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated. |
 | [[Schemas/rigid_merging\|rigid_merging]] | Which parts a simulator may merge into one body with the part they are rigidly joined to. |
@@ -48,6 +56,7 @@ summary: "Every term in one line, linked to its page."
 | [[Schemas/sensors\|sensors]] | Sensors on a part, and where on it they are. |
 | [[Schemas/Sets\|Sets]] | A named set stands for a list of schemas, each in one version, so that a file can name them all at once. |
 | [[Schemas/shapes\|shapes]] | The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name. |
+| [[Decisions/Sidecar, not embedding\|Sidecar, not embedding]] | What a simulator's file can't hold goes in a JSON file beside it, not in extra tags inside it. |
 | [[Schemas/solver\|solver]] | How a simulator should step this robot, in terms that simulators share. |
 | Space | A catalogue of the parts robots can be built from, and how they may join. It is known by its name and its hash. |
 | [[Core/Space hash\|Space hash]] | The identity of a space: a SHA-256 of what it means, which each of its robots names. |
@@ -57,5 +66,6 @@ summary: "Every term in one line, linked to its page."
 | [[Core/Values\|Values]] | What a space lets a robot set, within which range, and what holds when the robot sets nothing. |
 | [[Schemas/visual\|visual]] | How a part looks: which of its shapes are drawn, and their colour or texture. |
 | [[Core/What is remembered\|What is remembered]] | What an open space keeps from one robot to use in the next, which saves time and never changes an answer. |
-| [[Guides/Writing a space\|Writing a space]] | A walk through writing a small space by hand, ending with a robot you can convert. |
+| [[Guides/Writing a schema\|Writing a schema]] | A schema of your own, from its two files to a space that uses it and a package that others can install. |
+| [[Guides/Writing a space\|Writing a space]] | A small space written by hand, step by step, ending with a robot in a simulator. |
 <!-- /glossary -->

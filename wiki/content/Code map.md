@@ -68,7 +68,7 @@ In `src/cdrf/convert/`:
 
 | File | What it is | Page |
 |---|---|---|
-| `__init__.py` | Converters: a robot written as one simulator's file, read through the schemas. | *no page yet* |
-| `_common.py` | What converters share: which schemas one reads, the report, and a robot as a tree of bodies. | *no page yet* |
-| `mjcf.py` | The MJCF converter: one robot as one MuJoCo model file holding only the robot, plus its sidecar. | *no page yet* |
+| `__init__.py` | Converters: a robot written as one simulator's file, read through the schemas. | [[Converters/index\|Converters]] |
+| `_common.py` | What converters share: which schemas one reads, the report, and a robot as a tree of bodies. | [[Converters/index\|Converters]] |
+| `mjcf.py` | The MJCF converter: one robot as one MuJoCo model file holding only the robot, plus its sidecar. | [[Converters/MJCF\|MJCF]] |
 <!-- /code-map -->

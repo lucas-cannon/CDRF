@@ -1,22 +1,38 @@
 ---
 title: Edge types are permissions
-tags: [leaf]
+summary: "Parts may join only where the space has an edge type for it. Nothing is inferred from shapes or names."
+order: 2
 ---
-## Summary
-Which parts may join is listed explicitly, one [[Concepts/Space/Edge types/index|edge type]] per kind of join. A
-graph edge is valid only against the edge type it names; nothing is inferred from shapes or ports.
+**The choice.** A space lists each kind of join that it allows, as an **edge type**. A join in a robot names one, and is valid
+only if its two ports are of the types that the edge type takes.
 
-## Details
-- **Why.** A design search must never build a robot the space didn't allow. Listing joins makes the rule set
-  checkable, and lets each join carry its own joints, mate and compliance.
-- **Keeping it short.** [[Core/Values|Patterns]] (`@group`, `re:`) and [[Not yet ported from format 4.0|where]] let one edge type cover many pairs.
-- **Orientation** of a part is a plain feature or port choice, not a special field.
+<!-- snippet: examples/walker.cdrf | space.edge_types.knee_foot | keep graph -->
+```json
+"knee_foot": {
+  "graph": {
+    "ends": {
+      "knee": {"port_type": ["knee_out"]},
+      "foot": {"port_type": ["foot_in"]}
+    }
+  },
+  …
+}
+```
+<!-- /snippet -->
 
-**In format 5.0** the decision stands, and the way a join is listed has changed. An edge type names the
-[[Ports|port types]] that each of its two ends takes, not node types and ports by pattern, and a
-[[Core/How a schema works|constraint]] does what `where` did. An edge is still valid only against the type it names, and nothing
-is inferred from shapes or from what a port is called.
+```mermaid
+flowchart LR
+    K["Knee, port <b>out</b>"] -->|"knee_foot: allowed"| F["Foot, port <b>in</b>"]
+    T["Torso, port <b>slot0</b>"] -.->|"no edge type: refused"| F2["Foot, port <b>in</b>"]
+```
 
-## Relates To
-- [[Decisions/index|Decisions]]: parent
-- [[Concepts/Space/Edge types/index|Edge types]]: what they are
+**Why**
+- A design search must never build a robot that the space didn't mean to allow. A list can be checked.
+- The edge type is also the place for what belongs to the join itself: its joints, their limits, its motors.
+
+**What it costs**
+- Each new kind of join has to be written down, even one that looks obvious. Port types keep the list short, since all
+  parts with a port of one type share the edge type.
+- What port types can't say, such as at most six knees, needs a [[Core/How a schema works|constraint]].
+
+See [[Schemas/graph|graph]].

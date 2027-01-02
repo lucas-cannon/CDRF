@@ -1,21 +1,25 @@
 ---
 title: Sidecar, not embedding
-tags: [leaf]
+summary: "What a simulator's file can't hold goes in a JSON file beside it, not in extra tags inside it."
+order: 5
 ---
-## Summary
-CDRF is its own JSON file. It is never embedded in a simulator file as custom tags; what a simulator file can't hold
-goes in a [[Sidecar]] next to it.
+**The choice.** CDRF is a file of its own, and a converter writes a plain simulator file. What that file can't hold is
+reported in a second one beside it, the **sidecar**.
 
-## Details
-- **Tried first:** an XML prototype embedded the format in `.vsim` files under its own namespace. It tied the
-  format to one simulator and to XML.
-- **Why JSON.** Others read and write it with any language's standard library; JSON Schema checks its structure.
-- **Why a sidecar.** Each simulator file stays exactly what its simulator expects, and what it can't
-  hold is reported in one place, per conversion.
+```mermaid
+flowchart LR
+    C["walker.cdrf"] --> X["<b>walker.xml</b><br/>only what<br/>MuJoCo knows"]
+    C --> S["<b>walker.xml.json</b><br/>what was lost<br/>or changed"]
+```
 
-**In format 5.0** this stands. A file's structure is now checked by the [[Specification/11 Schemas|schemas]] it names, in
-place of one JSON Schema.
+**Why**
+- An early prototype put the format inside a simulator's XML, as tags of its own. That tied it to one simulator and to XML.
+- Every language can read and write JSON.
+- The simulator's file is just what the simulator expects.
+- All that was lost is in one place, for each conversion.
 
-## Relates To
-- [[Decisions/index|Decisions]]: parent
-- [[Sidecar]]: what it holds
+**What it costs**
+- There are two files to keep together. The name of the sidecar is that of the other file with `.json` after it.
+- A simulator doesn't know about the sidecar, so nothing in it has an effect unless a program reads it.
+
+[[Converters/MJCF|MJCF]] shows one.
