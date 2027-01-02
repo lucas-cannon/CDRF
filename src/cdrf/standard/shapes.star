@@ -1,6 +1,7 @@
 """The shapes schema's check."""
 
 def one_solid(shape):
+    """A shape is exactly one kind, its sizes are more than 0, and a mesh's scale is not 0."""
     kinds = [k for k, v in shape.items() if k != "pose" and v != None]
     if len(kinds) != 1:
         return ["a shape is one of box, sphere, cylinder, capsule, ellipsoid and mesh, and this has %s" % (" and ".join(kinds) or "none")]

@@ -1,5 +1,6 @@
 # What Starlark reads of a robot (SPEC §16). `_cdrf_ask` is the core's callback; `ref` says which element is meant.
 def _cdrf_view(ref):
+    """What a rule or function gets as x: the element, robot or space that ref names."""
     return struct(
         id=ref["id"],
         section=ref["section"],
@@ -14,5 +15,6 @@ def _cdrf_view(ref):
     )
 
 def _cdrf_view_or_none(ref):
+    """The same, or None when ref is None, as the type of a robot is."""
     return None if ref == None else _cdrf_view(ref)
 

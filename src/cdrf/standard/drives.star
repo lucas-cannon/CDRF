@@ -3,6 +3,7 @@
 load("joints", joints="all")
 
 def gains_have_a_target(v):
+    """Gains come with position or velocity control, and an action range has its lowest value first."""
     said = []
     if v["gains"] != None and v["control"] not in ("position", "velocity"):
         said.append("gains need control 'position' or 'velocity'")
@@ -11,6 +12,7 @@ def gains_have_a_target(v):
     return said
 
 def one_drive_a_joint(x):
+    """No joint has two drives."""
     by, said = {}, []
     for name, drive in x.field("drives.drives", default={}).items():
         joint = drive["joint"]
