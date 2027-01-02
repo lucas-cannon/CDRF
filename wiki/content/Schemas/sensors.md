@@ -35,7 +35,7 @@ A sensor sits at a pose on a part. The walker's knees have a force sensor at the
 
 | `kind` | Reads |
 |---|---|
-| `force`, `torque` | the load that the part passes on towards the root, in the sensor's axes |
+| `force`, `torque` | the load on the part from the root's side, in the sensor's axes |
 | `touch` | how hard things press on the part near the sensor |
 | `imu` | acceleration and turning speed |
 | `velocimeter`, `magnetometer` | its velocity; the magnetic field |
