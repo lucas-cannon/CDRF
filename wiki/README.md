@@ -1,7 +1,8 @@
 # CDRF Wiki
 
-Quartz v5 site for the project wiki. Pages live in `content/`; the rules and page template are in the repo's
-`CLAUDE.md`.
+Quartz v5 site for the project wiki. Pages live in `content/`; what goes where, the page template and the rules are in the
+repo's [CLAUDE.md](../CLAUDE.md). This file is about the scripts and plugins. `.github/workflows/checks.yml` runs the tests, the
+`--check` of the generators, the build and the link check on each pull request.
 
 ```bash
 ./setup.sh                  # first time: fetches Quartz, installs packages and plugins
@@ -67,7 +68,7 @@ it adds, where it goes. `tests/test_wiki.py` reads the walker with each. A schem
 ## Plugins
 
 `plugins/graph` is a local copy of `quartz-community/graph`, changed to colour nodes by Section (the `sections`
-option in `quartz.config.yaml`), draw Nodes larger, ring the current page, keep labels readable and inside the view,
+option in `quartz.config.yaml`), draw the pages of folders larger, ring the current page, keep labels readable and inside the view,
 and show a Section legend. The sidebar graph shows every page that the current one links to or is linked
 from, and only lines to the current page (`focusLinks`); the full graph shows everything. The option `linkHeadings` would keep only
 links under the headings it names. Search its source for "Wiki:" to find the changes.
