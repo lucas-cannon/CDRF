@@ -39,7 +39,7 @@ A small one, made for this wiki. It counts the cables that run through a robot's
 | Entry | Says |
 |---|---|
 | `builds_on` | the schemas it uses, each with the lowest version that will do |
-| `on` | the fields it adds, and to what: a kind of part or join, the `robot` or the `space` |
+| `on` | the fields it adds, and to what: types of part, join or material, single parts or joins, the `robot` or the `space` |
 | `rules`, `functions` | which functions of its Starlark file check, and which an expression may call |
 | `kinds` | new kinds of element. [[Schemas/graph\|graph]] declares nodes, edges and hyperedges |
 | `value_types` | types of its own, such as [[Schemas/frames\|frames]]' `Pose` |
@@ -55,11 +55,12 @@ A small one, made for this wiki. It counts the cables that run through a robot's
 | `file` | one of the space's files |
 | `Pose`, `graph.Port` | a value type, its own or another schema's |
 
-A field is required unless it has a `default` or is `optional`.
+Where a schema is used, a field is required unless it has a `default` or is `optional`.
 
 ## Rules
 A **rule** is a function that gets one element, `x`, and returns what is wrong with it: a list of messages, empty when all is
-well. [[Core/Expressions|Expressions]] lists what `x` can be asked.
+well. [[Core/Expressions|Expressions]] lists what `x` can be asked. A rule on a type, part or join runs only where the
+schema is used, unless it is marked `always`.
 
 <!-- snippet: examples/wiring/wiring.star -->
 ```python

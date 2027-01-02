@@ -77,6 +77,7 @@ A key that nothing defines is refused, here and everywhere below.
 | Key | Holds |
 |---|---|
 | `name` | a label, without spaces |
+| `description` | what it is, in words |
 | `schemas` | the schemas its data uses |
 | `parameters` | knobs of the whole space: [[Core/Values\|Values]] |
 | `node_types`, `edge_types`, `hyperedge_types` | the kinds of part, of join, and of relation over several: [[Schemas/graph\|graph]] |
@@ -92,6 +93,7 @@ geometry.
 | Key | Holds |
 |---|---|
 | `space` | the `name` and [[Core/Space hash\|hash]] of its space, and a `path` when that is in another file |
+| `description` | what it is, in words |
 | `parameters` | its values for the space's parameters |
 | `nodes`, `edges`, `hyperedges` | its parts, joins and relations, each with the `type` it is one of |
 | a schema's name | what that schema says of the whole robot, such as [[Schemas/components\|components]] |

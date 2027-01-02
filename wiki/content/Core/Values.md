@@ -12,7 +12,7 @@ to what the space says.
 flowchart LR
     Q{"Does the robot<br/>set it?"} --> Y["Yes: the robot's value,<br/>if it is in range"]
     Q --> N["No: what the space gives,<br/>a default or the type's value"]
-    N --> D["Not given there either:<br/>the schema's default"]
+    N --> D["Not given there either:<br/>the schema's default,<br/>where that schema is used"]
 ```
 
 ## Features: knobs of a type
@@ -92,8 +92,8 @@ one depends on its sort:
 | free | `{"$free": {"min": …, "max": …, "default": …}}` | a value in that range |
 | settable | a value, an expression or nothing | a value in its place |
 
-The author of the space leaves a field free. The schema says which fields are settable: `joints.initial` is one. The
-type starts the hinge at 0.5 rad,
+The author of the space leaves a field of one value free. The schema says which fields are settable: `joints.initial` is one.
+The type starts the hinge at 0.5 rad,
 
 <!-- snippet: examples/walker.cdrf | space.edge_types.torso_knee.joints | keep initial -->
 ```json
