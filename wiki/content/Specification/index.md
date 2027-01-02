@@ -1,9 +1,12 @@
 ---
-title: Reference
+title: Specification
+order: 99
 tags: [node]
 spec_title: CDRF 5.0 — Co-Design Robot Format
 ---
 <!-- wiki -->
+> This is the normative text kept from the earlier wiki; its future is undecided.
+
 ## Summary
 The normative spec, one page per chapter. `SPEC.md` is generated from these pages (`python3 wiki/build_spec.py`),
 so edit them, not it.
@@ -11,7 +14,7 @@ so edit them, not it.
 Every table lists each field once: its **Value** (type, domain, unit), its **Default** (what leaving it out means; —
 when there is none) and its **Meaning**. **req** marks a required field; a nested field marked **req** is required
 only when its parent is given. Nested fields are written dotted, e.g. `graph.ends`, with `*` for any name. The rules a table can't hold
-follow it as numbered lists. In the pages still on format 4.0, **E** marks a field that takes an [[Expressions|expression]].
+follow it as numbered lists.
 
 ## Preamble
 <!-- /wiki -->
@@ -22,15 +25,9 @@ The format is a small core and a set of **schemas** (§14). The core says how a 
 how a space is identified. Everything that can be said of a part or a join comes from a schema. The key words **must**,
 **must not** and **may** are normative.
 
-**Format 5.0 is being built.** What is not built yet is still described as it was in format 4.0, and is not read by this
-version of `cdrf`:
+Section numbers are kept when a section goes, so there is no section 6, 7, 8 or 15.
 
-| Sections | Describe |
-|---|---|
-| §1–5, §9.2, §10, §11.1–11.6, §12, §14, §16–35 | format 5.0 |
-| §6 node types, §7 materials and joints, §8 couplings and tendons, §9.1 collision, §11.7–11.9 (URDF, VSim, and couplings in MJCF), §13 defaults, §15 importers | format 4.0, until a schema or converter replaces them. Of these, §18 already replaces the poses of ports (§6.1), the root, the place of an anchor (§6.5) and an edge type's `mate` (§7); §19–25 replace rigid bodies (§6.3), materials (§7.1, all but `elastic`) and collision (§9.1); and §26–32 replace sensors (§6.2), drives (§6.4), the joints of an anchor (§6.5) and those of an edge type (§7.2) |
-
-Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cdrf` is in 4.0, and so is `old/walker.cdrf`, the same walker.
+Example: `examples/walker.cdrf`, a planar walker.
 <!-- wiki -->
 
 ## Contains
@@ -39,7 +36,7 @@ Examples: `examples/walker.cdrf` (a planar walker, in 5.0). `examples/gripper.cd
 - [[Specification/03 Space and parameters|§4–5 Space and parameters]]: the space object, types, the files table, parameters
 - [[Specification/07 Collision and constraints|§9 Collision and constraints]]
 - [[Specification/08 Graph|§10 Graph]]: the `graph` schema: ports, ends, roles and members
-- [[Specification/09 Converters|§11 Converters]]: which schemas it reads, names and bodies, the sidecar, each target
+- [[Specification/09 Converters|§11 Converters]]: which schemas it reads, names and bodies, the sidecar, MJCF
 - [[Specification/10 Hash and defaults|§12–13 Hash and defaults]]
 - [[Specification/11 Schemas|§14 Schemas]]: definitions, fields, types, changes, rules, and named sets
 - [[Specification/13 What Starlark reads|§16 What Starlark reads]]: the element a rule or function gets

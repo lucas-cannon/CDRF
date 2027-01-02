@@ -4,7 +4,7 @@ tags: [leaf]
 ---
 <!-- wiki -->
 ## Summary
-How a space's identity is computed, and format 4.0's defaults in one table.
+How a space's identity is computed, and where defaults are stated.
 Plain-words version: [[Space hash]].
 <!-- /wiki -->
 ## 12. Space hash
@@ -41,32 +41,11 @@ Canonicalization Scheme). There is one hash, of the space. The canonical form is
 
 ## 13. Defaults
 
-> **Format 4.0.** This table is of the format before it was split into schemas. A schema's own defaults are
-> now in its definition (§14.2).
-
-| Field | Default |
-|---|---|
-| `mate`, any frame (port, site, shape, anchor) | identity |
-| `joints` | `[]` (rigid) |
-| `collide` | `false` |
-| node type `root` | `false` (removed, not written out) |
-| type `tags` | `[]` (removed, not written out); nonempty lists are sorted in canonical form |
-| `zero_offset` on a drive or passive hinge | `0` (removed, not written out); a driven joint inherits when absent, so an explicit joint `0` remains significant |
-| `scaling` | `none` |
-| mesh `convex` | `hull` |
-| drive `gear` | `1` |
-| drive `time_constant` | `0` |
-| drive `transmission` | `joint` |
-| `dynamics` fields | `0` |
-| sensor `noise` | `0` |
-| coupling `offset` | `0` |
-| hyperedge joint `index` | `0` |
-| collision shape `group` | `default` |
-| drive named by `parent` / `child` / `self` | `main` |
+A schema's defaults are in its definition (§14.2), and in the tables of its own section here. The core's are in the tables of
+§2 to §5, §9.2 and §14.
 <!-- wiki -->
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
 - [[Space hash]]: in plain words
-- [[Decisions/index|Decisions]]: why `root: false` is dropped
 <!-- /wiki -->

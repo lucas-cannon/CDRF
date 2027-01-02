@@ -5,11 +5,11 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 What every converter must do: which schemas it reads, names and bodies in the output, mass, what to do with what the target can't
-hold, and the rules for MJCF. Those for VSim and URDF are still of format 4.0. Plain-words version: [[Pipeline/Converters/index|Converters]].
+hold, and the rules for MJCF. Plain-words version: [[Pipeline/Converters/index|Converters]].
 <!-- /wiki -->
 ## 11. Converters
 
-A converter writes one robot as one simulator's file (`mjcf`, and later `vsim` and `urdf` again), with a **sidecar** that says what the
+A converter writes one robot as one simulator's file (`mjcf` is the only one so far), with a **sidecar** that says what the
 file could not hold. It reads the robot through its schemas: it sees every value as it is after defaults, expressions and changes.
 
 ### 11.1 Which schemas it reads
@@ -130,92 +130,6 @@ Requires `graph`, `frames`, `rigid_body` and `joints`, and so what `rigid_body` 
 15. Textures, and hyperedges, are dropped.
 16. With `keep_bodies`, every part with mass or shapes that collide is its own body, and a body has all its joints in itself, with no stages. This keeps an
     imported robot's bodies as they were.
-
-### 11.7 URDF
-<!-- wiki -->
-What this is → [[Not yet ported from format 4.0|URDF converter]]
-<!-- /wiki -->
-
-> **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
-> the sidecar are those of format 4.0.
-
-1. The URDF converter writes the same links, with stage links between joints in series (`urdf.stage_mass`,
-   `urdf.stage_inertia`).
-2. A floating base is the root link (the loader's fixed/floating flag decides); an anchored one hangs on a `world`
-   link.
-3. URDF has no capsule: it is a cylinder and two spheres (emulated).
-4. `effort` and `velocity` go on the joint's `<limit>`; on a limited joint, unstated ones are 3.4e38, reported as a
-   default. A prismatic joint with no limit gets ±3.4e38.
-5. Beyond plain URDF it writes ROS `<transmission>`s (a motor's gear as `mechanicalReduction`), `<gazebo>` tags
-   (joint `springStiffness` and `springReference`, `selfCollide`, a contact sensor per `touch` site, and per link
-   `mu1`/`mu2` (`static`, else `dynamic`) and `kp`/`kd` (whichever are stated), from its first shape that states
-   friction or contact; if its shapes differ, that is reported as emulated) and a `<mujoco><compiler>` that keeps
-   visuals, fixed links and mesh paths.
-6. Joint stiffness is reported as emulated, since only Gazebo reads it. Armature, action ranges, `time_constant`,
-   other controls, sensors other than `touch`, sensor noise, restitution, `margin`, `mujoco` and `vsim` settings,
-   textures, ellipsoids, collision groups,
-   exclusions between non-adjacent links, torsional and rolling friction, a `dynamic` that differs from `static`, a
-   collision mesh's `convex` (the loader decides) and deformables are dropped and reported.
-7. Loaders are taken to skip collisions between a joint's two links, as MuJoCo and VSim do.
-8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower. The follower's drive is dropped and
-   reported, since ros2_control takes no commands on a mimic joint; its `effort` and `velocity` stay on `<limit>`.
-
-It references meshes by their path relative to the document's base. Saving copies them beside the file.
-
-### 11.8 Couplings, tendons and slider-cranks in MJCF
-
-> **Format 4.0.** No schema has these yet. This is how the converter of format 4.0 wrote them.
-
-Every converter writes couplings. The file still starts every joint at 0, where a coupling with a non-zero `offset`
-doesn't hold, so each of those is reported as a default: how far off it starts, and start positions for every joint
-in its chain that match. They are the ones closest to the chain's first leader at 0 that keep every joint within its
-limits; if there are none, the report says so. The task sets them.
-
-1. A coupling is an `<equality>` `<joint>`: `joint1` the follower, `joint2` the leader,
-   `polycoef="offset ratio 0 0 0"`. The follower's drive is written as on any joint. The coupling's stiffness is
-   `settings.mujoco.coupling`; unset fields are `solref="0.004 1" solimp="0.999 0.999 0.001"`, stiffer than
-   MuJoCo's default, reported as a default.
-2. A tendon is a `<fixed>` or `<spatial>`: `damping`, `limit` as `range`, and, when `stiffness` isn't 0,
-   `stiffness` with `springlength` `"0 rest_length"` (spatial, so it only pulls) or `"rest_length"` (fixed). MuJoCo
-   applies the damping even while a cord is slack. A fixed tendon adds up the `coef`s of a joint listed more than
-   once.
-3. The sites a route names are written, whether or not they have a sensor. A wrap is a `<geom>` that doesn't collide
-   and adds no mass. MuJoCo ignores a wrap cylinder's length, which is dropped and reported.
-4. A tendon's drive is written as in §11.6 (11), acting on the tendon, except that its force limits are the actuator's
-   `forcerange`: from `-effort` (-3.4e38 when unset) to 0 for a spatial tendon, so it only pulls, and ±`effort`, when
-   set, for a fixed one. MuJoCo applies `forcerange` before `gear`, so a `torque` drive's limits are divided by its
-   `gear`. A site-transmission drive is dropped and reported.
-5. A slider-crank is only an actuator, with `cranksite`, `slidersite` and `cranklength`. Its two sites are always
-   written. Its drive is written as in 4, with force limits of ±`effort` when set. Where the rod can't reach,
-   MuJoCo puts the pin level with the crank.
-
-### 11.9 VSim
-<!-- wiki -->
-What this is → [[Not yet ported from format 4.0|VSim converter]]
-<!-- /wiki -->
-
-> **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
-> the sidecar are those of format 4.0.
-
-1. The VSim converter writes a tree of links whose frames are parallel to the base node's.
-2. A node joins its tree parent's link across a rigid edge when rigid merging is allowed (§11.2), unless it has
-   a body and a sensor site (a contact reading is per link); a separate child hangs on a fixed joint.
-3. A link's mass is a density when all its collision shapes share one and no body in it has an `inertial`, else its
-   resolved inertial.
-4. Stages and bodiless links take `vsim.stage_mass` (kg) and `vsim.stage_inertia` (kg·m², isotropic) from the edge
-   they hang on (for the base and its anchor's stages, the base node), else a reported default.
-5. It writes `touch` sensors and `torque` drives. A joint's `effort` and `velocity` go on its `<limit>`, so only when
-   it has a limit; unstated ones are 3.4e38, reported as a default. On a joint with no limit, stated ones are
-   dropped and reported. VSim never collides a joint's two links.
-6. Other sensors and controls, sensor noise, `time_constant`, `spring_ref`, friction, restitution, contact,
-   `vsim` settings (all set through VSim's API), `mujoco` settings, colours, textures, ellipsoids, collision groups,
-   exclusions between non-adjacent links and deformables are dropped and reported. A mesh collides as its convex hull (reported when `convex` asks for more),
-   and is referenced by absolute path, not copied.
-7. VSim has no true cylinder: it builds one as a capsule of the same radius and length (caps included in its mass
-   and contacts), reported as an emulation.
-8. A coupling is a `<mimic>` (`joint`, `multiplier`, `offset`) on its follower, whose drive is written as on any joint.
-9. A link's `<miscellaneous contactOffset>` is the largest `margin` of its shapes, reported as emulated when they
-   differ.
 <!-- wiki -->
 
 ## Relates To
@@ -223,5 +137,5 @@ What this is → [[Not yet ported from format 4.0|VSim converter]]
 - [[Specification/11 Schemas|§14 Schemas]]: required, optional and unknown schemas
 - [[Specification/31 Rigid merging|§34 Rigid merging]] · [[Specification/32 Solver|§35 Solver]]: two schemas made for it
 - [[Pipeline/Converters/index|Converters]] · [[Output names]] · [[Layout]] · [[Sidecar]]: in plain words
-- [[Not yet ported from format 4.0|VSim converter]] · [[MJCF converter]] · [[Not yet ported from format 4.0|URDF converter]]
+- [[MJCF converter]]: in plain words
 <!-- /wiki -->

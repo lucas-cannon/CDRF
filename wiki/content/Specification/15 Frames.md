@@ -36,8 +36,7 @@ A **pose** has:
 1. A pose of frame A given *in* frame B takes a point's coordinates `p` in A to `R·p + xyz` in B.
 2. `{}` is the pose of a frame that coincides with the one it is given in.
 3. A direction that is not of length 1 is refused, not scaled. A program may rely on its length.
-4. `rpy` is the one way to write a rotation. A quaternion is refused. (Format 4.0 also took `quat`, as `[x, y, z, w]`; the
-   sections still on it show that.)
+4. `rpy` is the one way to write a rotation. A quaternion is refused. (Format 4.0 also took `quat`, as `[x, y, z, w]`.)
 
 ### 18.2 Ports, joins and anchors
 

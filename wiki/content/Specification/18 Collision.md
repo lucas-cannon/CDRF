@@ -39,6 +39,7 @@ A program that can't do what `convex` asks **must** say so.
 ```
 
 1. `collides_with` lists groups of the space, `default` and `world`; it is required. `world` is everything outside the robot.
+   A shape's `group` **must** be `default` or one of the space's groups.
 2. `default` and `world` are always there, and **must not** be defined. `default` collides with everything.
 3. A robot's own `exclude` is not in the space hash: robots of one space may differ in it.
 
