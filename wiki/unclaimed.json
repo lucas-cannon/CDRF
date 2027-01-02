@@ -1,7 +1,5 @@
 [
   "src/cdrf/convert/__init__.py",
   "src/cdrf/convert/_common.py",
-  "src/cdrf/convert/mjcf.py",
-  "src/cdrf/frames.py",
-  "src/cdrf/inertia.py"
+  "src/cdrf/convert/mjcf.py"
 ]

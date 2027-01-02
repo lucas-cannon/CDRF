@@ -23,7 +23,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 WIKI = Path(__file__).resolve().parent
 ROOT = WIKI.parent
 CONTENT = WIKI / "content"
-REGIONS = ("map", "schema", "sets", "commands", "api", "snippet", "children", "glossary", "code-map")  # every name there is
+REGIONS = ("map", "schema", "sets", "commands", "api", "snippet", "drawing", "children", "glossary", "code-map")  # every name there is
 LAST = 50  # where a page with no `order` in its front matter comes among those beside it
 _OPEN = re.compile(r"([ \t]*)<!-- ([a-z][a-z-]*)(?:: *(.*?))? *-->\s*")
 _FENCE = re.compile(r"[ \t]*(`{3,}|~{3,})")

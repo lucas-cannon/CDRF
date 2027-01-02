@@ -14,6 +14,7 @@ import build_api
 import build_children
 import build_code_map
 import build_commands
+import build_drawings
 import build_glossary
 import build_schema_map
 import build_schemas
@@ -24,8 +25,8 @@ import build_vocabulary
 import pages
 
 # In this order: the later ones read the front matter and the text that the earlier ones write.
-GENERATORS = (build_schemas, build_schema_map, build_commands, build_api, build_snippets, build_code_map, build_children, build_glossary,
-              build_sidebar, build_vocabulary, build_spec)
+GENERATORS = (build_schemas, build_schema_map, build_commands, build_api, build_snippets, build_drawings, build_code_map, build_children,
+              build_glossary, build_sidebar, build_vocabulary, build_spec)
 
 if __name__ == "__main__":
     sys.exit(pages.main(*(g.make for g in GENERATORS)))

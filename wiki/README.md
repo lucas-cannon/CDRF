@@ -34,6 +34,7 @@ stale. They need the packages `cdrf` needs, so run them with its environment.
 | `build_commands.py` | `commands` | `Guides/Command line.md`, from the parser in `cdrf.cli` |
 | `build_api.py` | `api` | `Guides/Python API.md`, from `cdrf.__all__` and the docstrings |
 | `build_snippets.py` | `snippet` | part of a JSON file, or a whole `.star` file, in any page that asks for it |
+| `build_drawings.py` | `drawing` | an SVG, from `examples/` where it can be, in any page that asks for it by name |
 | `build_code_map.py` | `code-map` | `Code map.md`, from each page's `source` |
 | `build_children.py` | `children` | the list of a folder's pages, in an `index.md` that asks for it |
 | `build_glossary.py` | `glossary` | `Glossary.md`, from each page's `summary` and `glossary.json` |
@@ -56,6 +57,9 @@ repository the page explains; `order`, a number for its place in its folder (50 
 
 `keep` leaves `…` for what is beside the entries it names, and `hide` folds entries to `{…}`. Without any of these it is the whole file, as it is written; a `.star` file is only shown so.
 A wrong example is typed in as a plain fenced block, which no script touches.
+
+**A drawing** is for what Mermaid can't show, such as frames and axes. `<!-- drawing: layout -->` and `<!-- /drawing -->` ask for one by
+its name in `build_drawings.py`.
 
 **A schema's example** is `examples/schemas/<name>.json`, a JSON merge patch (RFC 7396) on `examples/walker.cdrf`: it holds only what
 it adds, where it goes. `tests/test_wiki.py` reads the walker with each. A schema without one shows its first use in the walker.

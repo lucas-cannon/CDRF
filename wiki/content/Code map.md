@@ -14,9 +14,9 @@ In `src/cdrf/`:
 | `core.py` | The core: elements and their fields, how each value is worked out, and the checks. | [[Core/Reading a robot\|Reading a robot]], [[Core/Values\|Values]] |
 | `expr.py` | Starlark expressions and `${…}` interpolation. | [[Core/Expressions\|Expressions]] |
 | `files.py` | Read `.cdrf` files, check them, and keep the table of the files a space uses. | [[Core/A file\|A file]] |
-| `frames.py` | Rigid transforms. | *no page yet* |
+| `frames.py` | Rigid transforms. | [[Schemas/frames\|frames]] |
 | `hashing.py` | The space hash: the space's data with everything that equals its default left out, serialised by RFC 8785 and hashed with SHA-256. | [[Core/Space hash\|Space hash]] |
-| `inertia.py` | Mass properties of uniform solids. | *no page yet* |
+| `inertia.py` | Mass properties of uniform solids. | [[Schemas/rigid_body\|rigid_body]] |
 | `problems.py` | What can go wrong while a file is read, and where in the file it is. | [[Core/Reading a robot\|Reading a robot]] |
 | `remember.py` | What an open space remembers of configured types and of joins, so that a later robot need not work it out again (`settings.Speed`). | [[Core/What is remembered\|What is remembered]] |
 | `schema_map.css` | The schema map (schema_map.py), in the wiki and on a page of its own. | [[Schemas/index\|Schemas]] |
