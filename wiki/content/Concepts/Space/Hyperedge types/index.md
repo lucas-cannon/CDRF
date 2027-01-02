@@ -23,7 +23,7 @@ and a robot binds one:
 - **What it does.** `graph` says only that these belong together. What the relation does to the robot is for a schema
   that builds on `graph`, and no standard one does that yet. A space can bring its own.
 - **Mechanisms of format 4.0.** There, a hyperedge type was one of three mechanisms: [[Not yet ported from format 4.0|couplings]], [[Not yet ported from format 4.0|tendons]] and
-  [[Not yet ported from format 4.0|slider cranks]]. Couplings and tendons wait for a second version of the new form. `examples/gripper.cdrf`, which
+  [[Not yet ported from format 4.0|slider cranks]]. Couplings and tendons wait for a second version of the new form. `old/gripper.cdrf`, which
   has both, is still in format 4.0 and is refused until then.
 
 ## Rules

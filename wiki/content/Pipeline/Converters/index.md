@@ -37,7 +37,7 @@ Where what is on this branch falls short of the spec, or of what a schema can sa
   which isn't built.
 - **Anchors.** It holds only roots to the world, and refuses an anchor on any other node.
 - **Start.** It starts every joint at 0, and reports a start that is not 0.
-- **Hyperedges.** It drops them all. Couplings, tendons and soft parts have no schema yet, so `examples/gripper.cdrf`
+- **Hyperedges.** It drops them all. Couplings, tendons and soft parts have no schema yet, so `old/gripper.cdrf`
   is still in format 4.0 and can't be read.
 - **Dropped for now,** and reported: velocity limits, `time_constant`, `ki`, restitution, textures, sensor noise,
   cameras and rangefinders.

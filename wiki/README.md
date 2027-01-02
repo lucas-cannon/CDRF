@@ -33,7 +33,7 @@ stale. They need the packages `cdrf` needs, so run them with its environment.
 | `build_schema_map.py` | `map` | the map in `Schemas/index.md` |
 | `build_commands.py` | `commands` | `Guides/Command line.md`, from the parser in `cdrf.cli` |
 | `build_api.py` | `api` | `Guides/Python API.md`, from `cdrf.__all__` and the docstrings |
-| `build_snippets.py` | `snippet` | part of a JSON file, in any page that asks for it |
+| `build_snippets.py` | `snippet` | part of a JSON file, or a whole `.star` file, in any page that asks for it |
 | `build_code_map.py` | `code-map` | `Code map.md`, from each page's `source` |
 | `build_children.py` | `children` | the list of a folder's pages, in an `index.md` that asks for it |
 | `build_glossary.py` | `glossary` | `Glossary.md`, from each page's `summary` and `glossary.json` |
@@ -54,7 +54,7 @@ repository the page explains; `order`, a number for its place in its folder (50 
 <!-- /snippet -->
 ```
 
-`keep` leaves `…` for what is beside the entries it names, and `hide` folds entries to `{…}`. Without a path it is the whole file.
+`keep` leaves `…` for what is beside the entries it names, and `hide` folds entries to `{…}`. Without any of these it is the whole file, as it is written; a `.star` file is only shown so.
 A wrong example is typed in as a plain fenced block, which no script touches.
 
 **A schema's example** is `examples/schemas/<name>.json`, a JSON merge patch (RFC 7396) on `examples/walker.cdrf`: it holds only what
@@ -64,9 +64,9 @@ it adds, where it goes. `tests/test_wiki.py` reads the walker with each. A schem
 
 `plugins/graph` is a local copy of `quartz-community/graph`, changed to colour nodes by Section (the `sections`
 option in `quartz.config.yaml`), draw Nodes larger, ring the current page, keep labels readable and inside the view,
-and show a Section legend. The sidebar graph shows only the pages listed under Contains and Relates To
-(`linkHeadings`), and only lines to the current page (`focusLinks`); the full graph shows everything. Search its
-source for "Wiki:" to find the changes.
+and show a Section legend. The sidebar graph shows every page that the current one links to or is linked
+from, and only lines to the current page (`focusLinks`); the full graph shows everything. The option `linkHeadings` would keep only
+links under the headings it names. Search its source for "Wiki:" to find the changes.
 
 `plugins/cdrf-json` is ours, and plain JavaScript with no build step (`node --test` in its folder runs its tests).
 - It colours every `json` block by meaning, telling the format's own fields (from `vocabulary.json`, made from
