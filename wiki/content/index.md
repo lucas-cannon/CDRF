@@ -8,13 +8,15 @@ file and converts a robot for a simulator: MuJoCo, for now.
 
 ```mermaid
 flowchart LR
-    F["<b>walker.cdrf</b><br/>a space and its robots"] --> R["<b>Read and check</b><br/>cdrf.read"]
+    F["<b>A .cdrf file</b><br/>a space and its robots"] --> R["<b>Read and check</b><br/>cdrf.read"]
     S["<b>Schemas</b><br/>what the data means"] --> R
     R --> M["<b>A robot</b><br/>every value<br/>worked out"]
-    M --> C["<b>Convert</b><br/>to walker.xml,<br/>for MuJoCo"]
+    M --> C["<b>Convert</b><br/>to an MJCF file,<br/>for MuJoCo"]
 ```
 
-Part of `examples/walker.cdrf`: a knee may be 1 to 8 cm long and may join another knee, and the robot has two of them joined.
+Most examples on this wiki come from one small file, `examples/walker.cdrf`: a kit of walker parts and a two-legged robot
+built from it, shown whole in the [[Complete example]]. Part of it: a knee may be 1 to 8 cm long and may join another
+knee, and the robot has two of them joined.
 
 <!-- snippet: examples/walker.cdrf | keep space.node_types.Knee.features.length.min, space.node_types.Knee.features.length.max, space.node_types.Knee.graph, space.edge_types.knee_knee, robots.walker.nodes.l0, robots.walker.nodes.l1, robots.walker.edges.e1.type | hide space.node_types.Knee.graph, space.edge_types.knee_knee -->
 ```json
