@@ -49,10 +49,6 @@
         show(box === shown ? null : box);
       }
     });
-    // The single fields of the schema picked; the tick stays as set from one schema to the next. It is a button because the
-    // wiki rewrites an <input> and keeps its state by itself.
-    const tick = map.querySelector(".sm-tick");
-    tick.addEventListener("click", () => tick.setAttribute("aria-checked", String(map.classList.toggle("fields"))));
     map.classList.add("ready");
   }
   document.addEventListener("nav", setup); // the wiki changes pages without loading them again

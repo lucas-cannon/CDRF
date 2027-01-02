@@ -6,7 +6,7 @@ writes a page that stands alone, with the schemas that come with `cdrf` and thos
 schema's own JSON file. `wiki/build_schema_map.py` puts the same picture in the wiki.
 
 `schema_map.js` lights up what a click is about, and `schema_map.css` has the colours; without the first all of it is still
-there to read, but for the pictures of single fields, which a tick box shows.
+there to read.
 """
 from __future__ import annotations
 
@@ -368,7 +368,6 @@ def draw(schemas: Mapping[str, Schema], groups: Mapping[str, Iterable[str]] = {}
                 f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false">{escape(name)}</button>' for name, held in buttons.items()) + "</p>")
     out += ['<div class="sm-scroll">', *_picture(schemas, set(own)), "</div>",
             '<p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span>'
-            ' <button type="button" class="sm-tick" role="checkbox" aria-checked="false">Show fields</button>'
             + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>"]
     for n in order:
         out += _card(schemas[n], schemas, links.get(n, ""))
