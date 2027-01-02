@@ -1,0 +1,9 @@
+{
+  "space": {
+    "node_types": {
+      "Motor": {
+        "mass": {"total": 0.023, "com": [0, 0, 0.015], "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}}
+      }
+    }
+  }
+}

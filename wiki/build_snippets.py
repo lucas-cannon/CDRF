@@ -1,4 +1,4 @@
-"""Show part of a JSON file of the repository in a page, without typing it in.
+"""Show part of a JSON file of the repository, or a Starlark file, in a page, without typing it in.
 
     python3 wiki/build_snippets.py [--check]
 
@@ -11,8 +11,9 @@ A page holds a region whose first marker names the file, and the part of it by a
 - `hide` shows these entries as `{…}`, `[…]` or `…`.
 
 Both are paths from the part itself, and a number in a path is a place in a list. A path that isn't in the file is an error,
-so a page can't go on showing what the file no longer holds. Numbers are shown as the file writes them. A plain fenced block
-is never touched: a deliberately wrong example is simply typed in.
+so a page can't go on showing what the file no longer holds. A whole file is shown as it is written, and a `.star`
+file only whole. Numbers are shown as the file writes them. A plain fenced block is never touched: a deliberately wrong example is
+simply typed in.
 """
 from __future__ import annotations
 
@@ -115,6 +116,10 @@ def snippet(args: str) -> str:
     path = (pages.ROOT / file).resolve()
     if pages.ROOT not in path.parents or not path.is_file():
         raise WikiError(f"there is no file {file!r} in the repository")
+    if path.suffix == ".star" and rest:
+        raise WikiError(f"{file} is shown whole: a path, 'keep' and 'hide' are for JSON")
+    if not rest:
+        return f"```{'python' if path.suffix == '.star' else 'json'}\n{path.read_text(encoding='utf-8').strip()}\n```"
     where = rest.pop(0) if rest and not re.match(r"(keep|hide) ", rest[0]) else ""
     value = part(load(path), where)
     for r in rest:

@@ -1,7 +1,6 @@
 """The schema mechanism: definitions, versions, sets, Starlark rules, and changes to other schemas' values."""
 import importlib.metadata
 import json
-import re
 from types import SimpleNamespace
 
 import pytest
@@ -321,10 +320,10 @@ def test_a_file_with_no_graph_needs_none_of_its_functions():
     assert "graph" in problems(edit(NO_GRAPH, "space|constraints", [{"expr": "graph.is_tree()"}]), (BOARDS,))
 
 
-def test_the_example_in_the_reference_works():
-    page = (ROOT / "wiki" / "content" / "Reference" / "11 Schemas.md").read_text()
-    definition = json.loads(re.search(r"```json\n(\{\n  \"schema\".*?)```", page, re.S)[1])
-    star = re.search(r"```python\n(.*?)```", page, re.S)[1]
+def test_the_schema_written_as_an_example_works():
+    """The wiki shows these files."""
+    folder = ROOT / "examples" / "wiring"
+    definition, star = json.loads((folder / "wiring.json").read_text()), (folder / "wiring.star").read_text()
     wiring = schema(definition.pop("schema"), star, version=definition.pop("version"), **definition)
     data = edit(using(WALKER, wiring), "space|edge_types|torso_knee|wiring", {"cables": 2})
     data = edit(data, "space|constraints", [{"expr": "wiring.cables() == 4"}])

@@ -1,0 +1,10 @@
+{
+  "space": {
+    "rigid_merging": {"merge": false},
+    "node_types": {
+      "Bracket": {
+        "rigid_merging": {"merge": true}
+      }
+    }
+  }
+}

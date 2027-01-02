@@ -1,0 +1,13 @@
+{
+  "schema": "wiring",
+  "version": "1.0",
+  "description": "Cables through the joins of a robot.",
+  "builds_on": {"graph": "1.0"},
+  "starlark": "wiring.star",
+  "on": {
+    "graph.node_types": {"sockets": {"type": "integer", "min": 0, "default": 2}},
+    "graph.edge_types": {"cables": {"type": "integer", "min": 0, "default": 1}}
+  },
+  "rules": [{"on": "graph.nodes", "check": "enough_sockets"}],
+  "functions": ["cables"]
+}
