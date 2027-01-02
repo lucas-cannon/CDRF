@@ -4,9 +4,9 @@
   "description": "How a simulator should step this robot, in terms that simulators share.",
   "starlark": "solver.star",
   "value_types": {
-    "Positive": {"is": "real", "check": "above_zero"},
-    "Stage": {"class": {
-      "mass": {"type": "Positive", "unit": "kg"},
+    "Positive": {"is": "real", "check": "above_zero", "description": "a number above 0"},
+    "Stage": {"description": "the mass and inertia of a body that a converter adds, or that has none of its own", "class": {
+      "mass": {"type": "Positive", "unit": "kg", "description": "the mass of such a body"},
       "inertia": {"type": "Positive", "unit": "kg m^2", "description": "the same about every axis"}
     }}
   },

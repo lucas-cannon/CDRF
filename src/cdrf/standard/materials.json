@@ -7,13 +7,13 @@
     "material": {"types": "material_types", "description": "something shapes are made of"}
   },
   "value_types": {
-    "Made": {"class": {
+    "Made": {"description": "what a shape is made of", "class": {
       "material": {"type": "ref<material_types>", "description": "what it is made of"}
     }}
   },
   "on": {
     "material_types": {
-      "density": {"type": "real", "min": 0, "optional": true, "unit": "kg/m^3"}
+      "density": {"type": "real", "min": 0, "optional": true, "unit": "kg/m^3", "description": "mass for each unit of volume; without it, not known"}
     },
     "graph.node_types": {
       "shapes": {"type": "map<item<shapes.shape>,Made>", "default": {}, "description": "the material of each shape"}

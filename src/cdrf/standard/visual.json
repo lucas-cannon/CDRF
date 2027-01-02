@@ -4,7 +4,7 @@
   "description": "How a part looks: which of its shapes are drawn, and their colour or texture.",
   "builds_on": {"graph": "1.0", "shapes": "1.0"},
   "value_types": {
-    "Look": {"class": {
+    "Look": {"description": "how a drawn shape looks", "class": {
       "color": {"type": "real[4]", "min": 0, "max": 1, "optional": true, "description": "red, green, blue and opacity"},
       "texture": {"type": "file", "optional": true, "description": "an image"}
     }}
