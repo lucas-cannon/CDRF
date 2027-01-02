@@ -34,5 +34,4 @@ On the space:
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Reference/09 Converters|§11 Converters]]: how each setting is written
-- [[Settings]]: format 4.0's settings, which were named by simulator
 <!-- /wiki -->

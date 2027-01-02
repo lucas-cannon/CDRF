@@ -367,7 +367,7 @@ convert to the same MuJoCo model, to the last byte.
 }
 ```
 
-Pages on what only format 4.0 has say so at their top: [[Tendons]], [[Couplings]] and [[Imports]], for example.
+Pages on what only format 4.0 has say so at their top: [[Not yet ported from format 4.0|tendons]], [[Not yet ported from format 4.0|couplings]] and [[Not yet ported from format 4.0|imports]], for example.
 `examples/gripper.cdrf` is a file with the first two.
 
 ## Relates To

@@ -31,9 +31,8 @@ mjcf.save(made, "out/walker.xml")   # out/walker.xml + out/walker.xml.json (the 
 ### Known gaps
 Where what is on this branch falls short of the spec, or of what a schema can say:
 
-- **Only MJCF.** The [[VSim converter]], the [[URDF converter]] and the [[Importers]] are off this branch. When they
-  come back is not settled. Their pages, and [[Reference/09 Converters|§11.7 to §11.9]] and
-  [[Reference/12 Importers|§15]], describe the code before it was taken off.
+- **Only MJCF.** The [[Not yet ported from format 4.0|VSim converter]], the [[Not yet ported from format 4.0|URDF converter]] and the [[Not yet ported from format 4.0|importers]] are off this branch. When they
+  come back is not settled.
 - **Loops.** The [[MJCF converter]] refuses a robot with a loop. MuJoCo could close one with an equality constraint,
   which isn't built.
 - **Anchors.** It holds only roots to the world, and refuses an anchor on any other node.
@@ -58,7 +57,7 @@ What the VSim and URDF converters shared, and differ in from the above:
   joints entered from its child, and spherical or universal joints.
 - **Stages** are sized by `<sim>.stage_mass` and `<sim>.stage_inertia` (`<sim>` is `vsim` or `urdf`), else a reported
   default.
-- **Couplings** are written by both; [[Tendons]] and [[Slider cranks]] are reported.
+- **Couplings** are written by both; [[Not yet ported from format 4.0|tendons]] and [[Not yet ported from format 4.0|slider cranks]] are reported.
 - **Reported:** compliance, a non-zero `initial`, adhesion and site-transmission drives, collisions the output can't
   make, and contact numbers left unstated.
 
@@ -73,8 +72,6 @@ emulates it and reports that; or drops it and reports that.
 - [[MJCF converter]]: MuJoCo XML
 - [[Output names]]: how ids become names
 - [[Sidecar]]: what the target couldn't hold
-- [[VSim converter]]: format 4.0's `.vsim`
-- [[URDF converter]]: format 4.0's URDF, with ROS, Gazebo and MuJoCo extras
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent

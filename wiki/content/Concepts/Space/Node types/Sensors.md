@@ -29,7 +29,7 @@ Each sensor has a name, a `kind` and a `pose` in the node frame.
 
 `noise` is the standard deviation of Gaussian noise added to the reading; default 0.
 
-In format 4.0 a sensor sat on a named spot of the part, a [[Sites|site]].
+In format 4.0 a sensor sat on a named spot of the part, a [[Not yet ported from format 4.0|site]].
 
 ## Rules
 - A sensor has `camera` when its kind is `camera`, and only then.

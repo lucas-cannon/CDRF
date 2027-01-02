@@ -133,7 +133,7 @@ Requires `graph`, `frames`, `rigid_body` and `joints`, and so what `rigid_body` 
 
 ### 11.7 URDF
 <!-- wiki -->
-What this is → [[URDF converter]]
+What this is → [[Not yet ported from format 4.0|URDF converter]]
 <!-- /wiki -->
 
 > **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
@@ -191,7 +191,7 @@ limits; if there are none, the report says so. The task sets them.
 
 ### 11.9 VSim
 <!-- wiki -->
-What this is → [[VSim converter]]
+What this is → [[Not yet ported from format 4.0|VSim converter]]
 <!-- /wiki -->
 
 > **Format 4.0.** This section describes a converter that is not in this version of `cdrf`. It says "base" for a root, and its rules for names, trees and
@@ -223,5 +223,5 @@ What this is → [[VSim converter]]
 - [[Reference/11 Schemas|§14 Schemas]]: required, optional and unknown schemas
 - [[Reference/31 Rigid merging|§34 Rigid merging]] · [[Reference/32 Solver|§35 Solver]]: two schemas made for it
 - [[Pipeline/Converters/index|Converters]] · [[Output names]] · [[Layout]] · [[Sidecar]]: in plain words
-- [[VSim converter]] · [[MJCF converter]] · [[URDF converter]]
+- [[Not yet ported from format 4.0|VSim converter]] · [[MJCF converter]] · [[Not yet ported from format 4.0|URDF converter]]
 <!-- /wiki -->

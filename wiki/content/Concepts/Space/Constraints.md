@@ -24,7 +24,7 @@ knees each have a range, but a knee must also be longer than it is wide:
   functions.
 - **Across a join.** On an edge type, it reads the parts at both ends.
   `{"on": {"edge": ["knee_knee"]}, "expr": "lower.length <= upper.length"}` would make every leg taper. Format 4.0 had
-  [[Where|`where`]] for that.
+  [[Not yet ported from format 4.0|`where`]] for that.
 - **Counting and adding up.** `len(graph.nodes(["Knee"])) <= 6`, or
   `sum([n.feature("length") for n in graph.nodes(["Knee"])]) <= 0.3`. There are no built-in budgets.
 - **More than one expression can say** goes in a rule of the space's own schema, written in Starlark.

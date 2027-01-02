@@ -87,8 +87,6 @@ How `collide` carries over is on [[Concepts/Space/Collision|Collision]]. The con
 
 ## Contains
 - [[Concepts/Space/Edge types/Joints|Joints]]: how a join moves
-- [[Compliance]]: format 4.0's springs on the locked axes
-- [[Where]]: format 4.0's conditions on an edge type
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

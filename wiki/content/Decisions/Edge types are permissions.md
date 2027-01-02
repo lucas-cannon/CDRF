@@ -9,7 +9,7 @@ graph edge is valid only against the edge type it names; nothing is inferred fro
 ## Details
 - **Why.** A design search must never build a robot the space didn't allow. Listing joins makes the rule set
   checkable, and lets each join carry its own joints, mate and compliance.
-- **Keeping it short.** [[Patterns]] (`@group`, `re:`) and [[Where]] let one edge type cover many pairs.
+- **Keeping it short.** [[Patterns]] (`@group`, `re:`) and [[Not yet ported from format 4.0|where]] let one edge type cover many pairs.
 - **Orientation** of a part is a plain feature or port choice, not a special field.
 
 **In format 5.0** the decision stands, and the way a join is listed has changed. An edge type names the

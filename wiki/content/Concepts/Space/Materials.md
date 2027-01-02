@@ -38,7 +38,7 @@ entry is replaced on its own, but `friction` is taken whole: overriding it with 
 A material may have [[Features]] and read [[Parameters]], so a robot can change a density by a parameter.
 
 Format 4.0 also had settings for one simulator on a material, a default material for the space, and elasticity for
-[[Deformable bodies]]. None is in format 5.0.
+[[Not yet ported from format 4.0|deformable bodies]]. None is in format 5.0.
 
 ## Rules
 - A shape has at most one material. One without says nothing of what it is made of.

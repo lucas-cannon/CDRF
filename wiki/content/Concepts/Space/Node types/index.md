@@ -65,7 +65,6 @@ In MJCF a node is a body named by its node id, unless it is merged into the body
 - [[Concepts/Space/Node types/Drives|Drives]]: motors, which are now on edge types
 - [[Anchors]]: holding a node to the world
 - [[Root]]: the node a piece of a robot is laid out from
-- [[Sites]]: format 4.0's marked spots
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
