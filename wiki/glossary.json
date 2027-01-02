@@ -1,1 +1,16 @@
-{}
+{
+  "Constraint": "A rule of a space's own, written as one expression that must be true in every robot, such as `length >= 2 * knee_radius`.",
+  "Edge": "A join between two parts of a robot, at a port of each. Its edge type, in the space, says which ports may join.",
+  "Element": "What data can be said of: a type, a part, a join, a robot or the space.",
+  "Feature": "A knob on a type, with a range and a default, that each part or join of that type may set, such as a knee's `length`.",
+  "Field": "One named value that a schema defines, such as `joints.initial`.",
+  "Named set": "A name for several schemas, such as `rigid_body_sim`, so that a file need not name each.",
+  "Node": "One part of a robot. Its node type, in the space, says what it is.",
+  "Parameter": "A knob of the whole space, with one value for each robot, such as the walker's `scale`.",
+  "Pattern": "A way to pick types by name: `\"Knee\"` is one type, and `\"re:Foot/.*\"` every type whose name matches.",
+  "Port": "A named place on a part where a join can attach.",
+  "Robot": "One robot built from a space: its parts, its joins, and the values it sets.",
+  "Rule": "A check that a schema brings, written in Starlark. It gives a message for each thing that is wrong.",
+  "Space": "A catalogue of the parts robots can be built from, and how they may join. It is known by its name and its hash.",
+  "Type": "A kind of part, join, relation or material, in the space."
+}
