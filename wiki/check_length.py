@@ -23,7 +23,7 @@ def measure(text: str) -> tuple[int, int, bool]:
     text = re.sub(r"\A---\n.*?^---\n", "", text, flags=re.S | re.M)
     for name in pages.REGIONS:
         text = pages.fill(text, name, lambda r: "")  # the markers stay, and break a run
-    shows, fence, words, run, longest = "<!-- snippet" in text or "<!-- map" in text, "", 0, 0, 0
+    shows, fence, words, run, longest = any(f"<!-- {name}" in text for name in ("snippet", "drawing", "map")), "", 0, 0, 0
     for line in text.splitlines():
         line = line.strip()
         if fence or line.startswith(("```", "~~~")):

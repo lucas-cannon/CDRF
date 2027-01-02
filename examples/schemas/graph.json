@@ -1,0 +1,19 @@
+{
+  "space": {
+    "hyperedge_types": {
+      "bend_together": {
+        "graph": {"roles": {"leader": {"edge": ["torso_knee"]}, "follower": {"edge": ["knee_knee"]}}}
+      }
+    }
+  },
+  "robots": {
+    "walker": {
+      "hyperedges": {
+        "b0": {
+          "type": "bend_together",
+          "graph": {"members": {"leader": {"edge": "e0"}, "follower": {"edge": "e1"}}}
+        }
+      }
+    }
+  }
+}

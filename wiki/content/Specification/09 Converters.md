@@ -5,7 +5,7 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 What every converter must do: which schemas it reads, names and bodies in the output, mass, what to do with what the target can't
-hold, and the rules for MJCF. Plain-words version: [[Pipeline/Converters/index|Converters]].
+hold, and the rules for MJCF. Plain-words version: [[Converters/index|Converters]].
 <!-- /wiki -->
 ## 11. Converters
 
@@ -28,7 +28,7 @@ Requiring a schema is how an author says that a reader without it would be wrong
 
 ### 11.2 Names and bodies
 <!-- wiki -->
-What this is → [[Output names]] and [[Layout]]
+What this is → [[Converters/MJCF#Names|Names]] and [[Schemas/frames#Where every part is|Where every part is]]
 <!-- /wiki -->
 
 | In the robot | Name in the output |
@@ -63,7 +63,7 @@ observations is not part of CDRF.
 
 ### 11.4 What the target cannot hold
 <!-- wiki -->
-What this is → [[Sidecar]]
+What this is → [[Converters/MJCF#The sidecar|The sidecar]]
 <!-- /wiki -->
 
 In order of preference, a converter:
@@ -96,7 +96,7 @@ In strict mode (`strict=True`, `--strict`) it refuses instead of 3 or 4. Also re
 
 ### 11.6 MJCF
 <!-- wiki -->
-What this is → [[MJCF converter]]
+What this is → [[Converters/MJCF|MJCF]]
 <!-- /wiki -->
 
 Requires `graph`, `frames`, `rigid_body` and `joints`, and so what `rigid_body` builds on. Reads besides: `contact`, `joint_limits`, `joint_dynamics`, `springs`,
@@ -136,6 +136,5 @@ Requires `graph`, `frames`, `rigid_body` and `joints`, and so what `rigid_body` 
 - [[Specification/index|Specification]]: parent
 - [[Specification/11 Schemas|§14 Schemas]]: required, optional and unknown schemas
 - [[Specification/31 Rigid merging|§34 Rigid merging]] · [[Specification/32 Solver|§35 Solver]]: two schemas made for it
-- [[Pipeline/Converters/index|Converters]] · [[Output names]] · [[Layout]] · [[Sidecar]]: in plain words
-- [[MJCF converter]]: in plain words
+- [[Converters/index|Converters]] · [[Converters/MJCF|MJCF]]: in plain words
 <!-- /wiki -->

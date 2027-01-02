@@ -49,10 +49,11 @@ Part of `examples/walker.cdrf`: a knee may be 1 to 8 cm long and may join anothe
 
 | To | Go to |
 |---|---|
+| try it, in four steps | [[Guides/Quick start\|Quick start]] |
 | see a whole file, with a picture of its robot | [[Complete example]] |
 | learn how a file is read and checked | [[Core/index\|Core]] |
 | look up what can be said of a part or a join | [[Schemas/index\|Schemas]], with a map of how they fit together |
-| get a robot into a simulator | [[Pipeline/Converters/index\|Converters]] |
+| get a robot into a simulator | [[Converters/index\|Converters]] |
 | write a space, or use the commands and the Python API | [[Guides/index\|Guides]] |
 | know why the format is as it is | [[Decisions/index\|Decisions]] |
 | look up a word | [[Glossary]] |

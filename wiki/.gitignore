@@ -10,6 +10,7 @@
 !/build.py
 !/build_schemas.py
 !/build_snippets.py
+!/build_drawings.py
 !/build_children.py
 !/build_glossary.py
 !/build_code_map.py

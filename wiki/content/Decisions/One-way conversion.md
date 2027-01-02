@@ -1,25 +1,28 @@
 ---
 title: One-way conversion
-tags: [leaf]
+summary: "Simulator files are written from CDRF and never read back: the CDRF file is the source."
+order: 4
 ---
-## Summary
-CDRF is written by design tools and turned into simulator files. An importer may read an MJCF or URDF file once to
-start a CDRF file; after that, the CDRF file is the source and nothing reads a simulator file back.
+**The choice.** Converters write simulator files. No program reads one back into a CDRF file that it came from.
 
-## Details
-- **Why.** Simulator files lose information (features, ranges, which joins were allowed, what was emulated). Read back
-  automatically, the guesses would look authoritative.
-- **Importers.** A person runs one once to turn an existing robot (say a MuJoCo `ant.xml`) into a starting `.cdrf`:
-  its graph is the robot, its space only what the file shows. The person then edits the space (ranges, allowed joins)
-  and commits it. Nothing reads a `.vsim` file.
-- **Consequence.** The committed CDRF file is the source; simulator files are build output, like compiled code. No run
-  reads a simulator file, and an imported robot is never re-imported over its edited `.cdrf`.
-- **Runtime.** Applications build simulator files from explicit CDRF graphs, individually or in batches.
-  The same direction holds: graph to simulator file, never back.
+```mermaid
+flowchart LR
+    C["<b>arm.cdrf</b><br/>the source:<br/>edit this"] --> V(["<b>cdrf convert</b><br/>as often as you like"]) --> X["<b>arm.xml</b><br/>made from it:<br/>never edit this"]
+```
 
-**In format 5.0** this stands. The importers are of format 4.0 and not on this branch, so a file is started by hand or
-by a design tool.
+## Why
+A simulator's file has lost what makes a design a design:
 
-## Relates To
-- [[Decisions/index|Decisions]]: parent
-- [[Pipeline/Converters/index|Converters]]: the one direction
+| In the CDRF file | In `arm.xml` |
+|---|---|
+| `"length": {"min": 0.05, "max": 0.2}`, and 0.15 in this robot | a capsule of that size |
+| which parts may join | only those that did |
+| a friction that MuJoCo can't hold | nothing |
+
+To read it back, a program would have to guess, and the guesses would look like facts.
+
+## What it costs
+- A change made by hand in the simulator's file is lost at the next conversion. Make it in the CDRF file.
+- A robot that exists only as MJCF or URDF has to be written as CDRF by hand, for now.
+
+See [[Converters/index|Converters]].

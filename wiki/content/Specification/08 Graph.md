@@ -5,11 +5,11 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 The `graph` schema: parts with ports, joins between two ports, and relations over several parts or joins.
-Plain-words versions: [[Ports]], [[Nodes]], [[Edges]], [[Hyperedges]].
+Plain-words version: [[Schemas/graph|graph]].
 <!-- /wiki -->
 ## 10. Graph
 <!-- wiki -->
-What this is → [[Concepts/Graph/index|Graph]]
+What this is → [[Schemas/graph|graph]]
 <!-- /wiki -->
 
 `graph` is a standard schema (§14), version 1.0. It says which parts there are and what is joined to what. It gives
@@ -113,7 +113,7 @@ All of them need a robot. Hyperedges join nothing.
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
-- [[Concepts/Graph/index|Graph]] · [[Nodes]] · [[Edges]] · [[Hyperedges]] · [[Ports]]: in plain words
+- [[Schemas/graph|graph]]: in plain words
 - [[Specification/11 Schemas|§14 Schemas]]: what a schema is
 - [[Specification/14 Components|§17 Components]]: names for groups of these nodes
 - [[Specification/15 Frames|§18 Frames]]: where they are

@@ -1,101 +1,173 @@
 ---
 title: Writing a space
-tags: [leaf]
-summary: "A walk through writing a small space by hand, ending with a robot you can convert."
+summary: "A small space written by hand, step by step, ending with a robot in a simulator."
+order: 2
 ---
-## Summary
-A walk through writing a small space by hand, ending with a robot you can convert. We'll build a two-part arm: a
-fixed base and a link that swings on it.
+We build an arm of two parts: a base that stands still, and a link that swings on it. The whole file is
+`examples/arm.cdrf`.
 
-## Details
-**1. Name it, and name its schemas.** `rigid_body_sim` is a set that holds all a simulator of rigid bodies reads. See
-[[Core/A file|Space]].
-
-```json
-{"cdrf": "5.0",
- "space": {"name": "me/arm",
-           "schemas": {"rigid_body_sim": {"version": "1.0"}},
-           "material_types": {}, "node_types": {}, "edge_types": {}}}
+```mermaid
+flowchart LR
+    B["<b>base</b>, a Base<br/>held to the world<br/>port <b>top</b>"] --- E(["<b>base_link</b><br/>a hinge<br/>and a motor"]) --- L["<b>link</b>, a Link<br/>0.15 m long<br/>port <b>in</b>"]
 ```
 
-Every block below goes inside `space`, in place of the empty one of that name.
+## 1. Name it, and say which schemas it uses
+`rigid_body_sim` is a [[Schemas/Sets|named set]]: all that a simulator of rigid bodies reads.
 
-**2. Add a material** so shapes have mass and grip. See [[Concepts/Space/Materials|Materials]].
+<!-- snippet: examples/arm.cdrf | space | keep name, schemas -->
+```json
+"space": {
+  "name": "me/arm",
+  "schemas": {"rigid_body_sim": {"version": "1.0"}},
+  …
+}
+```
+<!-- /snippet -->
 
+## 2. A material
+It gives shapes their [[Schemas/materials|density]] and their [[Schemas/contact|grip]].
+
+<!-- snippet: examples/arm.cdrf | space.material_types -->
 ```json
 "material_types": {
-  "pla": {"materials": {"density": 1250}, "contact": {"surface": {"friction": {"static": 0.6, "dynamic": 0.5}}}}}
+  "pla": {
+    "materials": {"density": 1250},
+    "contact": {
+      "surface": {"friction": {"static": 0.6, "dynamic": 0.5}}
+    }
+  }
+}
 ```
+<!-- /snippet -->
 
-**3. Add the parts.** Each schema says one thing of a part, under its own name: which [[Ports|ports]] it has, where
-they are, its [[Concepts/Space/Node types/Body/Shapes|shapes]], which of them collide, and what they are made of. `"rigid_body": {}` asks for a mass
-worked out from the shapes. The link's length is a [[Core/Values|feature]], so each link can have its own.
+## 3. The parts
+Each schema says one thing about a part. The base is a block with a port on top:
 
+<!-- snippet: examples/arm.cdrf | space.node_types.Base -->
 ```json
-"node_types": {
-  "Base": {
-    "graph": {"ports": {"top": {"type": "mount"}}},
-    "frames": {"ports": {"top": {"xyz": [0, 0, 0.02]}}},
-    "shapes": {"geometry": {"block": {"box": {"size": [0.06, 0.06, 0.04]}}}},
-    "collision": {"shapes": {"block": {}}},
-    "materials": {"shapes": {"block": {"material": "pla"}}},
-    "rigid_body": {}},
-  "Link": {
-    "features": {"length": {"type": "real", "min": 0.05, "max": 0.2, "default": 0.1, "unit": "m"}},
-    "graph": {"ports": {"in": {"type": "link_in"}}},
-    "frames": {"ports": {"in": {}}},
-    "shapes": {"geometry": {"rod": {"pose": {"xyz": [0, 0, "${length/2}"]}, "capsule": {"radius": 0.01, "length": "${length}"}}}},
-    "collision": {"shapes": {"rod": {}}},
-    "materials": {"shapes": {"rod": {"material": "pla"}}},
-    "rigid_body": {}}}
+"Base": {
+  "graph": {"ports": {"top": {"type": "mount"}}},
+  "frames": {"ports": {"top": {"xyz": [0, 0, 0.02]}}},
+  "shapes": {
+    "geometry": {"block": {"box": {"size": [0.06, 0.06, 0.04]}}}
+  },
+  "collision": {"shapes": {"block": {}}},
+  "materials": {"shapes": {"block": {"material": "pla"}}},
+  "rigid_body": {}
+}
 ```
+<!-- /snippet -->
 
-**4. Allow the join.** One [[Concepts/Space/Edge types/index|edge type]], between a port of type `mount` and one of
-type `link_in`, with a hinge, its limits and a motor. See [[Concepts/Space/Edge types/Joints|Joints]] and [[Concepts/Space/Node types/Drives|Drives]].
+`"rigid_body": {}` asks for a mass worked out from the shapes. The link is the same, with a length that each link may set.
+Its rod follows that length:
 
+<!-- snippet: examples/arm.cdrf | space.node_types.Link | keep features, graph, shapes -->
 ```json
-"edge_types": {
-  "base_link": {
-    "graph": {"ends": {"base": {"port_type": ["mount"]}, "link": {"port_type": ["link_in"]}}},
-    "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "link"},
-    "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 2}},
-    "drives": {"drives": {"motor": {"joint": "hinge", "end": "link", "control": "torque"}}}}}
+"Link": {
+  "features": {
+    "length": {
+      "type": "real",
+      "min": 0.05,
+      "max": 0.2,
+      "default": 0.1,
+      "unit": "m"
+    }
+  },
+  "graph": {"ports": {"in": {"type": "link_in"}}},
+  "shapes": {
+    "geometry": {
+      "rod": {
+        "pose": {"xyz": [0, 0, "${length/2}"]},
+        "capsule": {"radius": 0.01, "length": "${length}"}
+      }
+    }
+  },
+  …
+}
 ```
+<!-- /snippet -->
 
-**5. Check the space.** Save it as `arm.cdrf` and run `cdrf check arm.cdrf`. Fix what it reports; a valid file prints
-nothing.
+## 4. The join
+An [[Schemas/graph|edge type]] says which ports may join. This one adds a hinge, its limits and a motor:
 
-**6. Add a robot.** Take the space's hash from `cdrf hash arm.cdrf`. `robots` sits beside `space`, not inside it, and
-holds each robot by name. One node of each separate piece is its [[Root|root]], and an [[Anchors|anchor]] holds the
-base to the world:
-
+<!-- snippet: examples/arm.cdrf | space.edge_types.base_link -->
 ```json
-"robots": {
-  "arm": {
-    "space": {"name": "me/arm", "hash": "sha256:…"},
-    "nodes": {"base": {"type": "Base", "frames": {"root": true, "anchor": {}}},
-              "arm": {"type": "Link", "features": {"length": 0.15}}},
-    "edges": {"e0": {"type": "base_link", "graph": {"ends": {"base": {"node": "base", "port": "top"},
-                                                             "link": {"node": "arm", "port": "in"}}}}}}}
+"base_link": {
+  "graph": {
+    "ends": {
+      "base": {"port_type": ["mount"]},
+      "link": {"port_type": ["link_in"]}
+    }
+  },
+  "joints": {
+    "joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}},
+    "moves": "link"
+  },
+  "joint_limits": {
+    "stops": {"hinge": [-1.5, 1.5]},
+    "effort": {"hinge": 2}
+  },
+  "drives": {
+    "drives": {
+      "motor": {"joint": "hinge", "end": "link", "control": "torque"}
+    }
+  }
+}
+```
+<!-- /snippet -->
+
+Check what you have. A valid file prints nothing:
+
+```bash
+cdrf check examples/arm.cdrf
 ```
 
-**7. Convert.** `cdrf convert arm.cdrf --to mjcf` writes `arm.xml`. Read its sidecar, `arm.xml.json`, for what was
-defaulted, emulated or dropped. Here it says that MuJoCo has one sliding friction, so `static` is dropped, and that
-its own numbers stand in for the contact values not stated.
+## 5. A robot
+`robots` stands beside `space`. Each robot names its space and the [[Core/Space hash|hash]] that `cdrf hash` prints. The
+base is the root, where the robot starts, and its anchor holds it to the world:
 
-### From here
-- A rule that a range can't say is a [[Core/How a schema works|constraint]].
-- A space that holds nothing but where parts are and how they move can name the smaller set `kinematics`, and needs no
-  materials, shapes or masses.
-- Data of your own goes in a schema of your own, listed in the space's `files`: see
-  [[Specification/11 Schemas|§14 Schemas]].
-- `examples/walker.cdrf` is a larger space of the same sort.
+<!-- snippet: examples/arm.cdrf | robots.arm -->
+```json
+"arm": {
+  "space": {
+    "name": "me/arm",
+    "hash": "sha256:13175ddd49fa7a958da06fe592ea785997ce27e7d4b136a0e45c0ed0401def8e"
+  },
+  "nodes": {
+    "base": {"type": "Base", "frames": {"root": true, "anchor": {}}},
+    "link": {"type": "Link", "features": {"length": 0.15}}
+  },
+  "edges": {
+    "e0": {
+      "type": "base_link",
+      "graph": {
+        "ends": {
+          "base": {"node": "base", "port": "top"},
+          "link": {"node": "link", "port": "in"}
+        }
+      }
+    }
+  }
+}
+```
+<!-- /snippet -->
 
-## Rules
-- Everything with a place on a part is in its node frame; check port positions against where the shapes are.
-- Write the hash last: any change to the space changes it.
+Any change to the space gives another hash, so write it last.
 
-## Relates To
-- [[Guides/index|Guides]]: parent
-- [[Core/A file|Space]]: every part used here
-- [[Command line]]: check, hash, convert
+## 6. Convert
+```bash
+cdrf convert examples/arm.cdrf --to mjcf -o out/arm.xml
+```
+
+## Rules of your own
+A range says what one value may be. A [[Core/How a schema works|constraint]] can count, add up or look across a join:
+
+| Rule, for the walker | `expr` | `on` |
+|---|---|---|
+| at most six knees | `len(graph.nodes(["Knee"])) <= 6` | |
+| knees of 30 cm in all | `sum([n.feature("length") for n in graph.nodes(["Knee"])]) <= 0.3` | |
+| a knee is no longer than the one above | `lower.length <= upper.length` | `{"edge": ["knee_knee"]}` |
+
+The first two are checked once for the robot. In the last, `lower` and `upper` are the names of the join's ends.
+
+For data that no schema has, see [[Guides/Writing a schema|Writing a schema]].

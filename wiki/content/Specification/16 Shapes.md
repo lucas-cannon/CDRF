@@ -69,5 +69,5 @@ Each is given in the shape's own frame:
 - [[Specification/index|Specification]]: parent
 - [[Specification/15 Frames|§18 Frames]]: the pose of a shape
 - [[Specification/17 Visual|§20 Visual]] · [[Specification/18 Collision|§21 Collision]] · [[Specification/20 Materials|§23 Materials]] · [[Specification/21 Contact|§24 Contact]]: what is said of a shape
-- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: in plain words
+- [[Schemas/shapes|shapes]]: in plain words
 <!-- /wiki -->

@@ -223,8 +223,12 @@ def body(s: Schema, top: str) -> str:
     return "\n".join(out)
 
 
+# What a schema's page explains besides the schema's own files: modules of the package made for it.
+ALSO = {"frames": ["src/cdrf/frames.py"], "rigid_body": ["src/cdrf/inertia.py"]}
+
+
 def _source(name: str) -> list[str]:
-    return [pages.said(p) for p in (STANDARD / f"{name}{x}" for x in (".json", ".star", ".py")) if p.is_file()]
+    return [pages.said(p) for p in (STANDARD / f"{name}{x}" for x in (".json", ".star", ".py")) if p.is_file()] + ALSO.get(name, [])
 
 
 def make(site: pages.Site) -> None:

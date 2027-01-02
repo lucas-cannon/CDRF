@@ -138,5 +138,5 @@ In Python, `cdrf.layout(robot)` gives the same with transforms (`cdrf.Tf`): `.ro
 - [[Specification/index|Specification]]: parent
 - [[Specification/08 Graph|§10 Graph]]: the ports and ends it gives poses to
 - [[Specification/11 Schemas|§14 Schemas]]: settable and derived fields, value types and their checks
-- [[Frames and units]] · [[Anchors]] · [[Root]] · [[Layout]]: the same ideas in plain words
+- [[Schemas/frames|frames]]: the same ideas in plain words
 <!-- /wiki -->

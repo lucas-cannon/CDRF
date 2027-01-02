@@ -1,6 +1,7 @@
 ---
 title: Not yet ported from format 4.0
 summary: What format 4.0 could say or do that format 5.0 has no schema, converter or importer for, and where the old code and text are.
+order: 9
 ---
 Format 5.0 has none of this, and a 4.0 file is refused. The last wiki text is in commit `0274aaa`, under `wiki/content/` at the path given (`git show "0274aaa:wiki/content/<path>"`).
 

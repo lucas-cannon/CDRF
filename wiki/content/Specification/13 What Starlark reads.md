@@ -63,5 +63,5 @@ argument. It **must not** remove one or change what one gives without a new majo
 ## Relates To
 - [[Specification/index|Specification]]: parent
 - [[Specification/11 Schemas|§14 Schemas]]: where rules and functions are declared
-- [[Expressions are not code]]: why the language is Starlark
+- [[Expressions are Starlark, not Python]]: why the language is Starlark
 <!-- /wiki -->

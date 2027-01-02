@@ -1,6 +1,7 @@
 """What the wiki generates is fresh, explains every file of the package, and shows only examples that work (wiki/README.md)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import sys
 import pytest
 
 import cdrf
+from cdrf.convert import mjcf
 from newform import EXAMPLE, ROOT, problems, schema
 
 sys.path.insert(0, str(ROOT / "wiki"))
@@ -167,3 +169,42 @@ def test_length_counts_only_prose_by_hand():
 def test_the_plugin_that_colours_json():
     done = subprocess.run(["node", "--test"], cwd=ROOT / "wiki" / "plugins" / "cdrf-json", capture_output=True, text=True)
     assert done.returncode == 0, done.stdout
+
+
+# --- the guides -------------------------------------------------------------------------------------------------------
+def test_the_arm_of_writing_a_space_is_valid_and_becomes_a_simulators_file():
+    made = mjcf.convert(cdrf.read(ROOT / "examples" / "arm.cdrf"))
+    assert made.joints == {"e0/0": ("edges", "e0", "hinge")} and made.drives == {"e0/0": ("edges", "e0", "motor")}
+
+
+def test_the_hub_of_writing_a_schema_is_valid_and_its_rule_counts_cables():
+    path = ROOT / "examples" / "wiring" / "hub.cdrf"
+    assert cdrf.check(path) == []
+    raw = json.loads(path.read_text())
+    raw["space"]["node_types"]["Hub"]["wiring"]["sockets"] = 3
+    raw["robots"]["pair"]["space"]["hash"] = cdrf.space_hash(raw["space"], base=path.parent)
+    assert cdrf.check(raw, base=path.parent) == ["/robots/pair/nodes/h: 4 cables, but 3 sockets"]
+
+
+@pytest.mark.parametrize("constraint, holds", [
+    ({"expr": 'len(graph.nodes(["Knee"])) <= 6'}, True), ({"expr": 'len(graph.nodes(["Knee"])) <= 2'}, False),
+    ({"expr": 'sum([n.feature("length") for n in graph.nodes(["Knee"])]) <= 0.3'}, True),
+    ({"expr": 'sum([n.feature("length") for n in graph.nodes(["Knee"])]) <= 0.1'}, False),
+    ({"on": {"edge": ["knee_knee"]}, "expr": "lower.length <= upper.length"}, True),
+    ({"on": {"edge": ["knee_knee"]}, "expr": "lower.length < upper.length / 2"}, False)])
+def test_the_constraints_of_writing_a_space_work_on_the_walker(constraint, holds):
+    raw = json.loads((ROOT / "examples" / "walker.cdrf").read_text())
+    raw["space"]["constraints"].append({**constraint, "description": "a rule"})
+    raw["robots"]["walker"]["space"]["hash"] = cdrf.space_hash(raw["space"])
+    assert (cdrf.check(raw) == []) is holds
+
+
+def test_the_sidecar_shown_is_the_walkers():
+    """The page shows part of a file that no run keeps, so it is typed in."""
+    page = (ROOT / "wiki" / "content" / "Converters" / "MJCF.md").read_text()
+    shown = page.split("## The sidecar")[1].split("```json\n")[1].split("```")[0]
+    whole = mjcf.convert(cdrf.read(ROOT / "examples" / "walker.cdrf")).sidecar
+    part = json.loads(re.sub(r",\s*…", "", shown))
+    assert all(entry in whole["report"] for entry in part.pop("report"))
+    assert part.pop("features")["nodes"]["l0"] == whole["features"]["nodes"]["l0"]
+    assert part == {k: whole[k] for k in part}

@@ -48,5 +48,5 @@ The `sensors` schema: which sensors a part carries, and where on it they are.
 ## Relates To
 - [[Specification/index|Specification]]: parent
 - [[Specification/15 Frames|§18 Frames]]: poses, and the root
-- [[Concepts/Space/Node types/Sensors|Sensors]]: the same idea in plain words
+- [[Schemas/sensors|sensors]]: the same idea in plain words
 <!-- /wiki -->

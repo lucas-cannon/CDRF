@@ -1,0 +1,63 @@
+{
+  "cdrf": "5.0",
+  "space": {
+    "name": "me/arm",
+    "schemas": {"rigid_body_sim": {"version": "1.0"}},
+    "material_types": {
+      "pla": {
+        "materials": {"density": 1250},
+        "contact": {"surface": {"friction": {"static": 0.6, "dynamic": 0.5}}}
+      }
+    },
+    "node_types": {
+      "Base": {
+        "graph": {"ports": {"top": {"type": "mount"}}},
+        "frames": {"ports": {"top": {"xyz": [0, 0, 0.02]}}},
+        "shapes": {"geometry": {"block": {"box": {"size": [0.06, 0.06, 0.04]}}}},
+        "collision": {"shapes": {"block": {}}},
+        "materials": {"shapes": {"block": {"material": "pla"}}},
+        "rigid_body": {}
+      },
+      "Link": {
+        "features": {
+          "length": {"type": "real", "min": 0.05, "max": 0.2, "default": 0.1, "unit": "m"}
+        },
+        "graph": {"ports": {"in": {"type": "link_in"}}},
+        "frames": {"ports": {"in": {}}},
+        "shapes": {"geometry": {"rod": {
+          "pose": {"xyz": [0, 0, "${length/2}"]},
+          "capsule": {"radius": 0.01, "length": "${length}"}
+        }}},
+        "collision": {"shapes": {"rod": {}}},
+        "materials": {"shapes": {"rod": {"material": "pla"}}},
+        "rigid_body": {}
+      }
+    },
+    "edge_types": {
+      "base_link": {
+        "graph": {"ends": {
+          "base": {"port_type": ["mount"]},
+          "link": {"port_type": ["link_in"]}
+        }},
+        "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "link"},
+        "joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 2}},
+        "drives": {"drives": {"motor": {"joint": "hinge", "end": "link", "control": "torque"}}}
+      }
+    }
+  },
+  "robots": {
+    "arm": {
+      "space": {"name": "me/arm", "hash": "sha256:13175ddd49fa7a958da06fe592ea785997ce27e7d4b136a0e45c0ed0401def8e"},
+      "nodes": {
+        "base": {"type": "Base", "frames": {"root": true, "anchor": {}}},
+        "link": {"type": "Link", "features": {"length": 0.15}}
+      },
+      "edges": {
+        "e0": {"type": "base_link", "graph": {"ends": {
+          "base": {"node": "base", "port": "top"},
+          "link": {"node": "link", "port": "in"}
+        }}}
+      }
+    }
+  }
+}
