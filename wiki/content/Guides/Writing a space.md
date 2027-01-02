@@ -12,7 +12,7 @@ flowchart LR
 ```
 
 ## 1. Name it, and say which schemas it uses
-`rigid_body_sim` is a [[Schemas/Sets|named set]]: all that a simulator of rigid bodies reads.
+`rigid_body_sim` is a [[Schemas/index#set-rigid_body_sim-1-0|named set]]: all that a simulator of rigid bodies reads.
 
 <!-- snippet: examples/arm.cdrf | space | keep name, schemas -->
 ```json
