@@ -6,13 +6,14 @@
   "starlark": "mass.star",
   "value_types": {
     "Inertia": {
+      "description": "how hard a part is to turn, as the six numbers of its inertia matrix",
       "class": {
-        "ixx": {"type": "real", "min": 0},
-        "iyy": {"type": "real", "min": 0},
-        "izz": {"type": "real", "min": 0},
-        "ixy": {"type": "real", "default": 0},
-        "ixz": {"type": "real", "default": 0},
-        "iyz": {"type": "real", "default": 0}
+        "ixx": {"type": "real", "min": 0, "description": "moment of inertia about the x axis"},
+        "iyy": {"type": "real", "min": 0, "description": "moment of inertia about the y axis"},
+        "izz": {"type": "real", "min": 0, "description": "moment of inertia about the z axis"},
+        "ixy": {"type": "real", "default": 0, "description": "the x, y entry of the matrix, sign included"},
+        "ixz": {"type": "real", "default": 0, "description": "the x, z entry of the matrix, sign included"},
+        "iyz": {"type": "real", "default": 0, "description": "the y, z entry of the matrix, sign included"}
       },
       "check": "possible",
       "unit": "kg m^2"
@@ -20,7 +21,7 @@
   },
   "on": {
     "graph.node_types": {
-      "total": {"type": "real", "min": 0, "unit": "kg"},
+      "total": {"type": "real", "min": 0, "unit": "kg", "description": "the part's mass"},
       "com": {"type": "frames.Point", "default": [0, 0, 0], "description": "the centre of mass, in the node frame"},
       "inertia": {"type": "Inertia", "optional": true, "description": "about the centre of mass, along the node's axes; without it, a point mass"}
     }

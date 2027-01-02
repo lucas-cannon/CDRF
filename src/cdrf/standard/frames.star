@@ -3,10 +3,12 @@
 load("cdrf", "sqrt")
 
 def unit_length(v):
+    """A direction has length 1, to within a millionth."""
     length = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
     return [] if abs(length - 1) <= 1e-6 else ["a direction has length 1, and this has %s" % length]
 
 def every_port_has_a_pose(x):
+    """Every port of a node type has a pose, which may be an empty one."""
     poses = x.field("frames.ports", default={})
     return ["port '%s' has no pose in frames.ports" % port for port in x.field("graph.ports") if port not in poses]
 
@@ -38,6 +40,7 @@ def _pieces(x):
     return pieces
 
 def one_root_a_piece(x):
+    """Each separate piece of a robot has exactly one node marked as its root."""
     problems = []
     marked = {n.id: True for n in x.elements("nodes") if n.field("frames.root", default=False)}
     for piece in _pieces(x):

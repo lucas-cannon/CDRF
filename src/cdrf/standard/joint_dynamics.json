@@ -6,13 +6,13 @@
   "on": {
     "graph.edge_types": {
       "damping": {"type": "map<item<joints.joint>,real>", "unit": "N·m·s/rad or N·s/m", "min": 0, "default": {}, "description": "resistance that grows with speed"},
-      "friction": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}, "description": "dry friction: resistance that doesn't"},
+      "friction": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}, "description": "dry friction: resistance of the same size at any speed"},
       "armature": {"type": "map<item<joints.joint>,real>", "unit": "kg·m² or kg", "min": 0, "default": {}, "description": "inertia of what turns with the joint inside its drive"}
     },
     "graph.node_types": {
-      "damping": {"type": "map<item<joints.joint>,real>", "unit": "N·m·s/rad or N·s/m", "min": 0, "default": {}},
-      "friction": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}},
-      "armature": {"type": "map<item<joints.joint>,real>", "unit": "kg·m² or kg", "min": 0, "default": {}}
+      "damping": {"type": "map<item<joints.joint>,real>", "unit": "N·m·s/rad or N·s/m", "min": 0, "default": {}, "description": "resistance that grows with speed"},
+      "friction": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}, "description": "dry friction: resistance of the same size at any speed"},
+      "armature": {"type": "map<item<joints.joint>,real>", "unit": "kg·m² or kg", "min": 0, "default": {}, "description": "inertia of what turns with the joint inside its drive"}
     }
   }
 }

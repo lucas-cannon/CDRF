@@ -5,12 +5,12 @@
   "builds_on": {"graph": "1.0", "frames": "1.0"},
   "starlark": "sensors.star",
   "value_types": {
-    "Camera": {"class": {
+    "Camera": {"description": "what a camera sees, and how finely", "class": {
       "fov": {"type": "real", "min": 0, "unit": "rad", "description": "vertical field of view"},
       "resolution": {"type": "integer[2]", "min": 1, "description": "width and height in pixels"}
     }},
-    "Sensor": {"check": "fits_its_kind", "class": {
-      "kind": {"type": "enum<force|torque|imu|touch|camera|rangefinder|magnetometer|velocimeter|frame>"},
+    "Sensor": {"description": "something a part measures, and where on it", "check": "fits_its_kind", "class": {
+      "kind": {"type": "enum<force|torque|imu|touch|camera|rangefinder|magnetometer|velocimeter|frame>", "description": "what it reads"},
       "pose": {"type": "frames.Pose", "default": {}, "description": "in the node's frame"},
       "noise": {"type": "real", "min": 0, "default": 0, "description": "standard deviation of the noise added to each reading, in its unit"},
       "camera": {"type": "Camera", "optional": true, "description": "a camera's own settings"},
@@ -18,6 +18,6 @@
     }}
   },
   "on": {
-    "graph.node_types": {"sensors": {"type": "map<Sensor>", "names": "sensor", "default": {}}}
+    "graph.node_types": {"sensors": {"type": "map<Sensor>", "names": "sensor", "default": {}, "description": "the sensors on the part, by name"}}
   }
 }

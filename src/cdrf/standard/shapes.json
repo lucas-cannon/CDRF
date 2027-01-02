@@ -5,36 +5,37 @@
   "builds_on": {"graph": "1.0", "frames": "1.0"},
   "starlark": "shapes.star",
   "value_types": {
-    "Box": {"class": {
+    "Box": {"description": "a box, centred on the shape's frame", "class": {
       "size": {"type": "real[3]", "unit": "m", "description": "full lengths along x, y and z"}
     }},
-    "Sphere": {"class": {
-      "radius": {"type": "real", "unit": "m"}
+    "Sphere": {"description": "a ball, centred on the shape's frame", "class": {
+      "radius": {"type": "real", "unit": "m", "description": "from the centre to the surface"}
     }},
-    "Cylinder": {"class": {
-      "radius": {"type": "real", "unit": "m"},
+    "Cylinder": {"description": "a cylinder along z, centred on the shape's frame", "class": {
+      "radius": {"type": "real", "unit": "m", "description": "from the axis to the side"},
       "length": {"type": "real", "unit": "m", "description": "along z"}
     }},
-    "Capsule": {"class": {
-      "radius": {"type": "real", "unit": "m"},
+    "Capsule": {"description": "a cylinder along z with a round cap on each end, centred on the shape's frame", "class": {
+      "radius": {"type": "real", "unit": "m", "description": "of the cylinder and of its caps"},
       "length": {"type": "real", "unit": "m", "description": "along z, without the two round caps"}
     }},
-    "Ellipsoid": {"class": {
+    "Ellipsoid": {"description": "a stretched ball, centred on the shape's frame", "class": {
       "radii": {"type": "real[3]", "unit": "m", "description": "half lengths along x, y and z"}
     }},
-    "Mesh": {"class": {
+    "Mesh": {"description": "a surface of triangles, read from a file", "class": {
       "file": {"type": "file", "description": "a triangle mesh, in metres"},
       "scale": {"type": "real[3]", "default": [1, 1, 1], "description": "along the mesh's own axes; a negative one mirrors it"}
     }},
     "Shape": {
+      "description": "one piece of a part's geometry: exactly one kind of shape, and where it is",
       "class": {
         "pose": {"type": "frames.Pose", "default": {}, "description": "the shape's frame in the node's"},
-        "box": {"type": "Box", "optional": true},
-        "sphere": {"type": "Sphere", "optional": true},
-        "cylinder": {"type": "Cylinder", "optional": true},
-        "capsule": {"type": "Capsule", "optional": true},
-        "ellipsoid": {"type": "Ellipsoid", "optional": true},
-        "mesh": {"type": "Mesh", "optional": true}
+        "box": {"type": "Box", "optional": true, "description": "makes the shape a box"},
+        "sphere": {"type": "Sphere", "optional": true, "description": "makes the shape a ball"},
+        "cylinder": {"type": "Cylinder", "optional": true, "description": "makes the shape a cylinder"},
+        "capsule": {"type": "Capsule", "optional": true, "description": "makes the shape a cylinder with round caps"},
+        "ellipsoid": {"type": "Ellipsoid", "optional": true, "description": "makes the shape a stretched ball"},
+        "mesh": {"type": "Mesh", "optional": true, "description": "makes the shape a mesh from a file"}
       },
       "check": "one_solid"
     }

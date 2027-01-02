@@ -5,12 +5,12 @@
   "builds_on": {"graph": "1.0", "frames": "1.0"},
   "starlark": "symmetries.star",
   "value_types": {
-    "Turn": {"class": {
+    "Turn": {"description": "an axis, and a part of a full turn about it that leaves the part the same", "class": {
       "axis": {"type": "frames.Direction", "description": "the axis, in the node's frame"},
       "through": {"type": "frames.Point", "default": [0, 0, 0], "description": "a point the axis passes through, in the node's frame"},
       "order": {"type": "integer", "min": 2, "description": "how many times the part looks the same in one full turn"}
     }},
-    "Round": {"class": {
+    "Round": {"description": "an axis that the part is round about: any turn leaves it the same", "class": {
       "axis": {"type": "frames.Direction", "description": "the axis, in the node's frame"},
       "through": {"type": "frames.Point", "default": [0, 0, 0], "description": "a point the axis passes through, in the node's frame"}
     }}

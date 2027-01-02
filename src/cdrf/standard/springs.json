@@ -4,13 +4,13 @@
   "description": "Springs that pull a joint towards a value.",
   "builds_on": {"graph": "1.0", "joints": "1.0"},
   "value_types": {
-    "Spring": {"class": {
-      "stiffness": {"type": "real", "min": 0, "unit": "N·m/rad or N/m"},
+    "Spring": {"description": "a spring on a joint", "class": {
+      "stiffness": {"type": "real", "min": 0, "unit": "N·m/rad or N/m", "description": "torque or force for each unit the joint is from rest"},
       "rest": {"type": "real", "unit": "rad or m", "default": 0, "description": "the value it pulls towards, as the joint reads"}
     }}
   },
   "on": {
-    "graph.edge_types": {"joints": {"type": "map<item<joints.joint>,Spring>", "default": {}}},
-    "graph.node_types": {"joints": {"type": "map<item<joints.joint>,Spring>", "default": {}}}
+    "graph.edge_types": {"joints": {"type": "map<item<joints.joint>,Spring>", "default": {}, "description": "the spring on each joint that has one"}},
+    "graph.node_types": {"joints": {"type": "map<item<joints.joint>,Spring>", "default": {}, "description": "the spring on each joint to the world that has one"}}
   }
 }

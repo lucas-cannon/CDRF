@@ -7,13 +7,13 @@
   "value_types": {
     "Point": {"is": "real[3]", "unit": "m", "description": "a position: x, y, z"},
     "Direction": {"is": "real[3]", "check": "unit_length", "description": "a direction, of length 1"},
-    "Pose": {"class": {
+    "Pose": {"description": "a frame given in another: where its origin is and how it is turned", "class": {
       "xyz": {"type": "Point", "default": [0, 0, 0], "description": "the origin"},
       "rpy": {"type": "real[3]", "unit": "rad", "default": [0, 0, 0], "description": "turns about the fixed x, y and z axes, in that order"}
     }},
     "Ends": {"is": "map<item<graph.end>,Pose>", "description": "each end's port in the frame of the join"},
-    "Placed": {"class": {
-      "node": {"type": "ref<graph.nodes>"},
+    "Placed": {"description": "where a node is in the world, and how it was reached from its root", "class": {
+      "node": {"type": "ref<graph.nodes>", "description": "the node that is placed"},
       "parent": {"type": "ref<graph.nodes>", "optional": true, "description": "the node it was reached from; none for a root"},
       "edge": {"type": "ref<graph.edges>", "optional": true, "description": "the edge it was reached by; none for a root"},
       "position": {"type": "real[3]", "unit": "m", "description": "its origin in the world"},
@@ -29,7 +29,7 @@
       "root": {"type": "bool", "default": false, "description": "whether its piece of the robot is laid out from this node"}
     },
     "graph.edge_types": {
-      "ends": {"type": "Ends", "default": {}}
+      "ends": {"type": "Ends", "default": {}, "description": "the port at each end in the frame of the join; an end left out has its port on that frame"}
     },
     "robot": {
       "layout": {"type": "list<Placed>", "derive": "placed", "description": "every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it"}

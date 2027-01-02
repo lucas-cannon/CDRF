@@ -5,12 +5,12 @@
   "builds_on": {"graph": "1.0", "joints": "1.0"},
   "starlark": "drives.star",
   "value_types": {
-    "Gains": {"class": {
-      "kp": {"type": "real", "min": 0, "optional": true},
-      "ki": {"type": "real", "min": 0, "optional": true},
-      "kd": {"type": "real", "min": 0, "optional": true}
+    "Gains": {"description": "how hard position or velocity control pushes a joint towards its target", "class": {
+      "kp": {"type": "real", "min": 0, "optional": true, "description": "torque or force for each unit of error, which is how far the position or speed is from its target"},
+      "ki": {"type": "real", "min": 0, "optional": true, "description": "torque or force for each unit of error added up over time"},
+      "kd": {"type": "real", "min": 0, "optional": true, "description": "torque or force for each unit that the error changes in a second"}
     }},
-    "Drive": {"check": "gains_have_a_target", "class": {
+    "Drive": {"description": "a motor or other actuator, and the joint it drives", "check": "gains_have_a_target", "class": {
       "joint": {"type": "item<joints.joint>", "description": "the joint it drives"},
       "end": {"type": "item<graph.end>", "optional": true, "description": "the end whose part it is mounted in"},
       "control": {"type": "enum<torque|position|velocity>", "optional": true, "description": "what an action asks for"},
@@ -21,8 +21,8 @@
     }}
   },
   "on": {
-    "graph.edge_types": {"drives": {"type": "map<Drive>", "names": "drive", "default": {}}},
-    "graph.node_types": {"drives": {"type": "map<Drive>", "names": "drive", "default": {}}}
+    "graph.edge_types": {"drives": {"type": "map<Drive>", "names": "drive", "default": {}, "description": "what drives the joints of the join, by name"}},
+    "graph.node_types": {"drives": {"type": "map<Drive>", "names": "drive", "default": {}, "description": "what drives the joints to the world, by name"}}
   },
   "rules": [
     {"on": "graph.edge_types", "check": "one_drive_a_joint"},

@@ -5,14 +5,14 @@
   "builds_on": {"graph": "1.0", "frames": "1.0"},
   "starlark": "joints.star",
   "value_types": {
-    "Joint": {"class": {
+    "Joint": {"description": "one way two parts can move against each other", "class": {
       "type": {"type": "enum<revolute|prismatic>", "description": "turns about its axis, or slides along it"},
       "axis": {"type": "frames.Direction", "description": "in the join frame; in the anchor's frame for a joint to the world"}
     }}
   },
   "on": {
     "graph.edge_types": {
-      "joints": {"type": "map<Joint>", "names": "joint", "default": {}},
+      "joints": {"type": "map<Joint>", "names": "joint", "default": {}, "description": "the joints of the join, by name; without any it is rigid"},
       "order": {"type": "list<item<joint>>", "unique": true, "default": [], "description": "the joints in series, from the end that is held to the end that moves"},
       "moves": {"type": "item<graph.end>", "description": "the end a positive value moves along or about the axis, the other held still"},
       "zero_offset": {"type": "map<item<joint>,real>", "unit": "rad or m", "default": {}, "description": "how far a joint has moved from the pose the ends are written in when it reads 0"},

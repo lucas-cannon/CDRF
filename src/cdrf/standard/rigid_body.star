@@ -1,6 +1,7 @@
 """The rigid_body schema's rule."""
 
 def has_a_mass(x):
+    """A rigid body has a mass of more than 0, stated or worked out from its shapes."""
     inertial = x.field("rigid_body.inertial", default=None)
     if inertial != None:
         return [] if inertial["mass"] > 0 else ["a rigid body has a mass of more than 0"]

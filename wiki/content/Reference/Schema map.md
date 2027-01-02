@@ -72,18 +72,18 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <svg class="sm-links" data-fields="graph" viewBox="0 0 538 358" width="538" style="min-width:538px" role="group" aria-label="The fields of graph, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="80" width="203" height="198" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="8" y="80" width="203" height="22" rx="6" fill="none"/><text x="18" y="91" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ports</title><text x="18" y="113" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
-<g><title>ends</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
-<g><title>ends</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edges</tspan></text></g>
-<g><title>roles</title><text x="18" y="179" dominant-baseline="central" fill="currentColor">roles<tspan class="sm-where" dx="8">on hyperedge types</tspan></text></g>
-<g><title>members</title><text x="18" y="201" dominant-baseline="central" fill="currentColor">members<tspan class="sm-where" dx="8">on hyperedges</tspan></text></g>
+<g><title>the places an edge can attach, by name</title><text x="18" y="113" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>its two ends, by name; neither comes first</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>the node and port at each end</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edges</tspan></text></g>
+<g><title>the places in the relation, by name</title><text x="18" y="179" dominant-baseline="central" fill="currentColor">roles<tspan class="sm-where" dx="8">on hyperedge types</tspan></text></g>
+<g><title>the node or edge that plays each role</title><text x="18" y="201" dominant-baseline="central" fill="currentColor">members<tspan class="sm-where" dx="8">on hyperedges</tspan></text></g>
 <g><title>edges</title><text x="18" y="223" dominant-baseline="central" fill="currentColor">edges<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>node types</title><text x="18" y="245" dominant-baseline="central" fill="currentColor">node types<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>nodes</title><text x="18" y="267" dominant-baseline="central" fill="currentColor">nodes<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="301" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="drives" role="button" tabindex="0" aria-label="drives"><rect x="301" y="8" width="229" height="22" rx="6" fill="none"/><text x="311" y="19" dominant-baseline="central" fill="currentColor">drives</text></g>
-<g><title>drives</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>what drives the joints of the join, by name</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="301" y="66" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="301" y="66" width="229" height="22" rx="6" fill="none"/><text x="311" y="77" dominant-baseline="central" fill="currentColor">joints</text></g>
@@ -92,7 +92,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <g class="sm-fields needed"><rect x="301" y="124" width="229" height="88" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="frames" role="button" tabindex="0" aria-label="frames"><rect x="301" y="124" width="229" height="22" rx="6" fill="none"/><text x="311" y="135" dominant-baseline="central" fill="currentColor">frames</text></g>
 <g><title>each port in the node&#x27;s frame</title><text x="311" y="157" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
-<g><title>ends</title><text x="311" y="179" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>the port at each end in the frame of the join; an end left out has its port on that frame</title><text x="311" y="179" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 <g><title>every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</title><text x="311" y="201" dominant-baseline="central" fill="currentColor">layout<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="301" y="226" width="229" height="66" rx="6" fill="none" stroke="currentColor"/>
@@ -128,32 +128,32 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd>edge: edge types and edges</dd>
 <dd>hyperedge: hyperedge types and hyperedges</dd>
 <dt>On node types</dt>
-<dd><code>ports</code> (<code>map&lt;Port&gt;</code>)</dd>
+<dd><code>ports</code> (<code>map&lt;Port&gt;</code>): the places an edge can attach, by name</dd>
 <dt>On edge types</dt>
-<dd><code>ends</code> (<code>map&lt;End&gt;</code>)</dd>
+<dd><code>ends</code> (<code>map&lt;End&gt;</code>): its two ends, by name; neither comes first</dd>
 <dt>On edges</dt>
-<dd><code>ends</code> (<code>map&lt;item&lt;end&gt;,Attachment&gt;</code>)</dd>
+<dd><code>ends</code> (<code>map&lt;item&lt;end&gt;,Attachment&gt;</code>): the node and port at each end</dd>
 <dt>On hyperedge types</dt>
-<dd><code>roles</code> (<code>map&lt;Role&gt;</code>)</dd>
+<dd><code>roles</code> (<code>map&lt;Role&gt;</code>): the places in the relation, by name</dd>
 <dt>On hyperedges</dt>
-<dd><code>members</code> (<code>map&lt;item&lt;role&gt;,Member&gt;</code>)</dd>
+<dd><code>members</code> (<code>map&lt;item&lt;role&gt;,Member&gt;</code>): the node or edge that plays each role</dd>
 <dt>Value types</dt>
-<dd><code>Port</code> (<code>type</code>)</dd>
-<dd><code>End</code> (<code>port_type</code>)</dd>
-<dd><code>Attachment</code> (<code>node</code>, <code>port</code>)</dd>
-<dd><code>Role</code> (<code>node</code>, <code>edge</code>)</dd>
-<dd><code>Member</code> (<code>node</code>, <code>edge</code>)</dd>
+<dd><code>Port</code> (<code>type</code>): a place on a part where an edge can attach</dd>
+<dd><code>End</code> (<code>port_type</code>): one of the two ends of an edge type, and what can be there</dd>
+<dd><code>Attachment</code> (<code>node</code>, <code>port</code>): what is at one end of an edge</dd>
+<dd><code>Role</code> (<code>node</code>, <code>edge</code>): a place in a relation, and what can take it: node types or edge types, not both</dd>
+<dd><code>Member</code> (<code>node</code>, <code>edge</code>): what plays a role: a node or an edge, as the role says</dd>
 <dt>Rules</dt>
-<dd>on edge types, <code>two_ends</code></dd>
-<dd>on space, <code>ends_take_port_types_there_are</code></dd>
-<dd>on edges, <code>fits_its_type</code></dd>
-<dd>on robot, <code>port_once</code></dd>
-<dd>on hyperedge types, <code>one_kind_a_role</code></dd>
-<dd>on hyperedges, <code>members_play_their_roles</code></dd>
+<dd>on edge types, <code>two_ends</code>: An edge type has exactly two ends, and each takes at least one port type.</dd>
+<dd>on space, <code>ends_take_port_types_there_are</code>: Every port type an end takes is the type of some port in the space.</dd>
+<dd>on edges, <code>fits_its_type</code>: An edge attaches every end of its type, each to a port of a type that end takes.</dd>
+<dd>on robot, <code>port_once</code>: No port takes two edges.</dd>
+<dd>on hyperedge types, <code>one_kind_a_role</code>: A role says which nodes or which edges can play it: one of the two, and not both.</dd>
+<dd>on hyperedges, <code>members_play_their_roles</code>: Every role of a hyperedge&#x27;s type has one member, a node or an edge of a type the role allows.</dd>
 <dt>Functions</dt>
 <dd><code>graph.nodes</code>: The robot&#x27;s nodes, or those of the types that match.</dd>
-<dd><code>graph.edges</code></dd>
-<dd><code>graph.hyperedges</code></dd>
+<dd><code>graph.edges</code>: The robot&#x27;s edges, or those of the types that match.</dd>
+<dd><code>graph.hyperedges</code>: The robot&#x27;s hyperedges, or those of the types that match.</dd>
 <dd><code>graph.neighbors</code>: The nodes joined to the node with this id, each once.</dd>
 <dd><code>graph.is_connected</code>: Whether edges join all the nodes into one piece. A robot with no nodes is not connected.</dd>
 <dd><code>graph.is_tree</code>: Whether it is connected and has no loop.</dd>
@@ -183,8 +183,8 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd><code>iterations</code> (<code>integer</code>): the most rounds the constraint solver takes in a step</dd>
 <dd><code>stage</code> (<code>Stage</code>): what a body weighs that a converter adds, or that has no mass of its own</dd>
 <dt>Value types</dt>
-<dd><code>Positive</code> (<code>real</code>)</dd>
-<dd><code>Stage</code> (<code>mass</code>, <code>inertia</code>)</dd>
+<dd><code>Positive</code> (<code>real</code>): a number above 0</dd>
+<dd><code>Stage</code> (<code>mass</code>, <code>inertia</code>): the mass and inertia of a body that a converter adds, or that has none of its own</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="components">
@@ -210,7 +210,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>On robot</dt>
 <dd><code>parts</code> (<code>map&lt;list&lt;Part&gt;&gt;</code>): component name → its parts</dd>
 <dt>Value types</dt>
-<dd><code>Part</code> (<code>node</code>)</dd>
+<dd><code>Part</code> (<code>node</code>): one part of a component</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="frames">
@@ -219,8 +219,8 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <svg class="sm-links" data-fields="frames" viewBox="0 0 748 314" width="748" style="min-width:620px" role="group" aria-label="The fields of frames, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="102" width="165" height="110" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="102" width="165" height="22" rx="6" fill="none"/><text x="18" y="113" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ports</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
-<g><title>ends</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>the places an edge can attach, by name</title><text x="18" y="135" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>its two ends, by name; neither comes first</title><text x="18" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 <g><title>edges</title><text x="18" y="179" dominant-baseline="central" fill="currentColor">edges<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 <g><title>nodes</title><text x="18" y="201" dominant-baseline="central" fill="currentColor">nodes<tspan class="sm-where" dx="8">part of the file</tspan></text></g>
 </g>
@@ -229,7 +229,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <g><title>each port in the node&#x27;s frame</title><text x="273" y="91" dominant-baseline="central" fill="currentColor">ports<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 <g><title>where the node is held to the world</title><text x="273" y="113" dominant-baseline="central" fill="currentColor">anchor<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 <g><title>whether its piece of the robot is laid out from this node</title><text x="273" y="135" dominant-baseline="central" fill="currentColor">root<tspan class="sm-where" dx="8">on nodes</tspan></text></g>
-<g><title>ends</title><text x="273" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>the port at each end in the frame of the join; an end left out has its port on that frame</title><text x="273" y="157" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 <g><title>every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</title><text x="273" y="179" dominant-baseline="central" fill="currentColor">layout<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 <g><title>Direction</title><text x="273" y="201" dominant-baseline="central" fill="currentColor">Direction<tspan class="sm-where" dx="8">value type</tspan></text></g>
 <g><title>Point</title><text x="273" y="223" dominant-baseline="central" fill="currentColor">Point<tspan class="sm-where" dx="8">value type</tspan></text></g>
@@ -237,7 +237,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields needed"><rect x="511" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="511" y="8" width="229" height="22" rx="6" fill="none"/><text x="521" y="19" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="521" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints of the join, by name; without any it is rigid</title><text x="521" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="511" y="66" width="229" height="66" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="symmetries" role="button" tabindex="0" aria-label="symmetries"><rect x="511" y="66" width="229" height="22" rx="6" fill="none"/><text x="521" y="77" dominant-baseline="central" fill="currentColor">symmetries</text></g>
@@ -250,7 +250,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields needed"><rect x="511" y="204" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="sensors" role="button" tabindex="0" aria-label="sensors"><rect x="511" y="204" width="229" height="22" rx="6" fill="none"/><text x="521" y="215" dominant-baseline="central" fill="currentColor">sensors</text></g>
-<g><title>sensors</title><text x="521" y="237" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>the sensors on the part, by name</title><text x="521" y="237" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="511" y="262" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="shapes" role="button" tabindex="0" aria-label="shapes"><rect x="511" y="262" width="229" height="22" rx="6" fill="none"/><text x="521" y="273" dominant-baseline="central" fill="currentColor">shapes</text></g>
@@ -285,18 +285,18 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>On nodes</dt>
 <dd><code>root</code> (<code>bool</code>): whether its piece of the robot is laid out from this node</dd>
 <dt>On edge types</dt>
-<dd><code>ends</code> (<code>Ends</code>)</dd>
+<dd><code>ends</code> (<code>Ends</code>): the port at each end in the frame of the join; an end left out has its port on that frame</dd>
 <dt>On robot</dt>
 <dd><code>layout</code> (<code>list&lt;Placed&gt;</code>, worked out): every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it</dd>
 <dt>Value types</dt>
 <dd><code>Point</code> (<code>real[3]</code>): a position: x, y, z</dd>
 <dd><code>Direction</code> (<code>real[3]</code>): a direction, of length 1</dd>
-<dd><code>Pose</code> (<code>xyz</code>, <code>rpy</code>)</dd>
+<dd><code>Pose</code> (<code>xyz</code>, <code>rpy</code>): a frame given in another: where its origin is and how it is turned</dd>
 <dd><code>Ends</code> (<code>map&lt;item&lt;graph.end&gt;,Pose&gt;</code>): each end&#x27;s port in the frame of the join</dd>
-<dd><code>Placed</code> (<code>node</code>, <code>parent</code>, <code>edge</code>, <code>position</code>, <code>rotation</code>)</dd>
+<dd><code>Placed</code> (<code>node</code>, <code>parent</code>, <code>edge</code>, <code>position</code>, <code>rotation</code>): where a node is in the world, and how it was reached from its root</dd>
 <dt>Rules</dt>
-<dd>on node types, <code>every_port_has_a_pose</code></dd>
-<dd>on robot, <code>one_root_a_piece</code></dd>
+<dd>on node types, <code>every_port_has_a_pose</code>: Every port of a node type has a pose, which may be an empty one.</dd>
+<dd>on robot, <code>one_root_a_piece</code>: Each separate piece of a robot has exactly one node marked as its root.</dd>
 <dt>Functions</dt>
 <dd><code>frames.roots</code>: The nodes marked as roots, one for each separate piece.</dd>
 <dd><code>frames.parent</code>: The node that the one with this id was reached from, or None for a root.</dd>
@@ -339,7 +339,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields picked"><rect x="218" y="8" width="162" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="218" y="8" width="162" height="22" rx="6" fill="none"/><text x="228" y="19" dominant-baseline="central" fill="currentColor">sensors</text></g>
-<g><title>sensors</title><text x="228" y="41" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>the sensors on the part, by name</title><text x="228" y="41" dominant-baseline="central" fill="currentColor">sensors<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M218 41C173 41 173 41 128 41M135 37L128 41L135 45"/>
 </svg>
@@ -352,10 +352,10 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>In the sets</dt>
 <dd>rigid_body_sim 1.0</dd>
 <dt>On node types</dt>
-<dd><code>sensors</code> (<code>map&lt;Sensor&gt;</code>)</dd>
+<dd><code>sensors</code> (<code>map&lt;Sensor&gt;</code>): the sensors on the part, by name</dd>
 <dt>Value types</dt>
-<dd><code>Camera</code> (<code>fov</code>, <code>resolution</code>)</dd>
-<dd><code>Sensor</code> (<code>kind</code>, <code>pose</code>, <code>noise</code>, <code>camera</code>, <code>max_range</code>)</dd>
+<dd><code>Camera</code> (<code>fov</code>, <code>resolution</code>): what a camera sees, and how finely</dd>
+<dd><code>Sensor</code> (<code>kind</code>, <code>pose</code>, <code>noise</code>, <code>camera</code>, <code>max_range</code>): something a part measures, and where on it</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="joints">
@@ -368,11 +368,11 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields needs"><rect x="8" y="190" width="158" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="190" width="158" height="22" rx="6" fill="none"/><text x="18" y="201" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ends</title><text x="18" y="223" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>its two ends, by name; neither comes first</title><text x="18" y="223" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 </g>
 <g class="sm-fields picked"><rect x="256" y="117" width="236" height="132" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="256" y="117" width="236" height="22" rx="6" fill="none"/><text x="266" y="128" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="266" y="150" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints of the join, by name; without any it is rigid</title><text x="266" y="150" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 <g><title>the joints in series, from the end that is held to the end that moves</title><text x="266" y="172" dominant-baseline="central" fill="currentColor">order<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 <g><title>the end a positive value moves along or about the axis, the other held still</title><text x="266" y="194" dominant-baseline="central" fill="currentColor">moves<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 <g><title>how far a joint has moved from the pose the ends are written in when it reads 0</title><text x="266" y="216" dominant-baseline="central" fill="currentColor">zero_offset<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
@@ -380,13 +380,13 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields needed"><rect x="582" y="8" width="244" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="drives" role="button" tabindex="0" aria-label="drives"><rect x="582" y="8" width="244" height="22" rx="6" fill="none"/><text x="592" y="19" dominant-baseline="central" fill="currentColor">drives</text></g>
-<g><title>drives</title><text x="592" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>what drives the joints of the join, by name</title><text x="592" y="41" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="582" y="66" width="244" height="88" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joint_dynamics" role="button" tabindex="0" aria-label="joint_dynamics"><rect x="582" y="66" width="244" height="22" rx="6" fill="none"/><text x="592" y="77" dominant-baseline="central" fill="currentColor">joint_dynamics</text></g>
 <g><title>inertia of what turns with the joint inside its drive</title><text x="592" y="99" dominant-baseline="central" fill="currentColor">armature<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 <g><title>resistance that grows with speed</title><text x="592" y="121" dominant-baseline="central" fill="currentColor">damping<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
-<g><title>dry friction: resistance that doesn&#x27;t</title><text x="592" y="143" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>dry friction: resistance of the same size at any speed</title><text x="592" y="143" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields needed"><rect x="582" y="168" width="244" height="132" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joint_limits" role="button" tabindex="0" aria-label="joint_limits"><rect x="582" y="168" width="244" height="22" rx="6" fill="none"/><text x="592" y="179" dominant-baseline="central" fill="currentColor">joint_limits</text></g>
@@ -398,7 +398,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields needed"><rect x="582" y="314" width="244" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="springs" role="button" tabindex="0" aria-label="springs"><rect x="582" y="314" width="244" height="22" rx="6" fill="none"/><text x="592" y="325" dominant-baseline="central" fill="currentColor">springs</text></g>
-<g><title>joints</title><text x="592" y="347" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the spring on each joint that has one</title><text x="592" y="347" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 150C211 150 211 165 166 165M173 161L166 165L173 169"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M256 194C211 194 211 223 166 223M173 219L166 223L173 227"/>
@@ -424,7 +424,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>In the sets</dt>
 <dd>kinematics 1.0, rigid_body_sim 1.0</dd>
 <dt>On edge types</dt>
-<dd><code>joints</code> (<code>map&lt;Joint&gt;</code>)</dd>
+<dd><code>joints</code> (<code>map&lt;Joint&gt;</code>): the joints of the join, by name; without any it is rigid</dd>
 <dd><code>order</code> (<code>list&lt;item&lt;joint&gt;&gt;</code>): the joints in series, from the end that is held to the end that moves</dd>
 <dd><code>moves</code> (<code>item&lt;graph.end&gt;</code>): the end a positive value moves along or about the axis, the other held still</dd>
 <dd><code>zero_offset</code> (<code>map&lt;item&lt;joint&gt;,real&gt;</code> in rad or m): how far a joint has moved from the pose the ends are written in when it reads 0</dd>
@@ -434,13 +434,13 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd><code>order</code> (<code>list&lt;item&lt;joint&gt;&gt;</code>): the joints in series, from the world to the node</dd>
 <dd><code>initial</code> (<code>map&lt;item&lt;joint&gt;,real&gt;</code> in rad or m): where a simulation starts</dd>
 <dt>Value types</dt>
-<dd><code>Joint</code> (<code>type</code>, <code>axis</code>)</dd>
+<dd><code>Joint</code> (<code>type</code>, <code>axis</code>): one way two parts can move against each other</dd>
 <dt>Changes</dt>
 <dd>every <code>frames.Ends</code></dd>
 <dt>Rules</dt>
-<dd>on edge types, <code>order_has_every_joint</code></dd>
-<dd>on node types, <code>order_has_every_joint</code></dd>
-<dd>on edge types, <code>an_offset_has_frames_to_turn</code></dd>
+<dd>on edge types, <code>order_has_every_joint</code>: The order lists every joint once; with fewer than two joints it may be left out.</dd>
+<dd>on node types, <code>order_has_every_joint</code>: The order lists every joint once; with fewer than two joints it may be left out.</dd>
+<dd>on edge types, <code>an_offset_has_frames_to_turn</code>: An edge type with a zero offset has frames data, if only an empty one, for the offset to turn.</dd>
 <dt>Functions</dt>
 <dd><code>joints.all</code>: Every joint of the robot, optionally of one type: those between parts, then those between the world and an anchored node.</dd>
 </dl>
@@ -455,7 +455,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields picked"><rect x="226" y="8" width="162" height="88" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="226" y="8" width="162" height="22" rx="6" fill="none"/><text x="236" y="19" dominant-baseline="central" fill="currentColor">mass</text></g>
-<g><title>total</title><text x="236" y="41" dominant-baseline="central" fill="currentColor">total<tspan class="sm-where" dx="8">on node types</tspan></text></g>
+<g><title>the part&#x27;s mass</title><text x="236" y="41" dominant-baseline="central" fill="currentColor">total<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 <g><title>the centre of mass, in the node frame</title><text x="236" y="63" dominant-baseline="central" fill="currentColor">com<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 <g><title>about the centre of mass, along the node&#x27;s axes; without it, a point mass</title><text x="236" y="85" dominant-baseline="central" fill="currentColor">inertia<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
@@ -473,11 +473,11 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>In the sets</dt>
 <dd>rigid_body_sim 1.0</dd>
 <dt>On node types</dt>
-<dd><code>total</code> (<code>real</code> in kg)</dd>
+<dd><code>total</code> (<code>real</code> in kg): the part&#x27;s mass</dd>
 <dd><code>com</code> (<code>frames.Point</code>): the centre of mass, in the node frame</dd>
 <dd><code>inertia</code> (<code>Inertia</code>): about the centre of mass, along the node&#x27;s axes; without it, a point mass</dd>
 <dt>Value types</dt>
-<dd><code>Inertia</code> (<code>ixx</code>, <code>iyy</code>, <code>izz</code>, <code>ixy</code>, <code>ixz</code>, <code>iyz</code>)</dd>
+<dd><code>Inertia</code> (<code>ixx</code>, <code>iyy</code>, <code>izz</code>, <code>ixy</code>, <code>ixz</code>, <code>iyz</code>): how hard a part is to turn, as the six numbers of its inertia matrix</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="symmetries">
@@ -509,8 +509,8 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd><code>turns</code> (<code>list&lt;Turn&gt;</code>): the part is the same after 1/order of a turn</dd>
 <dd><code>round</code> (<code>list&lt;Round&gt;</code>): the part is the same after any turn</dd>
 <dt>Value types</dt>
-<dd><code>Turn</code> (<code>axis</code>, <code>through</code>, <code>order</code>)</dd>
-<dd><code>Round</code> (<code>axis</code>, <code>through</code>)</dd>
+<dd><code>Turn</code> (<code>axis</code>, <code>through</code>, <code>order</code>): an axis, and a part of a full turn about it that leaves the part the same</dd>
+<dd><code>Round</code> (<code>axis</code>, <code>through</code>): an axis that the part is round about: any turn leaves it the same</dd>
 <dt>Rules</dt>
 <dd>on node types, <code>turns_fit_together</code>: The turns make a finite set of motions, every turn about one axis, or every turn about one point.</dd>
 <dd>on node types, <code>ports_land_on_ports</code>: Every turn takes each port to the place of a port of the same type.</dd>
@@ -566,13 +566,13 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>On node types</dt>
 <dd><code>geometry</code> (<code>map&lt;Shape&gt;</code>): shape name → the shape</dd>
 <dt>Value types</dt>
-<dd><code>Box</code> (<code>size</code>)</dd>
-<dd><code>Sphere</code> (<code>radius</code>)</dd>
-<dd><code>Cylinder</code> (<code>radius</code>, <code>length</code>)</dd>
-<dd><code>Capsule</code> (<code>radius</code>, <code>length</code>)</dd>
-<dd><code>Ellipsoid</code> (<code>radii</code>)</dd>
-<dd><code>Mesh</code> (<code>file</code>, <code>scale</code>)</dd>
-<dd><code>Shape</code> (<code>pose</code>, <code>box</code>, <code>sphere</code>, <code>cylinder</code>, <code>capsule</code>, <code>ellipsoid</code>, <code>mesh</code>)</dd>
+<dd><code>Box</code> (<code>size</code>): a box, centred on the shape&#x27;s frame</dd>
+<dd><code>Sphere</code> (<code>radius</code>): a ball, centred on the shape&#x27;s frame</dd>
+<dd><code>Cylinder</code> (<code>radius</code>, <code>length</code>): a cylinder along z, centred on the shape&#x27;s frame</dd>
+<dd><code>Capsule</code> (<code>radius</code>, <code>length</code>): a cylinder along z with a round cap on each end, centred on the shape&#x27;s frame</dd>
+<dd><code>Ellipsoid</code> (<code>radii</code>): a stretched ball, centred on the shape&#x27;s frame</dd>
+<dd><code>Mesh</code> (<code>file</code>, <code>scale</code>): a surface of triangles, read from a file</dd>
+<dd><code>Shape</code> (<code>pose</code>, <code>box</code>, <code>sphere</code>, <code>cylinder</code>, <code>capsule</code>, <code>ellipsoid</code>, <code>mesh</code>): one piece of a part&#x27;s geometry: exactly one kind of shape, and where it is</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="drives">
@@ -581,15 +581,15 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <svg class="sm-links" data-fields="drives" viewBox="0 0 564 118" width="564" style="min-width:564px" role="group" aria-label="The fields of drives, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="graph" role="button" tabindex="0" aria-label="graph"><rect x="8" y="8" width="229" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">graph</text></g>
-<g><title>ends</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
+<g><title>its two ends, by name; neither comes first</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">ends<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
 </g>
 <g class="sm-fields needs"><rect x="8" y="66" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="66" width="229" height="22" rx="6" fill="none"/><text x="18" y="77" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="99" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints of the join, by name; without any it is rigid</title><text x="18" y="99" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields picked"><rect x="327" y="37" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="327" y="37" width="229" height="22" rx="6" fill="none"/><text x="337" y="48" dominant-baseline="central" fill="currentColor">drives</text></g>
-<g><title>drives</title><text x="337" y="70" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>what drives the joints of the join, by name</title><text x="337" y="70" dominant-baseline="central" fill="currentColor">drives<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M327 70C282 70 282 41 237 41M244 37L237 41L244 45"/>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M327 70C282 70 282 99 237 99M244 95L237 99L244 103"/>
@@ -603,15 +603,15 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>In the sets</dt>
 <dd>rigid_body_sim 1.0</dd>
 <dt>On edge types</dt>
-<dd><code>drives</code> (<code>map&lt;Drive&gt;</code>)</dd>
+<dd><code>drives</code> (<code>map&lt;Drive&gt;</code>): what drives the joints of the join, by name</dd>
 <dt>On node types</dt>
-<dd><code>drives</code> (<code>map&lt;Drive&gt;</code>)</dd>
+<dd><code>drives</code> (<code>map&lt;Drive&gt;</code>): what drives the joints to the world, by name</dd>
 <dt>Value types</dt>
-<dd><code>Gains</code> (<code>kp</code>, <code>ki</code>, <code>kd</code>)</dd>
-<dd><code>Drive</code> (<code>joint</code>, <code>end</code>, <code>control</code>, <code>gear</code>, <code>action_range</code>, <code>time_constant</code>, <code>gains</code>)</dd>
+<dd><code>Gains</code> (<code>kp</code>, <code>ki</code>, <code>kd</code>): how hard position or velocity control pushes a joint towards its target</dd>
+<dd><code>Drive</code> (<code>joint</code>, <code>end</code>, <code>control</code>, <code>gear</code>, <code>action_range</code>, <code>time_constant</code>, <code>gains</code>): a motor or other actuator, and the joint it drives</dd>
 <dt>Rules</dt>
-<dd>on edge types, <code>one_drive_a_joint</code></dd>
-<dd>on node types, <code>one_drive_a_joint</code></dd>
+<dd>on edge types, <code>one_drive_a_joint</code>: No joint has two drives.</dd>
+<dd>on node types, <code>one_drive_a_joint</code>: No joint has two drives.</dd>
 <dt>Functions</dt>
 <dd><code>drives.all</code>: Every drive of the robot, optionally with one sort of control, in the order of joints.all.</dd>
 </dl>
@@ -622,7 +622,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <svg class="sm-links" data-fields="joint_limits" viewBox="0 0 579 148" width="579" style="min-width:579px" role="group" aria-label="The fields of joint_limits, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="52" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="52" width="229" height="22" rx="6" fill="none"/><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints of the join, by name; without any it is rigid</title><text x="18" y="85" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields picked"><rect x="327" y="8" width="244" height="132" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="327" y="8" width="244" height="22" rx="6" fill="none"/><text x="337" y="19" dominant-baseline="central" fill="currentColor">joint_limits</text></g>
@@ -656,18 +656,18 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd><code>velocity</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in rad/s or m/s): the highest speed, either way</dd>
 <dd><code>limits</code> (<code>map&lt;item&lt;joints.joint&gt;,real[2]&gt;</code> in rad or m, worked out): stops and range together, as the joint reads</dd>
 <dt>On node types</dt>
-<dd><code>stops</code> (<code>map&lt;item&lt;joints.joint&gt;,Range&gt;</code> in rad or m)</dd>
-<dd><code>range</code> (<code>map&lt;item&lt;joints.joint&gt;,Range&gt;</code> in rad or m)</dd>
-<dd><code>effort</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m or N)</dd>
-<dd><code>velocity</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in rad/s or m/s)</dd>
-<dd><code>limits</code> (<code>map&lt;item&lt;joints.joint&gt;,real[2]&gt;</code> in rad or m, worked out)</dd>
+<dd><code>stops</code> (<code>map&lt;item&lt;joints.joint&gt;,Range&gt;</code> in rad or m): mechanical stops, from where the anchor holds the node</dd>
+<dd><code>range</code> (<code>map&lt;item&lt;joints.joint&gt;,Range&gt;</code> in rad or m): the values a joint may take, as it reads</dd>
+<dd><code>effort</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m or N): the most its drives may put on a joint, either way</dd>
+<dd><code>velocity</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in rad/s or m/s): the highest speed, either way</dd>
+<dd><code>limits</code> (<code>map&lt;item&lt;joints.joint&gt;,real[2]&gt;</code> in rad or m, worked out): stops and range together, as the joint reads</dd>
 <dt>Value types</dt>
 <dd><code>Range</code> (<code>real[2]</code>): the lowest and the highest value</dd>
 <dt>Rules</dt>
-<dd>on edge types, <code>stops_and_range_meet</code></dd>
-<dd>on node types, <code>stops_and_range_meet</code></dd>
-<dd>on edge types, <code>starts_within_its_limits</code></dd>
-<dd>on node types, <code>starts_within_its_limits</code></dd>
+<dd>on edge types, <code>stops_and_range_meet</code>: A joint&#x27;s stops and its range have a value in common.</dd>
+<dd>on node types, <code>stops_and_range_meet</code>: A joint&#x27;s stops and its range have a value in common.</dd>
+<dd>on edge types, <code>starts_within_its_limits</code>: A joint&#x27;s initial value is within its limits.</dd>
+<dd>on node types, <code>starts_within_its_limits</code>: A joint&#x27;s initial value is within its limits.</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="joint_dynamics">
@@ -676,12 +676,12 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <svg class="sm-links" data-fields="joint_dynamics" viewBox="0 0 579 104" width="579" style="min-width:579px" role="group" aria-label="The fields of joint_dynamics, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="30" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="30" width="229" height="22" rx="6" fill="none"/><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints of the join, by name; without any it is rigid</title><text x="18" y="63" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields picked"><rect x="327" y="8" width="244" height="88" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="327" y="8" width="244" height="22" rx="6" fill="none"/><text x="337" y="19" dominant-baseline="central" fill="currentColor">joint_dynamics</text></g>
 <g><title>resistance that grows with speed</title><text x="337" y="41" dominant-baseline="central" fill="currentColor">damping<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
-<g><title>dry friction: resistance that doesn&#x27;t</title><text x="337" y="63" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>dry friction: resistance of the same size at any speed</title><text x="337" y="63" dominant-baseline="central" fill="currentColor">friction<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 <g><title>inertia of what turns with the joint inside its drive</title><text x="337" y="85" dominant-baseline="central" fill="currentColor">armature<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M327 41C282 41 282 63 237 63M244 59L237 63L244 67"/>
@@ -698,12 +698,12 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd>rigid_body_sim 1.0</dd>
 <dt>On edge types</dt>
 <dd><code>damping</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m·s/rad or N·s/m): resistance that grows with speed</dd>
-<dd><code>friction</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m or N): dry friction: resistance that doesn&#x27;t</dd>
+<dd><code>friction</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m or N): dry friction: resistance of the same size at any speed</dd>
 <dd><code>armature</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in kg·m² or kg): inertia of what turns with the joint inside its drive</dd>
 <dt>On node types</dt>
-<dd><code>damping</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m·s/rad or N·s/m)</dd>
-<dd><code>friction</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m or N)</dd>
-<dd><code>armature</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in kg·m² or kg)</dd>
+<dd><code>damping</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m·s/rad or N·s/m): resistance that grows with speed</dd>
+<dd><code>friction</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in N·m or N): dry friction: resistance of the same size at any speed</dd>
+<dd><code>armature</code> (<code>map&lt;item&lt;joints.joint&gt;,real&gt;</code> in kg·m² or kg): inertia of what turns with the joint inside its drive</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="springs">
@@ -712,11 +712,11 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <svg class="sm-links" data-fields="springs" viewBox="0 0 564 60" width="564" style="min-width:564px" role="group" aria-label="The fields of springs, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name" data-pick="joints" role="button" tabindex="0" aria-label="joints"><rect x="8" y="8" width="229" height="22" rx="6" fill="none"/><text x="18" y="19" dominant-baseline="central" fill="currentColor">joints</text></g>
-<g><title>joints</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the joints of the join, by name; without any it is rigid</title><text x="18" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <g class="sm-fields picked"><rect x="327" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="327" y="8" width="229" height="22" rx="6" fill="none"/><text x="337" y="19" dominant-baseline="central" fill="currentColor">springs</text></g>
-<g><title>joints</title><text x="337" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
+<g><title>the spring on each joint that has one</title><text x="337" y="41" dominant-baseline="central" fill="currentColor">joints<tspan class="sm-where" dx="8">on edge types, node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M327 41C282 41 282 41 237 41M244 37L237 41L244 45"/>
 </svg>
@@ -729,11 +729,11 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>In the sets</dt>
 <dd>rigid_body_sim 1.0</dd>
 <dt>On edge types</dt>
-<dd><code>joints</code> (<code>map&lt;item&lt;joints.joint&gt;,Spring&gt;</code>)</dd>
+<dd><code>joints</code> (<code>map&lt;item&lt;joints.joint&gt;,Spring&gt;</code>): the spring on each joint that has one</dd>
 <dt>On node types</dt>
-<dd><code>joints</code> (<code>map&lt;item&lt;joints.joint&gt;,Spring&gt;</code>)</dd>
+<dd><code>joints</code> (<code>map&lt;item&lt;joints.joint&gt;,Spring&gt;</code>): the spring on each joint to the world that has one</dd>
 <dt>Value types</dt>
-<dd><code>Spring</code> (<code>stiffness</code>, <code>rest</code>)</dd>
+<dd><code>Spring</code> (<code>stiffness</code>, <code>rest</code>): a spring on a joint</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="collision">
@@ -753,7 +753,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <g class="sm-name"><rect x="301" y="8" width="162" height="22" rx="6" fill="none"/><text x="311" y="19" dominant-baseline="central" fill="currentColor">collision</text></g>
 <g><title>the shapes that collide</title><text x="311" y="41" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 <g><title>whether the two nodes it joins collide with each other</title><text x="311" y="63" dominant-baseline="central" fill="currentColor">collide<tspan class="sm-where" dx="8">on edge types</tspan></text></g>
-<g><title>groups</title><text x="311" y="85" dominant-baseline="central" fill="currentColor">groups<tspan class="sm-where" dx="8">on space</tspan></text></g>
+<g><title>groups of shapes, by name; two collide when either lists the other, and &#x27;default&#x27; collides with all</title><text x="311" y="85" dominant-baseline="central" fill="currentColor">groups<tspan class="sm-where" dx="8">on space</tspan></text></g>
 <g><title>types whose nodes never collide with each other</title><text x="311" y="107" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">on space</tspan></text></g>
 <g><title>nodes of this robot that never collide with each other</title><text x="311" y="129" dominant-baseline="central" fill="currentColor">exclude<tspan class="sm-where" dx="8">on robot</tspan></text></g>
 </g>
@@ -777,18 +777,18 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>On edge types</dt>
 <dd><code>collide</code> (<code>bool</code>): whether the two nodes it joins collide with each other</dd>
 <dt>On space</dt>
-<dd><code>groups</code> (<code>map&lt;Group&gt;</code>)</dd>
+<dd><code>groups</code> (<code>map&lt;Group&gt;</code>): groups of shapes, by name; two collide when either lists the other, and &#x27;default&#x27; collides with all</dd>
 <dd><code>exclude</code> (<code>list&lt;TypePair&gt;</code>): types whose nodes never collide with each other</dd>
 <dt>On robot</dt>
 <dd><code>exclude</code> (<code>list&lt;NodePair&gt;</code>): nodes of this robot that never collide with each other</dd>
 <dt>Value types</dt>
-<dd><code>Collider</code> (<code>group</code>, <code>convex</code>)</dd>
-<dd><code>Group</code> (<code>collides_with</code>)</dd>
-<dd><code>TypePair</code> (<code>node_types</code>)</dd>
-<dd><code>NodePair</code> (<code>nodes</code>)</dd>
+<dd><code>Collider</code> (<code>group</code>, <code>convex</code>): how a shape collides</dd>
+<dd><code>Group</code> (<code>collides_with</code>): a group of shapes, and what it collides with</dd>
+<dd><code>TypePair</code> (<code>node_types</code>): two lots of node types that never collide with each other</dd>
+<dd><code>NodePair</code> (<code>nodes</code>): two nodes that never collide with each other</dd>
 <dt>Rules</dt>
-<dd>on space, <code>groups_are_known</code></dd>
-<dd>on node types, <code>group_is_known</code></dd>
+<dd>on space, <code>groups_are_known</code>: A group collides only with groups there are, and none is called &#x27;default&#x27; or &#x27;world&#x27;, which are always there.</dd>
+<dd>on node types, <code>group_is_known</code>: Every shape that collides is in one of the space&#x27;s groups or in &#x27;default&#x27;.</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="visual">
@@ -819,7 +819,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>On node types</dt>
 <dd><code>shapes</code> (<code>map&lt;item&lt;shapes.shape&gt;,Look&gt;</code>): the shapes that are drawn</dd>
 <dt>Value types</dt>
-<dd><code>Look</code> (<code>color</code>, <code>texture</code>)</dd>
+<dd><code>Look</code> (<code>color</code>, <code>texture</code>): how a drawn shape looks</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="materials">
@@ -832,7 +832,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </g>
 <g class="sm-fields picked"><rect x="267" y="8" width="187" height="66" rx="6" fill="none" stroke="currentColor"/>
 <g class="sm-name"><rect x="267" y="8" width="187" height="22" rx="6" fill="none"/><text x="277" y="19" dominant-baseline="central" fill="currentColor">materials</text></g>
-<g><title>density</title><text x="277" y="41" dominant-baseline="central" fill="currentColor">density<tspan class="sm-where" dx="8">on material types</tspan></text></g>
+<g><title>mass for each unit of volume; without it, not known</title><text x="277" y="41" dominant-baseline="central" fill="currentColor">density<tspan class="sm-where" dx="8">on material types</tspan></text></g>
 <g><title>the material of each shape</title><text x="277" y="63" dominant-baseline="central" fill="currentColor">shapes<tspan class="sm-where" dx="8">on node types</tspan></text></g>
 </g>
 <path class="sm-link needs" fill="none" stroke="currentColor" d="M267 63C222 63 222 52 177 52M184 48L177 52L184 56"/>
@@ -852,11 +852,11 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dt>Declares</dt>
 <dd>material: material types</dd>
 <dt>On material types</dt>
-<dd><code>density</code> (<code>real</code> in kg/m^3)</dd>
+<dd><code>density</code> (<code>real</code> in kg/m^3): mass for each unit of volume; without it, not known</dd>
 <dt>On node types</dt>
 <dd><code>shapes</code> (<code>map&lt;item&lt;shapes.shape&gt;,Made&gt;</code>): the material of each shape</dd>
 <dt>Value types</dt>
-<dd><code>Made</code> (<code>material</code>)</dd>
+<dd><code>Made</code> (<code>material</code>): what a shape is made of</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="limit_sweep">
@@ -906,9 +906,9 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd><code>solid</code> (<code>enum&lt;collision|visual&gt;</code>): which shapes are filled to work out a mass</dd>
 <dd><code>inertial</code> (<code>Inertial</code>, worked out): as stated in mass, else worked out</dd>
 <dt>Value types</dt>
-<dd><code>Inertial</code> (<code>mass</code>, <code>com</code>, <code>inertia</code>)</dd>
+<dd><code>Inertial</code> (<code>mass</code>, <code>com</code>, <code>inertia</code>): what a body weighs, where its centre of mass is, and how hard it is to turn</dd>
 <dt>Rules</dt>
-<dd>on node types, <code>has_a_mass</code></dd>
+<dd>on node types, <code>has_a_mass</code>: A rigid body has a mass of more than 0, stated or worked out from its shapes.</dd>
 </dl>
 </section>
 <section class="sm-card" data-card="contact">
@@ -942,30 +942,30 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 <dd><code>shapes</code> (<code>map&lt;item&lt;shapes.shape&gt;,Surface&gt;</code>): what one shape has instead of its material&#x27;s</dd>
 <dd><code>surfaces</code> (<code>map&lt;item&lt;shapes.shape&gt;,Surface&gt;</code>, worked out): how each shape touches, its material&#x27;s surface included</dd>
 <dt>Value types</dt>
-<dd><code>Friction</code> (<code>static</code>, <code>dynamic</code>, <code>torsional</code>, <code>rolling</code>)</dd>
-<dd><code>Surface</code> (<code>friction</code>, <code>restitution</code>, <code>stiffness</code>, <code>damping</code>, <code>margin</code>)</dd>
+<dd><code>Friction</code> (<code>static</code>, <code>dynamic</code>, <code>torsional</code>, <code>rolling</code>): how a surface resists sliding, spinning and rolling</dd>
+<dd><code>Surface</code> (<code>friction</code>, <code>restitution</code>, <code>stiffness</code>, <code>damping</code>, <code>margin</code>): how a surface touches another</dd>
 </dl>
 </section>
 <div class="sm-scroll"><table>
 <thead><tr><th>Schema</th><th>space</th><th>node types</th><th>nodes</th><th>edge types</th><th>edges</th><th>hyperedge types</th><th>hyperedges</th><th>material types</th><th>robot</th></tr></thead>
 <tbody>
-<tr data-row="graph"><th>graph</th><td></td><td><code title="">ports</code></td><td></td><td><code title="">ends</code></td><td><code title="">ends</code></td><td><code title="">roles</code></td><td><code title="">members</code></td><td></td><td></td></tr>
+<tr data-row="graph"><th>graph</th><td></td><td><code title="the places an edge can attach, by name">ports</code></td><td></td><td><code title="its two ends, by name; neither comes first">ends</code></td><td><code title="the node and port at each end">ends</code></td><td><code title="the places in the relation, by name">roles</code></td><td><code title="the node or edge that plays each role">members</code></td><td></td><td></td></tr>
 <tr data-row="solver"><th>solver</th><td><code title="the time between two steps">timestep</code>, <code title="how speeds and positions are carried over a step">integrator</code>, <code title="the most rounds the constraint solver takes in a step">iterations</code>, <code title="what a body weighs that a converter adds, or that has no mass of its own">stage</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr data-row="components"><th>components</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><code title="component name → its parts">parts</code></td></tr>
-<tr data-row="frames"><th>frames</th><td></td><td><code title="each port in the node&#x27;s frame">ports</code>, <code title="where the node is held to the world">anchor</code></td><td><code title="whether its piece of the robot is laid out from this node">root</code></td><td><code title="">ends</code></td><td></td><td></td><td></td><td></td><td><code title="every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it">layout</code></td></tr>
+<tr data-row="frames"><th>frames</th><td></td><td><code title="each port in the node&#x27;s frame">ports</code>, <code title="where the node is held to the world">anchor</code></td><td><code title="whether its piece of the robot is laid out from this node">root</code></td><td><code title="the port at each end in the frame of the join; an end left out has its port on that frame">ends</code></td><td></td><td></td><td></td><td></td><td><code title="every node in the world, at rest; those of a piece with no root are left out, and a rule refuses it">layout</code></td></tr>
 <tr data-row="rigid_merging"><th>rigid_merging</th><td><code title="for the parts whose own data and type say nothing">merge</code></td><td><code title="whether the part may merge into the one it was reached from, when nothing lets the two move">merge</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="sensors"><th>sensors</th><td></td><td><code title="">sensors</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="joints"><th>joints</th><td></td><td><code title="the joints between the world and an anchored node">joints</code>, <code title="the joints in series, from the world to the node">order</code>, <code title="where a simulation starts">initial</code></td><td></td><td><code title="">joints</code>, <code title="the joints in series, from the end that is held to the end that moves">order</code>, <code title="the end a positive value moves along or about the axis, the other held still">moves</code>, <code title="how far a joint has moved from the pose the ends are written in when it reads 0">zero_offset</code>, <code title="where a simulation starts">initial</code></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="mass"><th>mass</th><td></td><td><code title="">total</code>, <code title="the centre of mass, in the node frame">com</code>, <code title="about the centre of mass, along the node&#x27;s axes; without it, a point mass">inertia</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="sensors"><th>sensors</th><td></td><td><code title="the sensors on the part, by name">sensors</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="joints"><th>joints</th><td></td><td><code title="the joints between the world and an anchored node">joints</code>, <code title="the joints in series, from the world to the node">order</code>, <code title="where a simulation starts">initial</code></td><td></td><td><code title="the joints of the join, by name; without any it is rigid">joints</code>, <code title="the joints in series, from the end that is held to the end that moves">order</code>, <code title="the end a positive value moves along or about the axis, the other held still">moves</code>, <code title="how far a joint has moved from the pose the ends are written in when it reads 0">zero_offset</code>, <code title="where a simulation starts">initial</code></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="mass"><th>mass</th><td></td><td><code title="the part&#x27;s mass">total</code>, <code title="the centre of mass, in the node frame">com</code>, <code title="about the centre of mass, along the node&#x27;s axes; without it, a point mass">inertia</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr data-row="symmetries"><th>symmetries</th><td></td><td><code title="the part is the same after 1/order of a turn">turns</code>, <code title="the part is the same after any turn">round</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr data-row="shapes"><th>shapes</th><td></td><td><code title="shape name → the shape">geometry</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="drives"><th>drives</th><td></td><td><code title="">drives</code></td><td></td><td><code title="">drives</code></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="joint_limits"><th>joint_limits</th><td></td><td><code title="">stops</code>, <code title="">range</code>, <code title="">effort</code>, <code title="">velocity</code>, <code title="">limits</code></td><td></td><td><code title="mechanical stops, from the pose the ends are written in: a zero offset doesn&#x27;t move them">stops</code>, <code title="the values a joint may take, as it reads: a zero offset moves them along">range</code>, <code title="the most its drives may put on a joint, either way">effort</code>, <code title="the highest speed, either way">velocity</code>, <code title="stops and range together, as the joint reads">limits</code></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="joint_dynamics"><th>joint_dynamics</th><td></td><td><code title="">damping</code>, <code title="">friction</code>, <code title="">armature</code></td><td></td><td><code title="resistance that grows with speed">damping</code>, <code title="dry friction: resistance that doesn&#x27;t">friction</code>, <code title="inertia of what turns with the joint inside its drive">armature</code></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="springs"><th>springs</th><td></td><td><code title="">joints</code></td><td></td><td><code title="">joints</code></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="collision"><th>collision</th><td><code title="">groups</code>, <code title="types whose nodes never collide with each other">exclude</code></td><td><code title="the shapes that collide">shapes</code></td><td></td><td><code title="whether the two nodes it joins collide with each other">collide</code></td><td></td><td></td><td></td><td></td><td><code title="nodes of this robot that never collide with each other">exclude</code></td></tr>
+<tr data-row="drives"><th>drives</th><td></td><td><code title="what drives the joints to the world, by name">drives</code></td><td></td><td><code title="what drives the joints of the join, by name">drives</code></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="joint_limits"><th>joint_limits</th><td></td><td><code title="mechanical stops, from where the anchor holds the node">stops</code>, <code title="the values a joint may take, as it reads">range</code>, <code title="the most its drives may put on a joint, either way">effort</code>, <code title="the highest speed, either way">velocity</code>, <code title="stops and range together, as the joint reads">limits</code></td><td></td><td><code title="mechanical stops, from the pose the ends are written in: a zero offset doesn&#x27;t move them">stops</code>, <code title="the values a joint may take, as it reads: a zero offset moves them along">range</code>, <code title="the most its drives may put on a joint, either way">effort</code>, <code title="the highest speed, either way">velocity</code>, <code title="stops and range together, as the joint reads">limits</code></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="joint_dynamics"><th>joint_dynamics</th><td></td><td><code title="resistance that grows with speed">damping</code>, <code title="dry friction: resistance of the same size at any speed">friction</code>, <code title="inertia of what turns with the joint inside its drive">armature</code></td><td></td><td><code title="resistance that grows with speed">damping</code>, <code title="dry friction: resistance of the same size at any speed">friction</code>, <code title="inertia of what turns with the joint inside its drive">armature</code></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="springs"><th>springs</th><td></td><td><code title="the spring on each joint to the world that has one">joints</code></td><td></td><td><code title="the spring on each joint that has one">joints</code></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr data-row="collision"><th>collision</th><td><code title="groups of shapes, by name; two collide when either lists the other, and &#x27;default&#x27; collides with all">groups</code>, <code title="types whose nodes never collide with each other">exclude</code></td><td><code title="the shapes that collide">shapes</code></td><td></td><td><code title="whether the two nodes it joins collide with each other">collide</code></td><td></td><td></td><td></td><td></td><td><code title="nodes of this robot that never collide with each other">exclude</code></td></tr>
 <tr data-row="visual"><th>visual</th><td></td><td><code title="the shapes that are drawn">shapes</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr data-row="materials"><th>materials</th><td></td><td><code title="the material of each shape">shapes</code></td><td></td><td></td><td></td><td></td><td></td><td><code title="">density</code></td><td></td></tr>
+<tr data-row="materials"><th>materials</th><td></td><td><code title="the material of each shape">shapes</code></td><td></td><td></td><td></td><td></td><td></td><td><code title="mass for each unit of volume; without it, not known">density</code></td><td></td></tr>
 <tr data-row="limit_sweep"><th>limit_sweep</th><td></td><td></td><td></td><td></td><td><code title="how far the joint moved between two checks">swept_step</code>, <code title="how closely the value where parts touch was found">swept_accuracy</code></td><td></td><td></td><td></td><td></td></tr>
 <tr data-row="rigid_body"><th>rigid_body</th><td></td><td><code title="of the whole body, instead of its materials&#x27;">density</code>, <code title="which shapes are filled to work out a mass">solid</code>, <code title="as stated in mass, else worked out">inertial</code></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 <tr data-row="contact"><th>contact</th><td></td><td><code title="what one shape has instead of its material&#x27;s">shapes</code>, <code title="how each shape touches, its material&#x27;s surface included">surfaces</code></td><td></td><td></td><td></td><td></td><td></td><td><code title="how shapes of this material touch">surface</code></td><td></td></tr>

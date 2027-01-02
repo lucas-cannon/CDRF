@@ -5,8 +5,8 @@
   "builds_on": {"graph": "1.0", "shapes": "1.0", "visual": "1.0", "collision": "1.0", "mass": "1.0", "materials": "1.0"},
   "starlark": "rigid_body.star",
   "value_types": {
-    "Inertial": {"class": {
-      "mass": {"type": "real", "unit": "kg"},
+    "Inertial": {"description": "what a body weighs, where its centre of mass is, and how hard it is to turn", "class": {
+      "mass": {"type": "real", "unit": "kg", "description": "the body's mass"},
       "com": {"type": "real[3]", "unit": "m", "description": "the centre of mass, in the node frame"},
       "inertia": {"type": "real[3][3]", "unit": "kg m^2", "description": "about the centre of mass, along the node's axes, a matrix by rows"}
     }}

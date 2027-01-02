@@ -16,11 +16,11 @@
       "limits": {"type": "map<item<joints.joint>,real[2]>", "unit": "rad or m", "derive": "limits", "description": "stops and range together, as the joint reads"}
     },
     "graph.node_types": {
-      "stops": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}},
-      "range": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}, "settable": true},
-      "effort": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}},
-      "velocity": {"type": "map<item<joints.joint>,real>", "unit": "rad/s or m/s", "min": 0, "default": {}},
-      "limits": {"type": "map<item<joints.joint>,real[2]>", "unit": "rad or m", "derive": "limits"}
+      "stops": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}, "description": "mechanical stops, from where the anchor holds the node"},
+      "range": {"type": "map<item<joints.joint>,Range>", "unit": "rad or m", "default": {}, "settable": true, "description": "the values a joint may take, as it reads"},
+      "effort": {"type": "map<item<joints.joint>,real>", "unit": "N·m or N", "min": 0, "default": {}, "description": "the most its drives may put on a joint, either way"},
+      "velocity": {"type": "map<item<joints.joint>,real>", "unit": "rad/s or m/s", "min": 0, "default": {}, "description": "the highest speed, either way"},
+      "limits": {"type": "map<item<joints.joint>,real[2]>", "unit": "rad or m", "derive": "limits", "description": "stops and range together, as the joint reads"}
     }
   },
   "rules": [
