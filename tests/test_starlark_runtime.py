@@ -80,6 +80,20 @@ def test_work_limit_interrupts_long_comprehension():
         Execution(limits=CheckLimits(steps_per_run=3)).evaluate("[x for x in range(100000000)]")
 
 
+def test_loading_a_module_has_steps_of_its_own():
+    """So a run takes as many steps whether or not it is the first to need the module, and loading has a limit too."""
+    heavy = {"heavy": module("TABLE = [i for i in range(300000)]\ndef first():\n    return TABLE[0]\n")}
+    execution, taken = Execution(heavy), []
+    for _ in range(2):
+        assert execution.call("heavy", "first") == 0
+        taken.append(execution.steps)
+    assert taken[0] == taken[1] < 10
+    tight = Execution(heavy, CheckLimits(steps_per_run=50))
+    for _ in range(2):  # what could not be loaded is not kept
+        with pytest.raises(NotFinished, match="too many steps"):
+            tight.call("heavy", "first")
+
+
 def test_explicit_cancellation():
     with pytest.raises(NotFinished, match="cancelled"):
         Execution(limits=CheckLimits(cancelled=lambda: True)).evaluate("1")

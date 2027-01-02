@@ -105,12 +105,12 @@ _MATH.update(pow=math.pow, clamp=_clamp, sum=_sum)
 
 
 class Execution:
-    """One run of Starlark: its modules, and its count of the work limit.
+    """Runs of Starlark, one after another: the modules loaded for them, and the present one's count of the work limit.
 
     Nested lazy callbacks may evaluate against new modules in this execution.
     A callback must never read or re-enter the mutable Starlark module currently
-    being evaluated. Frozen modules are cached only within this execution, so
-    graph callbacks cannot accidentally leak across graph rows.
+    being evaluated. What is kept from run to run is the declared modules, frozen and
+    loaded with nothing of a robot in reach. Each run has variables and callbacks of its own.
 
     - `watch`: what the run is part of, whose clock it is under. Without one, each `evaluate` is work of its own,
       within `limits`.
@@ -136,6 +136,12 @@ class Execution:
         this = weakref.ref(self)
         self.options = sl.EvalOptions(check_cancelled=lambda: this()._check(), max_callstack_size=self.limits.call_depth)
         self.loader = sl.FileLoader(lambda name: this()._load_boundary(name))
+
+    def start(self, watch: Watch) -> None:
+        """Begin another run, as part of `watch`, as if in a new execution but for the modules loaded so far. What loading
+        depends on, all limits but the time, must be as it was."""
+        self.watch, self.limits, self.steps = watch, watch.limits, 0
+        self._loader_error = self._callback_error = None  # of a run that a limit stopped
 
     def _load_boundary(self, name):
         # FileLoader serializes Python exceptions into Starlark diagnostics.
@@ -184,18 +190,24 @@ class Execution:
         self._size(entry.source, entry.filename)
         source = entry.text()
         self._loading.append(name)
+        # Its steps are its own, not those of the run that happens to be the first to need it.
+        before, self.steps = self.steps, 0
+        self.watch.tell(("load", "", name, ""))
         try:
             _, module = self._evaluate(source, entry.filename, {}, {})
             frozen = module.freeze()
             self._loaded[name] = frozen
             return frozen
         finally:
+            self.watch.tell()
+            self.steps = before
             self._loading.pop()
 
     def _evaluate(self, source, filename, bindings, callbacks):
         if self.watch.steps:
             return self._run(source, filename, bindings, callbacks)
-        self.watch.enter(filename)
+        self.steps = 0
+        self.watch.enter(("run", "", filename, ""))
         try:
             return self._run(source, filename, bindings, callbacks)
         finally:
@@ -214,7 +226,11 @@ class Execution:
             module.add_callable(name, self._callback(callback))
         try:
             parsed = _compile(filename, source)
-            value = sl.eval_with(self.options, module, parsed, _GLOBALS, self.loader).value
+            self.watch.tell(("starlark", "", filename, ""))
+            try:
+                value = sl.eval_with(self.options, module, parsed, _GLOBALS, self.loader).value
+            finally:
+                self.watch.tell()
             self._check()
             return value, module
         except sl.StarlarkError as exc:

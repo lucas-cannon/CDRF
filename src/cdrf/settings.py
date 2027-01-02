@@ -4,9 +4,15 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Callable, Optional, Union
+from typing import Callable, Optional
 
 from .problems import NotFinished, Stop
+
+# A part of the work: what sort it is, the schema it is for, its name, and the section of the elements it is about; "" for what
+# it has not. The sorts "file", "space", "robot", "value", "change", "rule", "check" and "constraint" are steps, which a
+# `NotFinished` names. Inside them are "python" (a schema's), "run" (starting one of Starlark), "starlark" (the run itself),
+# "load" (of a module) and "answer" (the core's, to either).
+Part = tuple[str, str, str, str]
 
 CANCELLED, OUT_OF_TIME, TOO_MUCH_WORK, TOO_DEEP = "cancelled", "out of time", "too many steps", "calls nested too deeply"
 
@@ -19,7 +25,8 @@ class CheckLimits:
 
     - `seconds_per_robot`: for everything done to read one robot, starting again for each. The clock is read between
       steps, so one long step can run past it before that is noticed.
-    - `steps_per_run`: for one run of Starlark; a step is about 1,000 instructions. It starts again for each run.
+    - `steps_per_run`: for one run of Starlark; a step is about 1,000 instructions. It starts again for each run,
+      and loading a module counts as one.
     - `seconds_to_load`: for loading the space, with its files and schemas, before any robot is read.
     - `cancelled`: a function asked between steps; when it answers true, the work stops.
     - `call_depth`: how deep Starlark functions may call each other.
@@ -48,12 +55,32 @@ class CheckLimits:
 
 @dataclass(frozen=True)
 class Speed:
-    """What may be reused to save time. Nothing here can change an answer. There is no such setting yet."""
+    """What may be reused to save time. Nothing here can change an answer: the same robots pass, with the same problems in
+    the same order and the same values. Only where values depend on each other in a chain so long that Python's own limit on
+    nested calls is reached (some 160 of them) may one setting give up a link before another.
+
+    - `load_modules`: `"once"` loads each Starlark file once and keeps it while the space is open. `"every_run"` loads it
+      again for each run, which is slow: it is what the tests compare the rest with.
+    """
+    load_modules: str = "once"
+
+    def __post_init__(self):
+        if self.load_modules not in ("once", "every_run"):
+            raise ValueError(f"load_modules must be 'once' or 'every_run', not {self.load_modules!r}")
 
 
 @dataclass(frozen=True)
 class Diagnostics:
-    """What helps to find a fault or a slow schema. There is no such setting yet."""
+    """What helps to find a fault or a slow schema.
+
+    - `on_step`: a function told of each part of the work: a `Part` when it begins, `None` when the latest one still open
+      ends. It is for a profiler, such as `benchmarks/profiler.py`, and slows the work.
+    """
+    on_step: Optional[Callable[[Optional[Part]], None]] = None
+
+    def __post_init__(self):
+        if self.on_step is not None and not callable(self.on_step):
+            raise ValueError("on_step must be a function, or None")
 
 
 @dataclass(frozen=True)
@@ -71,20 +98,28 @@ class Watch:
     whatever a schema's Python did with the error.
     """
 
-    def __init__(self, limits: CheckLimits, seconds: Optional[float] = None, where: str = "", robot: Optional[str] = None):
-        self.limits, self.where, self.robot = limits, where, robot
+    def __init__(self, limits: CheckLimits, seconds: Optional[float] = None, where: str = "", robot: Optional[str] = None,
+                 on_step: Optional[Callable[[Optional[Part]], None]] = None):
+        self.limits, self.where, self.robot, self.on_step = limits, where, robot, on_step
         self.seconds = limits.seconds_per_robot if seconds is None else seconds
-        self.steps: list[Union[str, tuple[str, str]]] = []  # a field as (schema, field), so that no text is made for each
+        self.steps: list[Part] = []
         self._until = 0.0
         self._stopped: Optional[Stop] = None  # not the error: its traceback would keep the Starlark objects alive
 
-    def enter(self, step: Union[str, tuple[str, str]]) -> None:
+    def enter(self, step: Part) -> None:
+        self.tell(step)
         if not self.steps:
             self._until, self._stopped = time.monotonic() + self.seconds, None
         self.steps.append(step)
 
     def leave(self) -> None:
         self.steps.pop()
+        self.tell()
+
+    def tell(self, part: Optional[Part] = None) -> None:
+        """Report that a part begins, or that the latest one ends, to whoever listens. Called directly for a part that is no step."""
+        if self.on_step is not None:
+            self.on_step(part)
 
     def check(self) -> None:
         """Raise `NotFinished` when the work was stopped, is cancelled or is out of time."""
@@ -100,8 +135,8 @@ class Watch:
             raise NotFinished([self._stopped])
 
     def stop(self, reason: str) -> None:
-        step = self.steps[-1] if self.steps else ""
-        self._stopped = Stop(self.where, reason, step if isinstance(step, str) else ".".join(step), self.robot)
+        _, schema, name, _ = self.steps[-1] if self.steps else ("", "", "", "")
+        self._stopped = Stop(self.where, reason, f"{schema}.{name}" if schema else name, self.robot)
         self.still()
 
     def resume(self) -> None:

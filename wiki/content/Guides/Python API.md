@@ -95,13 +95,13 @@ settings = cdrf.Settings(check_limits=cdrf.CheckLimits(seconds_per_robot=30, can
 file = cdrf.read(path, settings=settings)
 ```
 
-`Settings` has three groups: `check_limits`, and `speed` and `diagnostics`, which hold no setting yet. None of it is
-part of the format or the space hash.
+`Settings` has three groups: `check_limits`, `speed` and `diagnostics`. None of it is part of the format or the space
+hash.
 
 | In `CheckLimits` | Default | Limits |
 |---|---|---|
 | `seconds_per_robot` | 5 | everything done to read one robot, a schema's Python included; it starts again for each robot |
-| `steps_per_run` | 10 000 | one run of Starlark; a step is about 1,000 instructions |
+| `steps_per_run` | 10 000 | one run of Starlark; a step is about 1,000 instructions. Loading a module counts as a run of its own |
 | `seconds_to_load` | 30 | loading the space, with its files and schemas, before any robot |
 | `cancelled` | `None` | a function asked between steps: when it answers true, the work stops |
 | `call_depth` | 64 | how deep Starlark functions call each other |
@@ -124,6 +124,25 @@ the caller decides what to do. Its text is like `/robots/walker: not finished: o
 
 In a file of several robots, one that runs out does not stop the others: `cdrf.read` raises at the end, with the
 problems of them all. A cancel stops the whole read.
+
+Nothing under `speed` can change an answer: the same robots pass, with the same problems in the same order and the
+same values. The one exception is a chain of some 160 values that depend on each other: it reaches Python's limit on nested
+calls, and one setting may give up a link before another.
+
+| In `Speed` | Default | Does |
+|---|---|---|
+| `load_modules` | `"once"` | loads each Starlark file once, and keeps it while the space is open. `"every_run"` loads it again for each run. That takes about twice as long, and is there to compare with |
+
+A robot given `check_limits` of its own can use the modules loaded before only when the limits on steps, call depth,
+module size and module count are the same. If they differ, its modules are loaded anew, and kept in place of the others.
+So give limits that hold for a whole search in the settings. `seconds_per_robot` and `cancelled` can differ freely.
+
+| In `Diagnostics` | Default | Does |
+|---|---|---|
+| `on_step` | `None` | a function told of each part of the work, for a profiler: `(sort, schema, name, section)` when one begins, and `None` when the latest one still open ends |
+
+`benchmarks/profiler.py` listens to `on_step`, and shows how long the core and each schema take. A schema of your own
+gets its own rows there. `benchmarks/time_rules.py profile` prints them for the walker.
 
 ### Without checks
 A search that makes only robots within a space's bounds can skip the checks:

@@ -134,3 +134,156 @@ This would be worth asking again if, after the remedies below, rules were still 
 
 Running a rule on types once for each different part *within* one robot saves little: 0 to 4% with expressions, up to 19% with numbers only.
 For constraints, prefer one on the whole robot to one on each node that asks for the whole robot.
+
+# The core against the schemas, and what reuse would leave
+
+Measured on 2027-01-01 on branch `speed-profiler`, whose `src` is that of `f3b2199`. Same machine, held to one processor. A robot that ran while the
+processor was at its fast clock was run again, or left out. Milliseconds a robot, in one process.
+
+**Run it again** (about five minutes): `PYTHONPATH=src taskset -c 2 python benchmarks/time_rules.py profile crossing floor`. It prints more tables than are here.
+
+- **Schemas' installed Python is about 3% of the time** with one execution per space. The core is a little over half, and the Starlark of schemas and the space about 40%.
+- **Reuse does not reach 17 ms** on walkers whose parts all differ. One execution per space takes 25 ms, and remembering parts as well 21 ms.
+- **With every part and join seen before**, a robot of 6 nodes still takes 6 ms and one of 50 nodes 36 ms, mostly for what reads the whole robot.
+
+## The core, and each schema
+
+Self times, in milliseconds a robot (calls), with the clocks running. A schema's Python does not count what it waits for when it reads values.
+
+| Part | Walkers up to joints, now | One execution per space | 50 nodes, every schema, now | One execution per space |
+|---|---|---|---|---|
+| loading modules | 19.89 (105) | 0 | 119.69 (813) | 0 |
+| schemas: rules | 7.19 (15) | 6.66 (15) | 52.93 (17) | 52.78 (17) |
+| schemas: checks on values | 0.50 (19) | 0.36 (19) | 4.92 (195) | 3.41 (195) |
+| schemas: installed Python | 0.75 (24) | 0.71 (24) | 6.37 (200) | 5.77 (200) |
+| the space: expressions | 0.78 (23) | 0.67 (23) | 8.83 (287) | 7.33 (287) |
+| the space: constraints | 2.94 (5) | 2.79 (5) | 16.82 (49) | 16.65 (49) |
+| core: starting Starlark runs | 6.68 (92) | 4.18 (188) | 55.36 (888) | 35.10 (1646) |
+| core: reading and checking values | 5.53 (319) | 4.97 (319) | 49.65 (2883) | 42.90 (2883) |
+| core: answers to Starlark | 1.64 (217) | 1.45 (217) | 11.70 (2057) | 11.47 (2057) |
+| core: finding the names in expressions | 1.56 (28) | 1.26 (28) | 15.32 (336) | 13.54 (336) |
+| core: going over entries and fields | 1.33 (13) | 1.17 (13) | 11.78 (101) | 9.93 (101) |
+| core: calling rules, checks, constraints, expressions | 1.18 (63) | 0.97 (63) | 7.72 (549) | 6.35 (549) |
+| core: answers to installed Python | 0.79 (136) | 0.73 (136) | 6.49 (1148) | 5.86 (1148) |
+| core: values that expressions read | 0.34 (28) | 0.30 (28) | 3.92 (336) | 3.32 (336) |
+| core: filling the robot, checking its JSON, the rest | 0.31 | 0.28 | 1.61 | 1.55 |
+| **Sum of the parts** | 51.39 | 26.50 | 373.11 | 215.99 |
+| Measured, with the clocks | 51.40 | 26.50 | 373.12 | 215.99 |
+| Measured, without the clocks | 45.84 | 22.51 | 328.64 | 182.27 |
+| The clocks' own cost | 5.56 | 3.99 | 44.48 | 33.72 |
+
+- The parts add up to what was measured, to within 0.01 ms.
+- The clocks add 12 to 19%, mostly to the parts with many calls. So read shares from this table, and times from the line without clocks.
+- The 6-node walkers with every schema take 49.8 ms now and 24.7 ms with one execution per space. With numbers only, 38.4 and 19.8 ms.
+
+By schema, for the walkers up to joints with one execution per space:
+
+| Schema | Installed Python | Rules | Checks | Expressions in its data | Core, its values | Together |
+|---|---|---|---|---|---|---|
+| frames | 0.25 (`placed`) | 1.26 | 0 | 0.22 | 1.03 | 2.76 |
+| graph | 0 | 2.05 | 0 | 0 | 0.45 | 2.49 |
+| joint_limits | 0.09 (`limits`) | 0.99 | 0.12 | 0 | 0.67 | 1.88 |
+| rigid_body | 0.29 (`inertial`) | 0.56 | 0 | 0 | 0.53 | 1.39 |
+| joints | 0 | 0.84 | 0 | 0 | 0.28 | 1.12 |
+| collision | 0 | 0.61 | 0 | 0 | 0.22 | 0.83 |
+| shapes | 0 | 0 | 0.09 | 0.37 | 0.35 | 0.81 |
+| drives | 0 | 0.35 | 0.09 | 0 | 0.29 | 0.72 |
+| contact | 0.07 (`surfaces`) | 0 | 0 | 0 | 0.33 | 0.40 |
+| sensors | 0 | 0 | 0.06 | 0.09 | 0.19 | 0.34 |
+| joint_dynamics, visual, mass, materials | 0 | 0 | 0 | 0 | 0.62 | 0.62 |
+
+- **Labels come from the schema in hand.** A schema made up in the benchmark, `paint`, gets its own row with every schema and no change to the profiler:
+  0.05 ms for its `area` in Python, 0.32 ms for its rule and 0.10 ms for the core to read its values. Its check shows no time, since
+  a value without expressions is read once for the space.
+- **Most of a rule's time is asking the core.** A field read from Starlark costs 0.026 ms, and the same one from Python 0.002 ms. Each element handed
+  to Starlark costs 0.010 ms. The clocks see the core's answer, but not the crossing, which they count as the rule's. A walker asks 217 times.
+- **Each run that reads a robot costs about 0.1 ms** before it does anything, and a run that does nothing 0.02 ms.
+- **Finding the names in expressions is work done again**: the core parses each expression anew for every robot.
+
+## The floor
+
+The design under consideration remembers a *configured type*: a node or edge type with one robot's settings filled in, recognised by its type,
+its settings and the robot parameters it read. `benchmarks/reuse.py` does so in the benchmark only, with one execution per space.
+
+- **It reuses** the type's values and derived values, the checks on them, the rules and constraints on types, and that the features are in range.
+  The same goes for materials. It sees what each value and rule reads, so what reads beyond its type is done again in each robot.
+- **With joins**, it also reuses a rule on an edge that read only its own type and the types of the parts at its ends.
+- **It leaves out** values an edge type reads across a join (the walker has none), anything from a robot that failed, a limit on memory, and work on
+  the whole robot. It still goes over each node's and edge's own entries.
+- **Same answers**: it gave the same problems, and the same value for every field, as the unchanged core. That was on valid walkers and the six
+  broken ones, seen before or not, and on a space whose edge types read across a join.
+
+Parts seen before means that the same robot was read once already. Every schema; median of 15 robots.
+
+| | 6 nodes | 10 nodes | 17 nodes | 50 nodes |
+|---|---|---|---|---|
+| As it is | 51.8 | 78.0 | 124.8 | 346.8 |
+| One execution per space | 25.7 | 41.1 | 68.0 | 192.2 |
+| **Parts seen before** | **7.8** | **11.7** | **18.3** | **48.9** |
+| of it, constraints on the whole robot | 3.4 | 4.8 | 7.3 | 18.4 |
+| of it, rules on the whole robot (`graph.port_once`, `frames.one_root_a_piece`) | 1.3 | 1.8 | 2.7 | 6.9 |
+| of it, `frames.layout` | 0.7 | 1.1 | 1.7 | 4.8 |
+| of it, a single join (`graph.fits_its_type`) | 1.6 | 2.7 | 4.5 | 12.8 |
+| of it, the rest | 0.9 | 1.3 | 2.1 | 6.0 |
+| **Joins seen before too** | **6.3** | **9.2** | **14.0** | **36.4** |
+
+- The shares come from the profiler, scaled to the time without clocks. With schemas up to joints the numbers are the same to within 0.2 ms, as what is left reads
+  no more than `graph`, `frames`, `joints` and `drives`.
+- The constraints are the walker's own two, `graph.is_tree()` and `len(drives.all()) <= 1000`. A space without them has 3 ms less to do at 6 nodes.
+
+The 1,024 walkers of `time_format4.py`'s kind, up to joints. Of a walker's 12 types (6 nodes, 5 edges, one material), 5 are new in every robot.
+
+| | ms a robot | 1,024 walkers |
+|---|---|---|
+| As it is | 48.5 | 49.6 s |
+| One execution per space | 24.6 | 25.2 s |
+| Parts remembered | 21.1 | 21.6 s |
+| Parts and joins remembered | 22.2 | 22.7 s |
+| Format 4.0, reading and checking | 17 | |
+
+These are means over the three quarters of the walkers read at the steady clock. So neither change reaches 17 ms here, nor both together. Of the 21 ms, the
+whole robot and the joins take about 7. Remembering joins costs more than it saves when the parts differ.
+
+# Modules loaded once
+
+Measured on 2027-01-01 on branch `speed-2-modules-once`. One process on the same laptop, held to one processor, one run of each table.
+`Speed(load_modules="once")` is now in the core and is the default. `"every_run"` is the way the tables above call "as it is".
+
+**Run it again** (about ten minutes): `PYTHONPATH=src taskset -c 2 python benchmarks/time_rules.py profile batch floor`.
+
+**A walker takes half as long as before, in the same memory.** Schemas up to joints, 6 nodes, milliseconds a robot:
+
+| | One walker, mean of 60 | 1,024 different walkers, mean |
+|---|---|---|
+| Before this branch (`defe1ac`) | 46.9 | not measured |
+| Now, modules loaded every run | 44.1 | 47.9 |
+| **Now, modules loaded once** | **21.1** | **24.0** |
+
+- **The names that expressions read are found once per space.** Most of the difference between the first two rows is from that.
+- **By size**, with every schema, loaded every run and once: 49.0 and 23.9 for 6 nodes, 74.7 and 38.8 for 10, 117.8 and 63.3 for 17, 320.2 and 181.5 for 50.
+- **Memory:** 1,024 walkers in one open space added 0.0 to 0.7 MB, for every set of schemas and both settings.
+
+The profiler now listens to the core's hook, `Diagnostics.on_step`, and swaps no part of the core. Self times of one walker, schemas up to joints, in
+milliseconds (calls), with the clocks:
+
+| Part | Loaded every run | Loaded once |
+|---|---|---|
+| loading modules | 18.56 (105) | 0 |
+| rules | 7.26 (15) | 6.51 (15) |
+| core: reading and checking values | 6.09 (319) | 5.32 (319) |
+| core: starting Starlark runs | 5.90 (62) | 3.43 (62) |
+| constraints | 2.91 (5) | 2.71 (5) |
+| core: the robot's entries, and the rest | 1.87 (1) | 1.58 (1) |
+| core: answers to Starlark | 1.65 (217) | 1.45 (217) |
+| expressions | 0.86 (23) | 0.59 (23) |
+| core: answers to installed Python | 0.83 (136) | 0.76 (136) |
+| installed Python | 0.72 (24) | 0.62 (24) |
+| checks on values | 0.68 (19) | 0.34 (19) |
+| core: calling rules, checks, constraints, changes | 0.32 (39) | 0.26 (39) |
+| **Sum of the parts** | 47.65 | 23.56 |
+| Measured, with the clocks | 47.66 | 23.57 |
+| Measured, without the clocks | 44.09 | 21.13 |
+
+- It has fewer parts than the tables above. Filling the robot, going over its entries and checking its JSON are now one part, and what expressions read
+  counts with the values and constraints they are in.
+- The sketch in `reuse.py` still gives the same answers as the core. On top of modules loaded once, it takes the 1,024 walkers to 19.9 ms with types remembered, and 20.2 with joins too.
