@@ -15,6 +15,8 @@ from .starlark_runtime import Execution, StarlarkError, _parse
 
 
 class ExprError(ValueError):
+    """An expression can't be read or worked out; `kind` says what sort of failure it is."""
+
     def __init__(self, message: str, kind: str):
         super().__init__(message)
         self.kind = kind

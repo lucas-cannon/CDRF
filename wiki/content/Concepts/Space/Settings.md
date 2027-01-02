@@ -8,7 +8,7 @@ tags: [leaf]
 > ([[Reference/21 Contact|§24]]). Links to other pages lead to the new form.
 
 > **Lives in:** the [[Concepts/Space/index|space]]: `settings` for the whole space, and `margin`, `mujoco` and `vsim`
-> on [[Materials]], shapes and [[Joints]].
+> on [[Concepts/Space/Materials|Materials]], shapes and [[Concepts/Space/Edge types/Joints|Joints]].
 
 ## Summary
 Settings are the simulator numbers a robot needs beyond its parts: how soft its contacts are, how its joint limits
@@ -26,8 +26,8 @@ give, which integrator MuJoCo steps it with. Neither example sets any; this one 
   output bodies/links across rigid edges. A graph node's `merge_rigid` overrides that default for its own boundary.
   This works in VSim, MJCF and URDF; sensor requirements can still keep a body separate when merging is allowed.
 - **Shared settings** are what MuJoCo and VSim both have, so every converter translates them: friction, contact
-  stiffness and damping, and `margin` (how far apart contact starts), on [[Materials]]; self-collision, in
-  [[Collision]] groups.
+  stiffness and damping, and `margin` (how far apart contact starts), on [[Concepts/Space/Materials|Materials]]; self-collision, in
+  [[Concepts/Space/Collision|Collision]] groups.
 - **Simulator-only settings** are under `mujoco` or `vsim`, and only that simulator's converter writes them. They are
   listed in the spec and checked: an unknown one is invalid. A user's own settings go in [[Features]].
   - On a material or shape: `mujoco.condim`, `solimp`, `solref`, `priority`; `vsim.roughness`.
@@ -58,9 +58,9 @@ give, which integrator MuJoCo steps it with. Neither example sets any; this one 
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent
-- [[Materials]]: where contact settings live
-- [[Collision]]: self-collision
-- [[Joints]]: limit settings
+- [[Concepts/Space/Materials|Materials]]: where contact settings live
+- [[Concepts/Space/Collision|Collision]]: self-collision
+- [[Concepts/Space/Edge types/Joints|Joints]]: limit settings
 - [[Couplings]]: coupling stiffness
 - [[Features]]: a user's own settings
 - [[Space hash]]: settings are hashed

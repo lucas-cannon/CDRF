@@ -5,7 +5,7 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 Materials (density, friction, contact, elasticity), simulator settings, and edge types: which node types may join, where, and through
-which joints. Plain-words versions: [[Materials]], [[Concepts/Space/Edge types/index|Edge types]], [[Joints]].
+which joints. Plain-words versions: [[Concepts/Space/Materials|Materials]], [[Concepts/Space/Edge types/index|Edge types]], [[Concepts/Space/Edge types/Joints|Joints]].
 <!-- /wiki -->
 ## 7. Materials and edge types
 
@@ -14,7 +14,7 @@ which joints. Plain-words versions: [[Materials]], [[Concepts/Space/Edge types/i
 
 ### 7.1 Materials **E**
 <!-- wiki -->
-What this is → [[Materials]]
+What this is → [[Concepts/Space/Materials|Materials]]
 <!-- /wiki -->
 
 ```json
@@ -127,7 +127,7 @@ the existing mate, including its translation; they do not replace it.
 
 #### Joints **E**
 <!-- wiki -->
-What this is → [[Joints]]
+What this is → [[Concepts/Space/Edge types/Joints|Joints]]
 <!-- /wiki -->
 
 | Field | Value | Default | Meaning |
@@ -175,5 +175,5 @@ What this is → [[Joints]]
 
 ## Relates To
 - [[Reference/index|Reference]]: parent
-- [[Materials]] · [[Concepts/Space/Edge types/index|Edge types]] · [[Joints]] · [[Compliance]] · [[Where]]: in plain words
+- [[Concepts/Space/Materials|Materials]] · [[Concepts/Space/Edge types/index|Edge types]] · [[Concepts/Space/Edge types/Joints|Joints]] · [[Compliance]] · [[Where]]: in plain words
 <!-- /wiki -->

@@ -19,7 +19,7 @@ long as the knee's `length`, that is drawn, collides, and is filled to give the 
 
 ## Details
 - **One shape, many uses.** A shape is stated once, under a name. Other schemas then say what it is for: drawn,
-  touched, or made of plastic. See [[Shapes]].
+  touched, or made of plastic. See [[Concepts/Space/Node types/Body/Shapes|Shapes]].
 - **Rigid body.** A part with `rigid_body` data, `{}` being enough, moves as one piece and has a mass, stated or
   worked out from its shapes. See [[Mass and inertia]].
 - **No rigid body.** A part without that data need not have a mass, even with shapes: a file that is only about where
@@ -38,11 +38,11 @@ URDF are not on this branch.
 - [[Reference/22 Rigid body|§25 Rigid body]]
 
 ## Contains
-- [[Shapes]]: geometry, by name
+- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: geometry, by name
 - [[Mass and inertia]]: stated, or from shapes
 - [[Deformable bodies]]: format 4.0's volumes, shells and cables
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent
-- [[Materials]]: what shapes are made of
-- [[Collision]]: what can touch what
+- [[Concepts/Space/Materials|Materials]]: what shapes are made of
+- [[Concepts/Space/Collision|Collision]]: what can touch what

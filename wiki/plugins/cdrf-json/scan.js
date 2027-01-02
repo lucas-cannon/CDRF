@@ -2,36 +2,31 @@
 // Most of the wiki's blocks are fragments ("ports": {…}), so nothing here needs valid JSON.
 import { readFileSync } from "node:fs";
 
-const schema = JSON.parse(
-  readFileSync(new URL("../../../old/cdrf4/cdrf.schema.json", import.meta.url), "utf8"),
-);
+// Made from the schemas by wiki/build_vocabulary.py, which says what is in it.
+const { core: CORE, schemas: SCHEMAS } = JSON.parse(readFileSync(new URL("./vocabulary.json", import.meta.url), "utf8"));
+const sets = (words) => Object.fromEntries(Object.entries(words).map(([k, list]) => [k, new Set(list)]));
+const core = sets(CORE);
+const schemas = new Map(Object.entries(SCHEMAS).map(([name, words]) => [name, sets(words)]));
 
-// The format's own field names, and the fixed words its values may be ("revolute", "child").
-export const FIELDS = new Set();
-const WORDS = new Set();
-(function collect(node) {
-  if (!node || typeof node !== "object") return;
-  if (!Array.isArray(node)) {
-    if (node.properties) Object.keys(node.properties).forEach((k) => FIELDS.add(k));
-    if (Array.isArray(node.enum)) node.enum.forEach((w) => WORDS.add(w));
-    if (typeof node.const === "string") WORDS.add(node.const);
+// Which words hold for a key where no schema's data is open: the core's, or else those of the schema it is most likely a field of,
+// by how many of the keys inside it that schema knows. A page may show a piece of a schema's data alone.
+function wordsFor(key, inside) {
+  if (core.fields.has(key)) return core;
+  let best = null;
+  let most = -1;
+  for (const words of schemas.values()) {
+    const known = words.fields.has(key) ? inside.filter((k) => words.fields.has(k)).length : -1;
+    if (known > most) [best, most] = [words, known];
   }
-  Object.values(node).forEach(collect);
-})(schema);
+  return best;
+}
 
-// Fields whose keys are names the author picked. In NESTED ones, the keys a level down are names too.
-const NAMED = new Set(
-  ("parameters materials node_types edge_types hyperedge_types features ports sites drives values groups members " +
-    "imports assets config nodes edges hyperedges shared user_features").split(" "),
-);
-const NESTED = new Set(["shared", "user_features"]);
+// Whether a key opens a schema's data. `joints` and some others are also a field of that schema: then what is inside tells.
+const opens = (key, inside) =>
+  schemas.has(key) && (!inside.length || schemas.get(key).fields.has(inside[0]) || !wordsFor(key, inside));
 
-// Fields whose string values point at something named elsewhere in the file.
-const REFS = new Set(
-  ("type parent child parent_port child_port material node_type node edge member members site wrap crank slider " +
-    "torso collides_with exclude").split(" "),
-);
-const EXPRS = new Set(["expr", "where"]);
+/** Whether any part of the format has an entry of this name. */
+export const isKnown = (key) => core.fields.has(key) || schemas.has(key) || [...schemas.values()].some((w) => w.fields.has(key));
 
 const TOKEN = /"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*|\b(?:true|false|null)\b|[{}[\],:]|\s+|[^\s"{}[\],:]+/g;
 
@@ -50,8 +45,24 @@ export function scan(text) {
   const tokens = new Map(raw.map((t) => [t, "punct"]));
   const ranges = new Map([["", [0, line]]]);
 
-  // Each frame is one open { or [. A fragment starts inside an object with no key of its own.
-  const stack = [{ open: "{", path: [], field: null, names: 0, key: null }];
+  // The keys inside the object that opens at solid[i], at any depth, those of its own first.
+  const keysIn = (i) => {
+    const own = [];
+    const deeper = [];
+    let depth = 0;
+    for (let j = i; j < solid.length; j++) {
+      const c = solid[j].text;
+      if (c === "{" || c === "[") depth++;
+      else if (c === "}" || c === "]") depth--;
+      else if (c[0] === '"' && solid[j + 1]?.text === ":") (depth === 1 ? own : deeper).push(c.slice(1, -1));
+      if (!depth) break;
+    }
+    return [...own, ...deeper];
+  };
+
+  // Each frame is one open { or [. A fragment starts inside an object with no key of its own. `words` are those of the schema
+  // whose data is open, if any; `names` says that the keys of this object are names.
+  const stack = [{ open: "{", path: [], field: null, names: false, key: null, words: null }];
   const top = () => stack[stack.length - 1];
   const here = (f) => (f.open === "[" ? [...f.path, String(f.index)] : f.key ? [...f.path, f.key.text] : f.path);
   const close = (f, endLine) => {
@@ -68,12 +79,10 @@ export function scan(text) {
       if (f.open === "[") f.key = { text: String(f.index), line: t.line };
       // A list's items belong to the same field as the list; only an object starts a new one.
       const field = f.open === "[" ? f.field : f.key?.isName ? null : (f.key?.text ?? null);
-      let names = 0;
-      if (c === "{" && f.open === "{") {
-        if (f.key && !f.key.isName && NAMED.has(f.key.text)) names = NESTED.has(f.key.text) ? 2 : 1;
-        else if (f.names > 1) names = f.names - 1;
-      }
-      stack.push({ open: c, path, field, names, key: null, index: 0 });
+      const names = c === "{" && f.open === "{" && !!f.key && !f.key.isName && !!f.key.words?.maps.has(f.key.text) && !f.key.opens;
+      // What is inside is read with the words its key was read with: a schema's own, once its data is open.
+      const words = f.open === "{" && f.key && !f.key.isName ? (f.key.words === core ? null : f.key.words) : f.words;
+      stack.push({ open: c, path, field, names, key: null, index: 0, words });
     } else if (c === "}" || c === "]") {
       if (stack.length > 1) stack.pop();
       close(top(), t.line);
@@ -82,8 +91,11 @@ export function scan(text) {
       f.index++;
     } else if (c[0] === '"' && next === ":" && f.open === "{") {
       const key = c.slice(1, -1);
-      const isName = f.names > 0 || (stack.length === 1 && !FIELDS.has(key) && !NAMED.has(key) && key !== "cdrf");
-      f.key = { text: key, line: t.line, isName };
+      const isName = f.names || (stack.length === 1 && !isKnown(key));
+      const inside = solid[i + 2]?.text === "{" ? keysIn(i + 2) : [];
+      const isOpening = !isName && !f.words && opens(key, inside);
+      const words = isName ? null : (isOpening ? schemas.get(key) : (f.words ?? wordsFor(key, inside)));
+      f.key = { text: key, line: t.line, isName, words, opens: isOpening };
       const after = solid[i + 2]?.text;
       const inner = solid[i + 3]?.text ?? "";
       const section = after === "{" || (after === "[" && /^[{[…]/.test(inner));
@@ -92,8 +104,9 @@ export function scan(text) {
       const key = f.open === "[" ? f.field : f.key && !f.key.isName ? f.key.text : f.key ? f.field : null;
       if (c[0] === '"') {
         const value = c.slice(1, -1);
-        if (EXPRS.has(key) || /^(re:|@)/.test(value)) tokens.set(t, "expr");
-        else if (REFS.has(key) && !WORDS.has(value)) tokens.set(t, "name");
+        const words = (f.open === "{" && f.key && !f.key.isName ? f.key.words : null) ?? f.words ?? wordsFor(key, []);
+        if (core.exprs.has(key) || /^(re:|@)/.test(value)) tokens.set(t, "expr");
+        else if (words?.refs.has(key) && !(words === core && core.words.has(value))) tokens.set(t, "name");
         else tokens.set(t, "string");
       } else if (/^(-?\d|true$|false$|null$)/.test(c)) tokens.set(t, "number");
       if (f.open === "{") close(f, t.line);

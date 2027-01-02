@@ -40,7 +40,7 @@ Then each edge in the walker names the rule it follows:
   ports coincide, axes and all. An illustration, a knee bent by 30°:
   `"frames": {"ends": {"lower": {"rpy": [0, "${pi/6}", 0]}}}`.
 - **How they move.** `joints` gives the join one joint or several in series; without it the join is rigid. Limits,
-  damping, springs and [[Drives]] are in schemas beside it. See [[Joints]].
+  damping, springs and [[Concepts/Space/Node types/Drives|Drives]] are in schemas beside it. See [[Concepts/Space/Edge types/Joints|Joints]].
 - **Whether they touch.** `"collision": {"collide": true}` lets the two parts collide. By default they don't.
 - **Only for some settings.** A join that depends on the parts' features is restricted by a [[Constraints|constraint]]
   on the edge type, which reads `lower.length` and the like.
@@ -78,7 +78,7 @@ In MJCF, from the [[MJCF converter]]:
 | joints in series | the same, with a stage body between each two |
 | an edge that closes a loop | refused, naming the edge |
 
-How `collide` carries over is on [[Collision]]. The converters for VSim and URDF are not on this branch.
+How `collide` carries over is on [[Concepts/Space/Collision|Collision]]. The converters for VSim and URDF are not on this branch.
 
 ## Reference
 - [[Reference/08 Graph#10.2 Ends|§10.2 Ends]]
@@ -86,7 +86,7 @@ How `collide` carries over is on [[Collision]]. The converters for VSim and URDF
   [[Reference/23 Joints|§26 Joints]]
 
 ## Contains
-- [[Joints]]: how a join moves
+- [[Concepts/Space/Edge types/Joints|Joints]]: how a join moves
 - [[Compliance]]: format 4.0's springs on the locked axes
 - [[Where]]: format 4.0's conditions on an edge type
 
@@ -94,5 +94,5 @@ How `collide` carries over is on [[Collision]]. The converters for VSim and URDF
 - [[Concepts/Space/index|Space]]: parent
 - [[Edges]]: one use of an edge type, in a robot
 - [[Ports]]: what edge types join
-- [[Drives]]: motors, on the edge type whose joint they drive
+- [[Concepts/Space/Node types/Drives|Drives]]: motors, on the edge type whose joint they drive
 - [[Edge types are permissions]]: why joins are listed, not inferred

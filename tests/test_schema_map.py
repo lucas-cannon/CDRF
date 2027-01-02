@@ -1,4 +1,4 @@
-"""The schema map: drawn from the schemas' definitions alone, so that a new schema shows up by itself (wiki page Reference/Schema map)."""
+"""The schema map: drawn from the schemas' definitions alone, so that a new schema shows up by itself (wiki page Schemas/index)."""
 import json
 import re
 from html.parser import HTMLParser

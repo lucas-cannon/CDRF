@@ -47,4 +47,4 @@ The walker comes out as the same file, to the last byte, as format 4.0's convert
 - [[Pipeline/Converters/index|Converters]]: parent
 - [[Output names]] · [[Sidecar]]: what it writes beside the XML
 - [[Reference/31 Rigid merging|§34 Rigid merging]] · [[Reference/32 Solver|§35 Solver]]: the two schemas made for it
-- [[Drives]]: the forces a drive gives in MuJoCo, and when strong damping is unstable
+- [[Concepts/Space/Node types/Drives|Drives]]: the forces a drive gives in MuJoCo, and when strong damping is unstable

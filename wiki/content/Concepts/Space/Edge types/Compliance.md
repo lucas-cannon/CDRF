@@ -30,5 +30,5 @@ and must report the emulation.
 
 ## Relates To
 - [[Concepts/Space/Edge types/index|Edge types]]: parent
-- [[Joints]]: the axes compliance leaves alone
+- [[Concepts/Space/Edge types/Joints|Joints]]: the axes compliance leaves alone
 - [[Sidecar]]: where reports go

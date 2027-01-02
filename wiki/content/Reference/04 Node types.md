@@ -43,7 +43,7 @@ What this is → [[Ports]]
 
 ### 6.2 Sites **E**
 <!-- wiki -->
-What this is → [[Sites]], [[Sensors]]
+What this is → [[Sites]], [[Concepts/Space/Node types/Sensors|Sensors]]
 <!-- /wiki -->
 
 `sites` maps a site id to a frame (inline `xyz`/`rpy`/`quat`) plus, optionally:
@@ -162,7 +162,7 @@ and the scaled inertia is `I′ = tr(S′)·𝟙 − S′`. For uniform `s`: `un
 
 ### 6.4 Drives **E**
 <!-- wiki -->
-What this is → [[Drives]]
+What this is → [[Concepts/Space/Node types/Drives|Drives]]
 <!-- /wiki -->
 
 `drives` maps a drive name to an actuator; `main` is the one a joint uses unless it names another (§7.2).
@@ -218,5 +218,5 @@ node floats) or an anchor:
 ## Relates To
 - [[Reference/index|Reference]]: parent
 - [[Concepts/Space/Node types/index|Node types]]: in plain words
-- [[Ports]] · [[Sites]] · [[Sensors]] · [[Concepts/Space/Node types/Body/index|Body]] · [[Drives]] · [[Anchors]] · [[Root]]
+- [[Ports]] · [[Sites]] · [[Concepts/Space/Node types/Sensors|Sensors]] · [[Concepts/Space/Node types/Body/index|Body]] · [[Concepts/Space/Node types/Drives|Drives]] · [[Anchors]] · [[Root]]
 <!-- /wiki -->

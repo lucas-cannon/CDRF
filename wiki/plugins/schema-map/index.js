@@ -1,4 +1,4 @@
-// Quartz plugin: gives the page "Reference/Schema map" its colours and its clicks. Both files belong to the Python package,
+// Quartz plugin: gives the page "Schemas/index" its colours and its clicks. Both files belong to the Python package,
 // which also puts them in the page it writes for a user's own schemas (src/cdrf/schema_map.py).
 import { readFileSync } from "node:fs";
 

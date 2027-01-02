@@ -1,16 +1,17 @@
 ---
-title: Schema map
-tags: [leaf]
+title: Schemas
+summary: "How the schemas that come with `cdrf` fit together: which builds on which, and what each adds to which part of a file."
+source:
+  - src/cdrf/schema_map.py
+  - src/cdrf/schema_map.css
+  - src/cdrf/schema_map.js
+  - src/cdrf/standard/__init__.py
 ---
-## Summary
-How the schemas that come with `cdrf` fit together: which builds on which, and what each adds to which part of a file.
-
-## Details
 An arrow points at what a schema **builds on**, so `graph`, which most of the others need, is on the left. An arrow that
 follows from others is left out: `joints` also names `graph`, but `frames` already needs it.
 
-Click a schema to see what it needs, what needs it, and what it holds; click it again to see all of them. The buttons light
-up a [[Reference/11 Schemas|named set]], or the schemas that put fields on one part of a file. The table below the picture follows.
+Click a schema to see what it needs, what needs it, what it holds, and a link to its page; click it again to see all of them. The
+buttons light up a [[Schemas/Sets|named set]], or the schemas that put fields on one part of a file. The table below the picture follows.
 
 With a schema picked, tick **Show fields** to see its single fields: on the left what they point at in other schemas, on the
 right the fields of other schemas that point at it. `stops` in `joint_limits`, for one, points at `joints`, which names the
@@ -67,7 +68,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </div>
 <p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span> <button type="button" class="sm-tick" role="checkbox" aria-checked="false">Show fields</button></p>
 <section class="sm-card" data-card="graph">
-<p><strong>graph</strong> 1.0 · <a href="08-Graph">Reference</a><br>Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.</p>
+<p><strong>graph</strong> 1.0 · <a href="Schemas/graph">its page</a><br>Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="graph" viewBox="0 0 538 358" width="538" style="min-width:538px" role="group" aria-label="The fields of graph, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="80" width="203" height="198" rx="6" fill="none" stroke="currentColor"/>
@@ -160,7 +161,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="solver">
-<p><strong>solver</strong> 1.0 · <a href="32-Solver">Reference</a><br>How a simulator should step this robot, in terms that simulators share.</p>
+<p><strong>solver</strong> 1.0 · <a href="Schemas/solver">its page</a><br>How a simulator should step this robot, in terms that simulators share.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="solver" viewBox="0 0 170 126" width="170" style="min-width:170px" role="group" aria-label="The fields of solver, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="8" width="154" height="110" rx="6" fill="none" stroke="currentColor"/>
@@ -188,7 +189,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="components">
-<p><strong>components</strong> 1.0 · <a href="14-Components">Reference</a><br>Named groups of parts on a robot, such as its fingers.</p>
+<p><strong>components</strong> 1.0 · <a href="Schemas/components">its page</a><br>Named groups of parts on a robot, such as its fingers.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="components" viewBox="0 0 387 60" width="387" style="min-width:387px" role="group" aria-label="The fields of components, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="165" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -214,7 +215,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="frames">
-<p><strong>frames</strong> 1.0 · <a href="15-Frames">Reference</a><br>Where things are: the pose of each port, how the two ports of a join sit, and which parts are held to the world.</p>
+<p><strong>frames</strong> 1.0 · <a href="Schemas/frames">its page</a><br>Where things are: the pose of each port, how the two ports of a join sit, and which parts are held to the world.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="frames" viewBox="0 0 748 314" width="748" style="min-width:620px" role="group" aria-label="The fields of frames, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="102" width="165" height="110" rx="6" fill="none" stroke="currentColor"/>
@@ -307,7 +308,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="rigid_merging">
-<p><strong>rigid_merging</strong> 1.0 · <a href="31-Rigid-merging">Reference</a><br>Which parts a simulator may merge into one body with the part they are rigidly joined to.</p>
+<p><strong>rigid_merging</strong> 1.0 · <a href="Schemas/rigid_merging">its page</a><br>Which parts a simulator may merge into one body with the part they are rigidly joined to.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="rigid_merging" viewBox="0 0 206 60" width="206" style="min-width:206px" role="group" aria-label="The fields of rigid_merging, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="8" width="190" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -330,7 +331,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="sensors">
-<p><strong>sensors</strong> 1.0 · <a href="28-Sensors">Reference</a><br>Sensors on a part, and where on it they are.</p>
+<p><strong>sensors</strong> 1.0 · <a href="Schemas/sensors">its page</a><br>Sensors on a part, and where on it they are.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="sensors" viewBox="0 0 388 60" width="388" style="min-width:388px" role="group" aria-label="The fields of sensors, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="120" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -359,7 +360,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="joints">
-<p><strong>joints</strong> 1.0 · <a href="23-Joints">Reference</a><br>How the two parts of a join can move against each other, and how a part held to the world can move against it.</p>
+<p><strong>joints</strong> 1.0 · <a href="Schemas/joints">its page</a><br>How the two parts of a join can move against each other, and how a part held to the world can move against it.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="joints" viewBox="0 0 834 366" width="834" style="min-width:620px" role="group" aria-label="The fields of joints, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="132" width="158" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -446,7 +447,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="mass">
-<p><strong>mass</strong> 1.0 · <a href="19-Mass">Reference</a><br>What a part weighs: its mass, centre of mass and inertia, as stated.</p>
+<p><strong>mass</strong> 1.0 · <a href="Schemas/mass">its page</a><br>What a part weighs: its mass, centre of mass and inertia, as stated.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="mass" viewBox="0 0 396 104" width="396" style="min-width:396px" role="group" aria-label="The fields of mass, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="30" width="128" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -481,7 +482,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="symmetries">
-<p><strong>symmetries</strong> 1.0 · <a href="30-Symmetries">Reference</a><br>The turns that leave a part the same, so that two ways of attaching it can be known to make one robot.</p>
+<p><strong>symmetries</strong> 1.0 · <a href="Schemas/symmetries">its page</a><br>The turns that leave a part the same, so that two ways of attaching it can be known to make one robot.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="symmetries" viewBox="0 0 411 82" width="411" style="min-width:411px" role="group" aria-label="The fields of symmetries, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="158" height="66" rx="6" fill="none" stroke="currentColor"/>
@@ -517,7 +518,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="shapes">
-<p><strong>shapes</strong> 1.0 · <a href="16-Shapes">Reference</a><br>The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name.</p>
+<p><strong>shapes</strong> 1.0 · <a href="Schemas/shapes">its page</a><br>The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="shapes" viewBox="0 0 654 256" width="654" style="min-width:620px" role="group" aria-label="The fields of shapes, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="106" width="120" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -576,7 +577,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="drives">
-<p><strong>drives</strong> 1.0 · <a href="27-Drives">Reference</a><br>What turns or slides the joints: motors and other actuators, each with a pointer to its joint.</p>
+<p><strong>drives</strong> 1.0 · <a href="Schemas/drives">its page</a><br>What turns or slides the joints: motors and other actuators, each with a pointer to its joint.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="drives" viewBox="0 0 564 118" width="564" style="min-width:564px" role="group" aria-label="The fields of drives, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -617,7 +618,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="joint_limits">
-<p><strong>joint_limits</strong> 1.0 · <a href="24-Joint-limits">Reference</a><br>How far, how hard and how fast a joint may go, whether or not anything drives it.</p>
+<p><strong>joint_limits</strong> 1.0 · <a href="Schemas/joint_limits">its page</a><br>How far, how hard and how fast a joint may go, whether or not anything drives it.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="joint_limits" viewBox="0 0 579 148" width="579" style="min-width:579px" role="group" aria-label="The fields of joint_limits, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="52" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -671,7 +672,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="joint_dynamics">
-<p><strong>joint_dynamics</strong> 1.0 · <a href="25-Joint-dynamics">Reference</a><br>What resists a joint&#x27;s motion: damping, dry friction and the inertia of its rotor.</p>
+<p><strong>joint_dynamics</strong> 1.0 · <a href="Schemas/joint_dynamics">its page</a><br>What resists a joint&#x27;s motion: damping, dry friction and the inertia of its rotor.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="joint_dynamics" viewBox="0 0 579 104" width="579" style="min-width:579px" role="group" aria-label="The fields of joint_dynamics, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="30" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -707,7 +708,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="springs">
-<p><strong>springs</strong> 1.0 · <a href="26-Springs">Reference</a><br>Springs that pull a joint towards a value.</p>
+<p><strong>springs</strong> 1.0 · <a href="Schemas/springs">its page</a><br>Springs that pull a joint towards a value.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="springs" viewBox="0 0 564 60" width="564" style="min-width:564px" role="group" aria-label="The fields of springs, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="229" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -737,7 +738,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="collision">
-<p><strong>collision</strong> 1.0 · <a href="18-Collision">Reference</a><br>What can touch what: which shapes of a part collide, and which parts are never checked against each other.</p>
+<p><strong>collision</strong> 1.0 · <a href="Schemas/collision">its page</a><br>What can touch what: which shapes of a part collide, and which parts are never checked against each other.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="collision" viewBox="0 0 471 148" width="471" style="min-width:471px" role="group" aria-label="The fields of collision, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="12" width="203" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -792,7 +793,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="visual">
-<p><strong>visual</strong> 1.0 · <a href="17-Visual">Reference</a><br>How a part looks: which of its shapes are drawn, and their colour or texture.</p>
+<p><strong>visual</strong> 1.0 · <a href="Schemas/visual">its page</a><br>How a part looks: which of its shapes are drawn, and their colour or texture.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="visual" viewBox="0 0 429 60" width="429" style="min-width:429px" role="group" aria-label="The fields of visual, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="8" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -823,7 +824,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="materials">
-<p><strong>materials</strong> 1.0 · <a href="20-Materials">Reference</a><br>What a part&#x27;s shapes are made of. A material has a density; other schemas add to it.</p>
+<p><strong>materials</strong> 1.0 · <a href="Schemas/materials">its page</a><br>What a part&#x27;s shapes are made of. A material has a density; other schemas add to it.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="materials" viewBox="0 0 462 82" width="462" style="min-width:462px" role="group" aria-label="The fields of materials, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="19" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -860,7 +861,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="limit_sweep">
-<p><strong>limit_sweep</strong> 1.0 · <a href="29-Limit-sweep">Reference</a><br>How the limits of a join in a robot were found: by moving its joint until parts touch.</p>
+<p><strong>limit_sweep</strong> 1.0 · <a href="Schemas/limit_sweep">its page</a><br>How the limits of a join in a robot were found: by moving its joint until parts touch.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="limit_sweep" viewBox="0 0 200 82" width="200" style="min-width:200px" role="group" aria-label="The fields of limit_sweep, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="8" width="184" height="66" rx="6" fill="none" stroke="currentColor"/>
@@ -882,7 +883,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="rigid_body">
-<p><strong>rigid_body</strong> 1.0 · <a href="22-Rigid-body">Reference</a><br>A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated.</p>
+<p><strong>rigid_body</strong> 1.0 · <a href="Schemas/rigid_body">its page</a><br>A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="rigid_body" viewBox="0 0 185 104" width="185" style="min-width:185px" role="group" aria-label="The fields of rigid_body, and those they are joined to">
 <g class="sm-fields picked"><rect x="8" y="8" width="169" height="88" rx="6" fill="none" stroke="currentColor"/>
@@ -912,7 +913,7 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </dl>
 </section>
 <section class="sm-card" data-card="contact">
-<p><strong>contact</strong> 1.0 · <a href="21-Contact">Reference</a><br>What happens where two shapes touch: friction, bounce and softness, of a material or of one shape.</p>
+<p><strong>contact</strong> 1.0 · <a href="Schemas/contact">its page</a><br>What happens where two shapes touch: friction, bounce and softness, of a material or of one shape.</p>
 <div class="sm-single"><div class="sm-scroll">
 <svg class="sm-links" data-fields="contact" viewBox="0 0 462 104" width="462" style="min-width:462px" role="group" aria-label="The fields of contact, and those they are joined to">
 <g class="sm-fields needs"><rect x="8" y="30" width="169" height="44" rx="6" fill="none" stroke="currentColor"/>
@@ -974,7 +975,34 @@ joints. Both come from the fields' types. Where a schema builds on another and n
 </div>
 <!-- /map -->
 
-### Your own schemas
+## Each schema
+In the order they build on each other:
+
+<!-- children -->
+- [[Schemas/Sets|Sets]]: A named set stands for a list of schemas, each in one version, so that a file can name them all at once.
+- [[Schemas/graph|graph]]: Parts with ports, joins between two ports, and relations over several parts or joins. It gives them no pose, joint or mass.
+- [[Schemas/solver|solver]]: How a simulator should step this robot, in terms that simulators share.
+- [[Schemas/components|components]]: Named groups of parts on a robot, such as its fingers.
+- [[Schemas/frames|frames]]: Where things are: the pose of each port, how the two ports of a join sit, and which parts are held to the world.
+- [[Schemas/rigid_merging|rigid_merging]]: Which parts a simulator may merge into one body with the part they are rigidly joined to.
+- [[Schemas/joints|joints]]: How the two parts of a join can move against each other, and how a part held to the world can move against it.
+- [[Schemas/mass|mass]]: What a part weighs: its mass, centre of mass and inertia, as stated.
+- [[Schemas/sensors|sensors]]: Sensors on a part, and where on it they are.
+- [[Schemas/shapes|shapes]]: The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name.
+- [[Schemas/symmetries|symmetries]]: The turns that leave a part the same, so that two ways of attaching it can be known to make one robot.
+- [[Schemas/collision|collision]]: What can touch what: which shapes of a part collide, and which parts are never checked against each other.
+- [[Schemas/drives|drives]]: What turns or slides the joints: motors and other actuators, each with a pointer to its joint.
+- [[Schemas/joint_dynamics|joint_dynamics]]: What resists a joint's motion: damping, dry friction and the inertia of its rotor.
+- [[Schemas/joint_limits|joint_limits]]: How far, how hard and how fast a joint may go, whether or not anything drives it.
+- [[Schemas/materials|materials]]: What a part's shapes are made of. A material has a density; other schemas add to it.
+- [[Schemas/springs|springs]]: Springs that pull a joint towards a value.
+- [[Schemas/visual|visual]]: How a part looks: which of its shapes are drawn, and their colour or texture.
+- [[Schemas/contact|contact]]: What happens where two shapes touch: friction, bounce and softness, of a material or of one shape.
+- [[Schemas/limit_sweep|limit_sweep]]: How the limits of a join in a robot were found: by moving its joint until parts touch.
+- [[Schemas/rigid_body|rigid_body]]: A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated.
+<!-- /children -->
+
+## Your own schemas
 The same picture can be drawn with schemas of your own beside these, as a page that stands alone:
 
 ```bash
@@ -982,13 +1010,5 @@ python -m cdrf.schema_map my_robot.cdrf -o map.html
 ```
 
 It takes `.cdrf` files, whose spaces may bring schemas, and a schema's own JSON file. Those that don't come with `cdrf` have a dashed
-outline, and a button shows the ones each `.cdrf` file uses.
-
-### How it is made
-`python3 wiki/build_schema_map.py` draws the map from the schemas' definitions, so a new schema shows up without being added
-anywhere. Run it after changing one; a test fails when the page is stale.
-
-## Relates To
-- [[Reference/index|Reference]]: parent
-- [[Reference/11 Schemas|§14 Schemas]]: how a schema is defined, and what building on one means
-- [[Glossary]]: schema, builds on, named set
+outline, and a button shows the ones each `.cdrf` file uses. [[Reference/11 Schemas|§14 Schemas]] says how a schema is defined, and what
+building on one means.

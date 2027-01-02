@@ -14,6 +14,7 @@ from .schemas import Reading, Schema, choose, file_schema
 from .settings import Settings, Watch
 
 VERSION = "5.0"
+"""The version of the format that this package reads and writes."""
 _META = {"description", "authors", "license", "url"}
 
 

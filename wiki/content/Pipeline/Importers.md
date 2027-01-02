@@ -19,9 +19,9 @@ cdrf import hopper.xml -o hopper.cdrf     # every body a node type, every joint 
   them, an edge type and an edge. So the space can only rebuild the robot as it was, until you widen it.
 - **The file's meaning, not its text.** The MJCF importer compiles the file with MuJoCo first, so default classes,
   degrees and `fromto` are already worked out.
-- **Contacts.** MuJoCo's contact numbers become [[Materials]] and its contact bits [[Collision]] groups; what only
+- **Contacts.** MuJoCo's contact numbers become [[Concepts/Space/Materials|Materials]] and its contact bits [[Concepts/Space/Collision|Collision]] groups; what only
   MuJoCo has goes in [[Settings|`mujoco` settings]].
-- **Drives.** MuJoCo actuators, or URDF transmissions, become [[Drives]]; URDF mimics become [[Couplings]].
+- **Drives.** MuJoCo actuators, or URDF transmissions, become [[Concepts/Space/Node types/Drives|Drives]]; URDF mimics become [[Couplings]].
 - **What's left out** is reported: scene settings such as the timestep, tendons, keyframes, other sensors.
 - **Checked by a round trip.** Written back out by the matching converter (MJCF with `keep_bodies`), an imported robot
   moves as the original.

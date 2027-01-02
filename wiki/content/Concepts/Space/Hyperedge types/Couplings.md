@@ -57,5 +57,5 @@ turns 0.7 times as far as its proximal one (so `offset` is 0 and left out here):
 
 ## Relates To
 - [[Concepts/Space/Hyperedge types/index|Hyperedge types]]: parent
-- [[Joints]]: what is coupled
+- [[Concepts/Space/Edge types/Joints|Joints]]: what is coupled
 - [[Sidecar]]: where offsets are reported

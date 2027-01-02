@@ -1,6 +1,7 @@
 ---
 title: Writing a space
 tags: [leaf]
+summary: "A walk through writing a small space by hand, ending with a robot you can convert."
 ---
 ## Summary
 A walk through writing a small space by hand, ending with a robot you can convert. We'll build a two-part arm: a
@@ -19,7 +20,7 @@ fixed base and a link that swings on it.
 
 Every block below goes inside `space`, in place of the empty one of that name.
 
-**2. Add a material** so shapes have mass and grip. See [[Materials]].
+**2. Add a material** so shapes have mass and grip. See [[Concepts/Space/Materials|Materials]].
 
 ```json
 "material_types": {
@@ -27,7 +28,7 @@ Every block below goes inside `space`, in place of the empty one of that name.
 ```
 
 **3. Add the parts.** Each schema says one thing of a part, under its own name: which [[Ports|ports]] it has, where
-they are, its [[Shapes|shapes]], which of them collide, and what they are made of. `"rigid_body": {}` asks for a mass
+they are, its [[Concepts/Space/Node types/Body/Shapes|shapes]], which of them collide, and what they are made of. `"rigid_body": {}` asks for a mass
 worked out from the shapes. The link's length is a [[Features|feature]], so each link can have its own.
 
 ```json
@@ -50,7 +51,7 @@ worked out from the shapes. The link's length is a [[Features|feature]], so each
 ```
 
 **4. Allow the join.** One [[Concepts/Space/Edge types/index|edge type]], between a port of type `mount` and one of
-type `link_in`, with a hinge, its limits and a motor. See [[Joints]] and [[Drives]].
+type `link_in`, with a hinge, its limits and a motor. See [[Concepts/Space/Edge types/Joints|Joints]] and [[Concepts/Space/Node types/Drives|Drives]].
 
 ```json
 "edge_types": {

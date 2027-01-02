@@ -21,6 +21,12 @@ from .files import partial_hash, read, space_hash, update_files
 from .problems import Missing, NeedsRobot, NotFinished, Unavailable, ValidationError
 
 EXTENSIONS = {"mjcf": ".xml"}  # target, a module of `cdrf.convert` → what its file is called
+EXIT_CODES = {  # what `main` returns; the wiki's page lists them
+    0: "it worked, and there is nothing wrong",
+    1: "a problem in the file, a file that can't be read, or a robot that names another hash",
+    2: "the command was not written right",
+    3: "a robot, or the space, was not finished: it hit a limit",
+}
 
 
 def _check(args) -> int:
@@ -138,13 +144,10 @@ def _knob(d: dict) -> str:
     return " ".join([*parts, f"default {d['default']}"])
 
 
-def main(argv=None) -> int:
-    """Run one command and return its exit code: 1 for a problem, 2 for bad usage, 3 when a limit or a cancel left something unfinished.
-
-    - `argv`: arguments without the program name; `None` reads `sys.argv`.
-    """
-    parser = argparse.ArgumentParser(prog="cdrf", description="Check, hash, convert and summarise CDRF files.")
-    sub = parser.add_subparsers(dest="command", required=True)
+def parser() -> argparse.ArgumentParser:
+    """The command line: each command, with what it takes."""
+    top = argparse.ArgumentParser(prog="cdrf", description="Check, hash, convert and summarise CDRF files.")
+    sub = top.add_subparsers(dest="command", required=True)
     for name, run, text in (("check", _check, "list every problem; exit 1 if any, 3 if a robot was not finished"),
                             ("hash", _hash, "print the space hash; exit 1 if a robot names another"),
                             ("files", _files, "update the hashes in the space's files table"),
@@ -158,7 +161,15 @@ def main(argv=None) -> int:
             p.add_argument("-o", "--output", type=Path, help="default: the input with the target's extension")
             p.add_argument("--robot", help="the robot to convert; default: the file's only one")
             p.add_argument("--strict", action="store_true", help="refuse to emulate or drop anything")
-    args = parser.parse_args(argv)
+    return top
+
+
+def main(argv=None) -> int:
+    """Run one command and return its exit code: 1 for a problem, 2 for bad usage, 3 when a limit or a cancel left something unfinished.
+
+    - `argv`: arguments without the program name; `None` reads `sys.argv`.
+    """
+    args = parser().parse_args(argv)
     try:
         return args.run(args)
     except NotFinished as e:

@@ -16,5 +16,5 @@ VSim has no true cylinder: a `<cylinder>` collides and weighs like a capsule. CD
 
 ## Relates To
 - [[Decisions/index|Decisions]]: parent
-- [[Shapes]]: geometries
+- [[Concepts/Space/Node types/Body/Shapes|Shapes]]: geometries
 - [[VSim converter]]: where it happens

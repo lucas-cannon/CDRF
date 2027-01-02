@@ -1,0 +1,26 @@
+{
+  "generated": "by wiki/build_vocabulary.py, do not edit",
+  "core": {"fields": ["cdrf", "meta", "schemas", "space", "robots", "name", "hash", "path", "version", "optional", "description", "authors", "license", "url", "files", "parameters", "constraints", "on", "expr", "features", "type", "min", "max", "default", "unit", "values", "edge_types", "edges", "hyperedge_types", "hyperedges", "material_types", "node_types", "nodes"], "maps": ["schemas", "robots", "files", "parameters", "features", "edge_types", "edges", "hyperedge_types", "hyperedges", "material_types", "node_types", "nodes"], "refs": ["type"], "words": ["real", "integer", "bool", "enum", "string"], "exprs": ["expr"]},
+  "schemas": {
+    "collision": {"fields": ["collide", "collides_with", "convex", "exclude", "group", "groups", "node_types", "nodes", "shapes"], "maps": ["groups", "shapes"], "refs": ["node_types", "nodes"]},
+    "components": {"fields": ["node", "parts"], "maps": ["parts"], "refs": ["node"]},
+    "contact": {"fields": ["damping", "dynamic", "friction", "margin", "restitution", "rolling", "shapes", "static", "stiffness", "surface", "surfaces", "torsional"], "maps": ["shapes", "surfaces"], "refs": []},
+    "drives": {"fields": ["action_range", "control", "drives", "end", "gains", "gear", "joint", "kd", "ki", "kp", "time_constant"], "maps": ["drives"], "refs": ["end", "joint"]},
+    "frames": {"fields": ["anchor", "edge", "ends", "layout", "node", "parent", "ports", "position", "root", "rotation", "rpy", "xyz"], "maps": ["ends", "ports"], "refs": ["edge", "node", "parent"]},
+    "graph": {"fields": ["edge", "ends", "members", "node", "port", "port_type", "ports", "roles", "type"], "maps": ["ends", "members", "ports", "roles"], "refs": ["edge", "node", "port", "port_type", "type"]},
+    "joint_dynamics": {"fields": ["armature", "damping", "friction"], "maps": ["armature", "damping", "friction"], "refs": []},
+    "joint_limits": {"fields": ["effort", "limits", "range", "stops", "velocity"], "maps": ["effort", "limits", "range", "stops", "velocity"], "refs": []},
+    "joints": {"fields": ["axis", "initial", "joints", "moves", "order", "type", "zero_offset"], "maps": ["initial", "joints", "zero_offset"], "refs": ["moves", "order"]},
+    "limit_sweep": {"fields": ["swept_accuracy", "swept_step"], "maps": [], "refs": []},
+    "mass": {"fields": ["com", "inertia", "ixx", "ixy", "ixz", "iyy", "iyz", "izz", "total"], "maps": [], "refs": []},
+    "materials": {"fields": ["density", "material", "shapes"], "maps": ["shapes"], "refs": ["material"]},
+    "rigid_body": {"fields": ["com", "density", "inertia", "inertial", "mass", "solid"], "maps": [], "refs": []},
+    "rigid_merging": {"fields": ["merge"], "maps": [], "refs": []},
+    "sensors": {"fields": ["camera", "fov", "kind", "max_range", "noise", "pose", "resolution", "rpy", "sensors", "xyz"], "maps": ["sensors"], "refs": []},
+    "shapes": {"fields": ["box", "capsule", "cylinder", "ellipsoid", "file", "geometry", "length", "mesh", "pose", "radii", "radius", "rpy", "scale", "size", "sphere", "xyz"], "maps": ["geometry"], "refs": []},
+    "solver": {"fields": ["inertia", "integrator", "iterations", "mass", "stage", "timestep"], "maps": [], "refs": []},
+    "springs": {"fields": ["joints", "rest", "stiffness"], "maps": ["joints"], "refs": []},
+    "symmetries": {"fields": ["axis", "order", "round", "through", "turns"], "maps": [], "refs": []},
+    "visual": {"fields": ["color", "shapes", "texture"], "maps": ["shapes"], "refs": []}
+  }
+}
