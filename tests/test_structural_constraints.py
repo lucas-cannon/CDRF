@@ -68,7 +68,7 @@ def test_single_root_has_zero_depth_and_empty_graph_cannot_be_rooted():
 def test_tree_depth_ignores_coupling_hyperedges():
     from pathlib import Path
     import json
-    raw = json.loads((Path(__file__).parents[1] / "examples/gripper.cdrf").read_text())
+    raw = json.loads((Path(__file__).parents[1] / "old/gripper.cdrf").read_text())
     raw["space"].setdefault("constraints", []).append({"expr": "graph.depth() <= 100"})
     doc = cdrf.read(raw)
     doc = cdrf.edit.with_space(doc, doc.space)

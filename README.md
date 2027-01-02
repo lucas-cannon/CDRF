@@ -22,7 +22,8 @@ pip install git+https://github.com/WillSumerfield/CDRF.git
   [wiki/README.md](wiki/README.md))
 - [SPEC.md](SPEC.md): the Specification pages as one file, generated from them
 - [src/cdrf/standard/](src/cdrf/standard/): the standard schemas
-- [examples/walker.cdrf](examples/walker.cdrf): a planar walker in the new form. The other examples are still 4.0
+- [examples/walker.cdrf](examples/walker.cdrf): a planar walker. [examples/schemas/](examples/schemas/) adds to it what
+  it does not use of the standard schemas, and [examples/wiring/](examples/wiring/) is a schema written by hand
 
 ```python
 import cdrf

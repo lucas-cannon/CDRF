@@ -191,7 +191,7 @@ def test_strict_allows_a_coupling_and_its_offset(conv):
 
 @ALL
 def test_the_gripper_writes_its_couplings(conv):
-    b = conv.convert(cdrf.read(ROOT / "examples" / "gripper.cdrf"))
+    b = conv.convert(cdrf.read(ROOT / "old" / "gripper.cdrf"))
     dropped = [x["element"] for x in b.sidecar["report"]
                if x["action"] == "dropped" and x["element"].startswith("hyperedges/")]
     assert dropped == []

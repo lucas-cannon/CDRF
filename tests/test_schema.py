@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / "old" / "cdrf4" / "cdrf.schema.json").read_text())
 V = jsonschema.Draft202012Validator(SCHEMA)
 WALKER = json.loads((ROOT / "old" / "walker.cdrf").read_text())
-GRIPPER = json.loads((ROOT / "examples" / "gripper.cdrf").read_text())
+GRIPPER = json.loads((ROOT / "old" / "gripper.cdrf").read_text())
 
 
 def test_schema_is_valid_2020_12():

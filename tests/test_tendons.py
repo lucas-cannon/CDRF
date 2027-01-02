@@ -318,7 +318,7 @@ def test_a_robot_without_tendons_gets_none():
 
 def test_the_grippers_flexor_curls_its_finger_and_settles():
     """With MuJoCo's defaults, reeled in below its rest length."""
-    m = mujoco.MjModel.from_xml_string(mjcf.convert(cdrf.read(ROOT / "examples" / "gripper.cdrf")).xml)
+    m = mujoco.MjModel.from_xml_string(mjcf.convert(cdrf.read(ROOT / "old" / "gripper.cdrf")).xml)
     d = mujoco.MjData(m)
     d.actuator("t0").ctrl[0] = 0.05
     for _ in range(1500):
