@@ -116,7 +116,7 @@ An [[Schemas/graph|edge type]] says which ports may join. This one adds a hinge,
 ```
 <!-- /snippet -->
 
-Check what you have. A valid file prints nothing:
+Check what you have. A valid file prints no problems:
 
 ```bash
 cdrf check examples/arm.cdrf
@@ -152,7 +152,7 @@ base is the root, where the robot starts, and its anchor holds it to the world:
 ```
 <!-- /snippet -->
 
-Any change to the space gives another hash, so write it last.
+Most changes to the space give another hash, so write it last.
 
 ## 6. Convert
 ```bash
