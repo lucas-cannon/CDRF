@@ -42,7 +42,7 @@ The [[MJCF converter]] writes every body parallel to its [[Root|root]]'s node fr
 - [[Specification/01 Terms and files#2. Files|§2 Files]]: units
 
 ## Relates To
-- [[Concepts/index|Concepts]]: parent
+- [[Core/index|Core]]: parent
 - [[Ports]]: the frames edges attach to
 - [[Concepts/Space/Edge types/index|Edge types]]: how two ports sit in a join
 - [[Layout]]: where every part ends up

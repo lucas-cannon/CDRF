@@ -9,7 +9,7 @@ fixed base and a link that swings on it.
 
 ## Details
 **1. Name it, and name its schemas.** `rigid_body_sim` is a set that holds all a simulator of rigid bodies reads. See
-[[Concepts/Space/index|Space]].
+[[Core/A file|Space]].
 
 ```json
 {"cdrf": "5.0",
@@ -29,7 +29,7 @@ Every block below goes inside `space`, in place of the empty one of that name.
 
 **3. Add the parts.** Each schema says one thing of a part, under its own name: which [[Ports|ports]] it has, where
 they are, its [[Concepts/Space/Node types/Body/Shapes|shapes]], which of them collide, and what they are made of. `"rigid_body": {}` asks for a mass
-worked out from the shapes. The link's length is a [[Features|feature]], so each link can have its own.
+worked out from the shapes. The link's length is a [[Core/Values|feature]], so each link can have its own.
 
 ```json
 "node_types": {
@@ -84,7 +84,7 @@ defaulted, emulated or dropped. Here it says that MuJoCo has one sliding frictio
 its own numbers stand in for the contact values not stated.
 
 ### From here
-- A rule that a range can't say is a [[Constraints|constraint]].
+- A rule that a range can't say is a [[Core/How a schema works|constraint]].
 - A space that holds nothing but where parts are and how they move can name the smaller set `kinematics`, and needs no
   materials, shapes or masses.
 - Data of your own goes in a schema of your own, listed in the space's `files`: see
@@ -97,5 +97,5 @@ its own numbers stand in for the contact values not stated.
 
 ## Relates To
 - [[Guides/index|Guides]]: parent
-- [[Concepts/Space/index|Space]]: every part used here
+- [[Core/A file|Space]]: every part used here
 - [[Command line]]: check, hash, convert

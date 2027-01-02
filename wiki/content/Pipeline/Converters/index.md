@@ -17,7 +17,7 @@ mjcf.save(made, "out/walker.xml")   # out/walker.xml + out/walker.xml.json (the 
 - **Schemas.** A converter names the schemas it requires, and refuses a file that lacks one. An optional schema it
   does not know is reported; a required one is refused. Three are passed over in silence, since they hold nothing a
   simulator could use: `components`, `limit_sweep` and `symmetries`.
-- **Values.** It reads each value as it is in the end: see [[Resolve]]. It never meets an expression.
+- **Values.** It reads each value as it is in the end: see [[Core/Reading a robot|Reading a robot]]. It never meets an expression.
 - **Trees.** Each separate piece of a robot is a tree of bodies of its own under the world, starting at its [[Root]].
   An edge may be entered from either end.
 - **Merging.** Parts that can't move against each other become one body, unless a sensor needs the further one apart or
@@ -74,5 +74,5 @@ emulates it and reports that; or drops it and reports that.
 - [[Sidecar]]: what the target couldn't hold
 
 ## Relates To
-- [[Pipeline/index|Pipeline]]: parent
+- [[Core/index|Core]]: parent
 - [[One-way conversion]]: why runs never read back

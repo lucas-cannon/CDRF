@@ -5,13 +5,13 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 How values are written: expressions, what a name in one reads, features, type patterns, and which values a robot may set.
-Plain-words versions: [[Expressions]], [[Features]], [[Patterns]].
+Plain-words versions: [[Core/Values|Values]], [[Core/Expressions|Expressions]].
 <!-- /wiki -->
 ## 3. Values
 
 ### 3.1 Expressions
 <!-- wiki -->
-What this is → [[Expressions]]
+What this is → [[Core/Expressions|Expressions]]
 <!-- /wiki -->
 
 A field on one of the space's **types** holds a literal or an expression. A string containing `${…}` is an expression:
@@ -48,7 +48,7 @@ Starlark file is and how many there are, to stop runaways:
 
 ### 3.2 Scope
 <!-- wiki -->
-What this is → [[Expressions]]
+What this is → [[Core/Expressions|Expressions]]
 <!-- /wiki -->
 
 What a name reads in an expression on a type, or in a constraint:
@@ -73,7 +73,7 @@ What a name reads in an expression on a type, or in a constraint:
 
 ### 3.3 Features
 <!-- wiki -->
-What this is → [[Features]]
+What this is → [[Core/Values|Values]]
 <!-- /wiki -->
 
 A feature is declared in a type's `features`; a parameter, in the space's `parameters` in the same form. An instance sets
@@ -100,7 +100,7 @@ features in its own `features`.
 
 ### 3.4 Patterns
 <!-- wiki -->
-What this is → [[Patterns]]
+What this is → [[Core/Values|Values]]
 <!-- /wiki -->
 
 A field that selects types or items holds a list of patterns, and selects whatever any of them matches:
@@ -139,5 +139,5 @@ A field on a type is one of three:
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
-- [[Expressions]] · [[Features]] · [[Patterns]] · [[Feature values]]: what each is, in plain words
+- [[Core/Values|Values]] · [[Core/Expressions|Expressions]]: in plain words
 <!-- /wiki -->

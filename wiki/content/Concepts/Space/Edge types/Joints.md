@@ -2,7 +2,7 @@
 title: Joints
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on an [[Concepts/Space/Edge types/index|edge type]], or on a node type for a part that is
+> **Lives in:** the [[Core/A file|space]], on an [[Concepts/Space/Edge types/index|edge type]], or on a node type for a part that is
 > [[Anchors|anchored]]. An edge of a robot may set its own start and range.
 
 ## Summary

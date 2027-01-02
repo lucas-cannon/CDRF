@@ -2,7 +2,7 @@
 title: Edge types
 tags: [node]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]]. An edge type is a *permission*; an [[Edges|edge]] of a robot is one use
+> **Lives in:** the [[Core/A file|space]]. An edge type is a *permission*; an [[Edges|edge]] of a robot is one use
 > of it.
 
 ## Summary
@@ -42,10 +42,10 @@ Then each edge in the walker names the rule it follows:
 - **How they move.** `joints` gives the join one joint or several in series; without it the join is rigid. Limits,
   damping, springs and [[Concepts/Space/Node types/Drives|Drives]] are in schemas beside it. See [[Concepts/Space/Edge types/Joints|Joints]].
 - **Whether they touch.** `"collision": {"collide": true}` lets the two parts collide. By default they don't.
-- **Only for some settings.** A join that depends on the parts' features is restricted by a [[Constraints|constraint]]
+- **Only for some settings.** A join that depends on the parts' features is restricted by a [[Core/How a schema works|constraint]]
   on the edge type, which reads `lower.length` and the like.
 
-Edge types also take their own [[Features]], set on each edge.
+Edge types also take their own [[Core/Values|Features]], set on each edge.
 
 **Pose.** With `P` the pose of each end's port on its part and `E` that of each end in the join frame, part 2's frame
 in part 1's, at rest, is
@@ -89,7 +89,7 @@ How `collide` carries over is on [[Concepts/Space/Collision|Collision]]. The con
 - [[Concepts/Space/Edge types/Joints|Joints]]: how a join moves
 
 ## Relates To
-- [[Concepts/Space/index|Space]]: parent
+- [[Core/A file|Space]]: parent
 - [[Edges]]: one use of an edge type, in a robot
 - [[Ports]]: what edge types join
 - [[Concepts/Space/Node types/Drives|Drives]]: motors, on the edge type whose joint they drive

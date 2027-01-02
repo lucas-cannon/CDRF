@@ -2,7 +2,7 @@
 title: Drives
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on the [[Concepts/Space/Edge types/index|edge type]] whose joint it drives, or on a
+> **Lives in:** the [[Core/A file|space]], on the [[Concepts/Space/Edge types/index|edge type]] whose joint it drives, or on a
 > [[Concepts/Space/Node types/index|node type]] for a joint to the world.
 
 ## Summary

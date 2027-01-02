@@ -2,7 +2,7 @@
 title: Sensors
 tags: [leaf]
 ---
-> **Lives in:** the [[Concepts/Space/index|space]], on a [[Concepts/Space/Node types/index|node type]].
+> **Lives in:** the [[Core/A file|space]], on a [[Concepts/Space/Node types/index|node type]].
 
 ## Summary
 A sensor is what a part senses, and where on it. It tells the controller something the joints don't: a `touch` sensor
