@@ -9,6 +9,7 @@ import sys
 import pytest
 
 import cdrf
+from cdrf import schema_map
 from cdrf.convert import mjcf
 from newform import EXAMPLE, ROOT, problems, schema
 
@@ -17,7 +18,9 @@ sys.path.insert(0, str(ROOT / "wiki"))
 import build  # noqa: E402
 import build_code_map  # noqa: E402
 import build_glossary  # noqa: E402
+import build_schema_map  # noqa: E402
 import build_schemas  # noqa: E402
+import build_sidebar  # noqa: E402
 import build_snippets  # noqa: E402
 import check_length  # noqa: E402
 import pages  # noqa: E402
@@ -70,9 +73,51 @@ def test_every_schema_has_a_page_and_a_new_one_gets_one(monkeypatch):
     for name in (*cdrf.standard_schemas(), "wiring"):
         assert site.front(build_schemas.page(name))["title"] == name
     text = site.read(build_schemas.page("wiring"))
-    assert "| `plugs.*.pins` | integer, ≥ 1 | **required** | how many \\| of them |" in text
-    assert "s_wiring --> s_joints" in text and "s_wiring --> s_graph" not in text
-    assert "[[Schemas/wiring\\|wiring]]" in site.read(build_schemas.page("joints"))
+    assert "<td><code>plugs.*.pins</code></td><td>integer, ≥ 1</td><td><strong>required</strong></td><td>how many | of them</td>" in text
+    assert '<a href="Schemas/wiring">wiring</a>' in site.read(build_schemas.page("joints"))
+    build_sidebar.make(site)
+    assert "Schemas/wiring.md" in hidden(site.read(build_sidebar.CONFIG))
+
+
+def test_a_page_and_a_card_say_the_same_of_a_schema():
+    """Both come from `describe`; only their links differ, and a page has an example too."""
+    def bare(html):
+        return re.sub(r"</?a\b[^>]*>", "", "\n".join(html))
+    known, drawn = cdrf.standard_schemas(), bare([schema_map.draw(cdrf.standard_schemas())])
+    for name, s in known.items():
+        text = bare([pages.Site().read(build_schemas.page(name))])
+        said, *rest = schema_map.describe(s, known, build_schemas.linked(s))
+        top = pages.by_hand(pages.Site().read(build_schemas.page(name)), ["schema"]).strip()
+        assert (bare(said.html) in text) is not bool(top), f"{name}: its description is there unless a top is written by hand"
+        for title, level, html in rest:
+            assert bare(html) in text and bare(html) in drawn, (name, title)
+            assert not title or f"\n{'#' * (level + 1)} {title}\n" in text
+
+
+# --- the map, and what leads to a schema's page -----------------------------------------------------------------------
+def hidden(config):
+    """The pages that the sidebar leaves out."""
+    function = json.loads(re.search(r"filterFn: (.*)", config)[1])
+    return json.loads(re.search(r"!(\[.*?\])", function)[1])
+
+
+def test_the_sidebar_leaves_out_the_page_of_each_schema_and_no_other():
+    config = build_sidebar.CONFIG.read_text()
+    assert hidden(config) == [f"Schemas/{n}.md" for n in sorted(cdrf.standard_schemas())]
+    assert 'node.slugSegment !== \\"tags\\"' in config, "as Quartz does by itself"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+@pytest.mark.parametrize("options, opens", [("", "true"), ("{linksOpenMap: false}", "false")])
+def test_the_plugin_of_the_map_knows_the_schemas_and_has_a_switch(options, opens):
+    plugin = (ROOT / "wiki" / "plugins" / "schema-map" / "index.js").as_uri()
+    made = subprocess.run(["node", "--input-type=module", "-e", f"""import make from {json.dumps(plugin)};
+        const scripts = make({options}).externalResources().js.map((s) => s.script);
+        for (const s of scripts) new Function(s);  // it can be read
+        console.log(scripts[0]);"""], capture_output=True, text=True)
+    assert made.returncode == 0, made.stderr
+    assert json.loads(re.search(r"const schemas = (.*);", made.stdout)[1]) == sorted(cdrf.standard_schemas())
+    assert f"const linksOpenMap = {opens};" in made.stdout
 
 
 def test_what_is_written_above_a_schema_stays():

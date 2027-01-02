@@ -199,6 +199,11 @@ def link(path: Path, label: str, part: str = "") -> str:
     return f"[[{path.relative_to(CONTENT).with_suffix('').as_posix()}{'#' + part if part else ''}|{label}]]"
 
 
+def slug(heading: str) -> str:
+    """What Quartz calls a heading of plain words in an address."""
+    return heading.lower().replace(" ", "-")
+
+
 def plain(text: str) -> str:
     """Text from a description or docstring as Markdown: what would mean something else there is escaped, but for `code`.
     References to a section of the spec are left out."""

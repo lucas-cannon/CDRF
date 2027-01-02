@@ -57,7 +57,7 @@ def test_every_standard_schema_and_set_is_there():
 def test_a_new_schema_shows_up_by_itself():
     text = schema_map.draw({**cdrf.standard_schemas(), "wiring": NEW})
     assert "wiring" in boxes(text)
-    assert ">cable types</th>" in text and "gauge" in text
+    assert ">cable types</th>" in text and ">On cable types</h4>" in text and "gauge" in text
     assert "how thick &lt;b&gt;it&lt;/b&gt; is" in text and "<b>" not in text
     needs = next(a["data-needs"] for a in Page(text).having("data-needs") if a["data-schema"] == "wiring")
     assert set(needs.split()) == {"graph", "frames", "joints"}
@@ -161,10 +161,45 @@ def test_a_new_schemas_fields_show_up_in_the_pictures_of_those_it_points_at():
 
 def test_what_needs_a_schema_without_pointing_at_it_is_said():
     text = schema_map.draw(cdrf.standard_schemas())
-    card = text[text.index('data-card="rigid_body"'):].partition("</section>")[0]
-    line = re.search(r"no field of its own points at them:(.*?)</p>", card)[1]
+    line = re.search(r"no field of its own points at them:(.*?)</p>", card(text, "rigid_body"))[1]
     assert re.findall('data-pick="([^"]*)"', line) == ["collision", "mass", "materials", "shapes", "visual"]
     assert 'data-pick="graph"' not in line, "its fields are on node types, so that one is used"
+
+
+# --- what is said of one schema ---------------------------------------------------------------------------------------
+def card(text, name):
+    return text[text.index(f'<section class="sm-card" data-card="{name}"'):].partition("</section>")[0]
+
+
+def test_a_card_holds_all_that_is_said_of_a_schema():
+    known = {**cdrf.standard_schemas(), "wiring": NEW}
+    text = schema_map.draw(known)
+    for name, s in known.items():
+        parts = schema_map.describe(s, known, schema_map._to_card)
+        assert all("\n".join(p.html) in card(text, name) for p in parts)
+        assert [p.title for p in parts if p.title] == re.findall(r"<h[34][^>]*>(.*?)</h[34]>", card(text, name))
+
+
+def test_a_cards_links_stay_on_the_page():
+    text = schema_map.draw(cdrf.standard_schemas())
+    page = Page(text)
+    ids = [a["id"] for a in page.having("id")]
+    assert len(ids) == len(set(ids))
+    assert {a["href"][1:] for a in page.having("href")} <= set(ids)
+    assert '<a href="#frames/value-types" data-pick="frames">frames.Point</a>' in card(text, "mass")
+    assert "rigid_body_sim 1.0</td>" in card(text, "mass"), "there is no card about the sets"
+
+
+def test_the_map_without_cards_has_a_place_for_a_page():
+    text = schema_map.draw(cdrf.standard_schemas(), cards=False)
+    assert Page(text) and text.count('<div class="sm-page"></div>') == 1
+    assert "data-card" not in text and "sm-links" not in text
+    assert "sm-page" not in schema_map.draw(cdrf.standard_schemas())
+
+
+def test_a_page_of_its_own_fetches_nothing():
+    text = schema_map.page("x", schema_map.draw(cdrf.standard_schemas()))
+    assert not re.search(r"fetch|spaNavigate|<link|src=", text)
 
 
 # --- schemas that do not come with cdrf -------------------------------------------------------------------------------

@@ -2,8 +2,8 @@
 
     python3 wiki/build_schema_map.py [--check]
 
-Only the region `map` is generated (by `src/cdrf/schema_map.py`); the rest of the page is written by hand. A schema links to
-its own page, which `build_schemas.py` makes. Needs the Python packages `cdrf` needs.
+Only the region `map` is generated (by `src/cdrf/schema_map.py`); the rest of the page is written by hand. The map here has no cards:
+`plugins/schema-map/wiki.js` loads the page of the schema picked, which `build_schemas.py` makes. Needs the Python packages `cdrf` needs.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ PAGE = pages.CONTENT / "Schemas" / "index.md"
 
 
 def make(site: pages.Site) -> None:
-    drawn = draw(standard_schemas(), links={n: f"Schemas/{n}" for n in standard_schemas()})
+    drawn = draw(standard_schemas(), cards=False)
     site.write(PAGE, pages.fill(site.read(PAGE), "map", lambda r: drawn))
 
 

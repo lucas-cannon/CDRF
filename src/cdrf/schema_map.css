@@ -1,7 +1,7 @@
 /* The schema map (schema_map.py), in the wiki and on a page of its own. The wiki's theme gives --light, --dark and so on. */
-.schema-map { --needs: #2f6fb0; --needed: #b8740f; }
-:root[saved-theme="dark"] .schema-map { --needs: #6aa6e0; --needed: #e3a646; }
-.schema-map .sm-scroll { overflow-x: auto; }
+.schema-map, .sm-single { --needs: #2f6fb0; --needed: #b8740f; }
+:root[saved-theme="dark"] :is(.schema-map, .sm-single) { --needs: #6aa6e0; --needed: #e3a646; }
+.sm-scroll { overflow-x: auto; }
 .schema-map button { font: inherit; font-size: 0.85em; color: var(--dark); background: none; border: 1px solid var(--gray); border-radius: 5px; padding: 0.1em 0.5em; cursor: pointer; }
 .schema-map button:hover { border-color: var(--dark); }
 .schema-map button[aria-pressed="true"] { color: var(--light); background: var(--dark); border-color: var(--dark); }
@@ -38,34 +38,37 @@
 .schema-map .sm-card { border: 1px solid var(--lightgray); border-radius: 6px; padding: 0 1em; margin: 0 0 1em; }
 .schema-map.ready .sm-card:not(.on) { display: none; }
 
-/* The single fields of the schema picked: what they point at on the left, what points at them on the right. */
-.schema-map .sm-links { display: block; max-width: 100%; height: auto; margin: 0 auto 0.5em; }
-.schema-map .sm-links text { font-size: 13px; fill: var(--dark); }
-.schema-map .sm-links .sm-where { font-size: 10.5px; fill: var(--darkgray); opacity: 0.75; }
-.schema-map .sm-links .sm-name text { font-weight: 600; }
-.schema-map .sm-fields > rect { stroke: var(--gray); }
-.schema-map .sm-fields.needs > rect { stroke: var(--needs); }
-.schema-map .sm-fields.needed > rect { stroke: var(--needed); }
-.schema-map .sm-fields.picked .sm-name rect { fill: var(--dark); }
-.schema-map .sm-fields.picked .sm-name text { fill: var(--light); }
-.schema-map .sm-name[data-pick] { cursor: pointer; }
-.schema-map .sm-name[data-pick]:focus { outline: none; }
-.schema-map .sm-name[data-pick]:hover text, .schema-map .sm-name[data-pick]:focus-visible text { text-decoration: underline; }
-.schema-map .sm-link { stroke: var(--needs); stroke-width: 1.3; }
-.schema-map .sm-link.needed { stroke: var(--needed); }
-.schema-map .sm-single p { font-size: 0.85em; margin: 0.3em 0; line-height: 2; }
+/* The single fields of one schema: what they point at on the left, what points at them on the right. Also on the schema's own page. */
+.sm-links { display: block; max-width: 100%; height: auto; margin: 0.5em auto; }
+.sm-links text { font-size: 13px; fill: var(--dark); }
+.sm-links .sm-where { font-size: 10.5px; fill: var(--darkgray); opacity: 0.75; }
+.sm-links .sm-name text { font-weight: 600; }
+.sm-fields > rect { stroke: var(--gray); }
+.sm-fields.needs > rect { stroke: var(--needs); }
+.sm-fields.needed > rect { stroke: var(--needed); }
+.sm-fields.picked .sm-name rect { fill: var(--dark); }
+.sm-fields.picked .sm-name text { fill: var(--light); }
+.sm-name[data-pick] { cursor: pointer; }
+.sm-name[data-pick]:focus { outline: none; }
+.sm-name[data-pick]:hover text, .sm-name[data-pick]:focus-visible text { text-decoration: underline; }
+.sm-link { stroke: var(--needs); stroke-width: 1.3; }
+.sm-link.needed { stroke: var(--needed); }
+.sm-single { margin: 0 0 1.5em; }
+.sm-single p { font-size: 0.85em; margin: 0.3em 0; }
 
-.schema-map dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.15em 1em; font-size: 0.9em; margin: 0 0 1em; }
-.schema-map dt { grid-column: 1; font-weight: 600; }
-.schema-map dd { grid-column: 2; margin: 0; }
-
-.schema-map table { font-size: 0.85em; border-collapse: collapse; margin: 0; }
-.schema-map th, .schema-map td { text-align: left; vertical-align: top; padding: 0.3em 0.6em; border-bottom: 1px solid var(--lightgray); }
-.schema-map td code { white-space: nowrap; }
+/* What each schema adds to each part of a file. */
+.sm-all table { font-size: 0.85em; border-collapse: collapse; margin: 0; }
+.sm-all th, .sm-all td { text-align: left; vertical-align: top; padding: 0.3em 0.6em; border-bottom: 1px solid var(--lightgray); }
+.sm-all td code { white-space: nowrap; }
 .schema-map.picking tr[data-row]:not(.on) { display: none; }
 
+/* A page of its own. */
 .schema-map-page { --light: #fff; --lightgray: #e5e5e5; --gray: #a8a8a8; --darkgray: #4e4e4e; --dark: #2b2b2b; color: var(--dark); background: var(--light); font: 16px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 2em auto; padding: 0 1em; }
 @media (prefers-color-scheme: dark) {
   .schema-map-page { --light: #161618; --lightgray: #393639; --gray: #707070; --darkgray: #d4d4d4; --dark: #ebebec; }
-  .schema-map-page .schema-map { --needs: #6aa6e0; --needed: #e3a646; }
+  .schema-map-page :is(.schema-map, .sm-single) { --needs: #6aa6e0; --needed: #e3a646; }
 }
+.schema-map-page a { color: inherit; text-decoration-color: var(--gray); }
+.sm-card h2, .sm-card h3, .sm-card h4 { margin: 1em 0 0.4em; }
+.sm-card table { display: block; overflow-x: auto; font-size: 0.85em; border-collapse: collapse; margin: 0 0 1em; }
+.sm-card th, .sm-card td { text-align: left; vertical-align: top; padding: 0.3em 0.6em; border-bottom: 1px solid var(--lightgray); }
