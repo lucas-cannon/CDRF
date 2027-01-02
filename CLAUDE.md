@@ -10,7 +10,7 @@ One page per thing, in `wiki/content/`; other pages link to it.
 | Section | Holds |
 |---|---|
 | `Core/` | how a file is read, checked and identified |
-| `Schemas/` | a generated page per standard schema, with an optional top written by hand |
+| `Schemas/` | a map; and a generated page per standard schema, with an optional top written by hand, read under the map (link to it as to any page) |
 | `Converters/` | a page per converter; the known gaps are a table in `index.md` |
 | `Guides/` | how to do a task |
 | `Decisions/` | a choice in the format: "**The choice.**", `## Why`, `## What it costs` |
