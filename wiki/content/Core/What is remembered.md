@@ -1,8 +1,10 @@
 ---
 title: What is remembered
-tags: [leaf]
+summary: "What an open space keeps from one robot to use in the next, which saves time and never changes an answer."
+source:
+  - src/cdrf/remember.py
+order: 7
 ---
-## Summary
 An open space keeps work from one robot to use in the next. Each schema's Starlark is loaded once, and a part or a join
 seen before is not worked out or checked again. This saves time and never changes an answer.
 
@@ -12,7 +14,6 @@ file.robot(first)     # all of it is worked out and checked
 file.robot(second)    # only what is new in it
 ```
 
-## Details
 ```mermaid
 flowchart LR
     R(["A robot is read"]) --> Q{"Each part and join:<br/>seen before?"}
@@ -22,8 +23,8 @@ flowchart LR
     R --> A["The robot as a whole,<br/>such as graph.is_tree():<br/>always done"]
 ```
 
-### The same part
-A part is the same when its type, what the robot sets on it and the [[Parameters|parameters]] it reads are the same. That
+## The same part
+A part is the same when its type, what the robot sets on it and the [[Core/Values|parameters]] it reads are the same. That
 is a **configured type**. Its id, and what it is joined to, do not count.
 
 | Robot | Part | Is |
@@ -36,7 +37,7 @@ is a **configured type**. Its id, and what it is joined to, do not count.
 
 A value left at its default and the same value written out count as two.
 
-### The same join
+## The same join
 A **join** is an edge with the nodes at its ends, or a hyperedge with its members. Which port is at which end always counts.
 The rest depends on what the answer read:
 
@@ -48,13 +49,13 @@ The rest depends on what the answer read:
 
 For a rule on an edge the ids count too, since the rule is given them.
 
-### Never used again
+## Never used again
 - **A failure.** Only a valid robot leaves anything.
 - **A check that `check=False` skipped.** It never counts as passed.
 - **What passed under looser limits** than this robot's, on steps, call depth or modules.
 - **Anything that read the whole robot.**
 
-### Settings
+## Settings
 ```python
 speed = cdrf.Speed(remember="checks", max_remembered=1000)
 file = cdrf.read(path, settings=cdrf.Settings(speed=speed))
@@ -70,7 +71,7 @@ file = cdrf.read(path, settings=cdrf.Settings(speed=speed))
 At most `max_remembered` parts are kept, 5,000 by default, and as many answers about joins. `remember_joins=False` keeps
 no joins. The other settings are in [[Python API]].
 
-### Writing rules narrowly
+## Writing rules narrowly
 Put a rule on the smallest thing it is about, and ask for the robot only when you need it.
 
 | Remembered | Runs in every robot |
@@ -85,12 +86,6 @@ Put a rule on the smallest thing it is about, and ask for the robot only when yo
 - A schema's Python must give the same result for the same input. `Diagnostics(verify_remembered=True)` tests that.
 - An open space belongs to one thread. What it remembers goes when it is closed.
 
-## Reference
-- [[Specification/11 Schemas#14.4 Python: derived values and changes|§14.4 Derived values and changes]]
-- [[Specification/11 Schemas#14.5 Starlark: rules and functions|§14.5 Rules and functions]]
+**Code:** `src/cdrf/remember.py`
 
-## Relates To
-- [[Pipeline/index|Pipeline]]: parent
-- [[Resolve]]: how the values that are remembered are worked out
-- [[Python API]]: the settings
-- [[Parameters]]: what a configured type may depend on
+**Exact rules:** [[Specification/11 Schemas|Specification: Schemas]]
