@@ -182,3 +182,14 @@ code[data-json-noted] > [data-line] {
   margin-top: 0.4rem;
   font-size: 0.8rem;
 }
+
+// ── Diagrams: Mermaid cannot read the theme's hsl(calc(…)) colours ──
+// The theme works these two out with calc(); Mermaid then stops and the diagram stays as text.
+// These are the same colours, said plainly. `html` makes the rules win over the theme's own.
+html:root:root {
+  --tertiary: rgb(166, 138, 249);
+}
+html:root:root[saved-theme="dark"] {
+  --secondary: rgb(166, 138, 249);
+  --tertiary: rgb(197, 182, 252);
+}
