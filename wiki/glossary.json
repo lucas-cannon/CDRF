@@ -13,7 +13,7 @@
   "Joint": "One way that two joined parts, or a part and the world, can move against each other: a turn or a slide.",
   "Layout": "Where every part of a robot is in the world, at rest.",
   "Material": "What a shape is made of: how dense it is, and how it touches others.",
-  "Named set": "A name for several schemas, such as `rigid_body_sim`, so that a file need not name each.",
+  "Named set": {"is": "A name for several schemas, such as `rigid_body_sim`, so that a file need not name each.", "at": "Schemas/index"},
   "Node": "One part of a robot. Its node type, in the space, says what it is.",
   "Parameter": "A knob of the whole space, with one value for each robot, such as the walker's `scale`.",
   "Partial hash": "The hash of the part of a space that a program knows, when it lacks an optional schema. It never passes for the space hash.",

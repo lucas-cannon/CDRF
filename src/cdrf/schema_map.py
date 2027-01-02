@@ -22,14 +22,14 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping, NamedTuple
 
 from .problems import loads
-from .schemas import FieldSpec, Schema, SchemaError, Type, choose, named_sets, schema_from_file, standard_schemas
+from .schemas import STANDARD, FieldSpec, Schema, SchemaError, Type, choose, named_sets, schema_from_file, standard_schemas
 
 HERE = Path(__file__).parent
 HEIGHT, GAP, BETWEEN, EDGE = 32, 14, 46, 8  # of a box; between boxes of a column; between columns; round the picture
 LETTER, SMALL = 7.6, 6.2  # the width to allow for a letter in a box, and for one of the small text beside a field
 ROW, ACROSS = 22, 90  # of a picture of fields: the height of a field, and the room for the arrows
 SETS = ""  # asks a `Link` for what there is about the named sets, as no schema has this name
-Link = Callable[[str, str, str], str]  # (a schema, what the link says, a heading there or "") -> the link as HTML
+Link = Callable[[str, str, str], str]  # (a schema, what the link says, a heading or a set there, or "") -> the link as HTML
 
 
 # --- what builds on what ---------------------------------------------------------------------------------------------
@@ -298,6 +298,16 @@ def _sets(schemas: Mapping[str, Schema]) -> dict[str, Iterable[str]]:
     return {f"{n} {v}": held for n, vs in named_sets().items() for v, held in vs.items() if set(held) <= set(schemas)}
 
 
+def _set_anchor(name: str) -> str:
+    """What the address of the map calls a set, as in `set-kinematics-1-0`: no name of a schema has a dash."""
+    return "set-" + re.sub(r"[ .]", "-", name)
+
+
+def _said_of_sets() -> dict[str, str]:
+    """What each named set says of itself."""
+    return {n: loads((STANDARD / "sets" / f"{n}.json").read_bytes())["description"] for n in named_sets()}
+
+
 def about(s: Schema, schemas: Mapping[str, Schema]) -> About:
     defined = {f.name: f for f in ast.parse(s.source.source if s.source else b"").body if isinstance(f, ast.FunctionDef)}
     docs = {n: ast.get_docstring(f) or "" for n, f in defined.items()}
@@ -413,7 +423,7 @@ def describe(s: Schema, schemas: Mapping[str, Schema], link: Link) -> list[Part]
     out = [Part("", 1, [f"<p>{_text(first[:1].upper() + first[1:])}</p>"] if first else []),
            Part("", 1, [*_grid(["Version", "Builds on", "Needed by", "In the sets"],
                                   [[s.raw["version"], _names(s.builds_on, link) or "nothing", _names(a.needed_by, link) or "nothing",
-                                    ", ".join(link(SETS, n, "") for n in a.sets) or "none"]]), *_fields(s, schemas, link)])]
+                                    ", ".join(link(SETS, n, _set_anchor(n)) for n in a.sets) or "none"]]), *_fields(s, schemas, link)])]
     if s.kinds:
         out.append(Part("Kinds of element", 1, _grid(["Kind", "What it is", "Types in", "Instances in"], [
             [_said(k), _text(d.get("description", "")), _code(d["types"]), _code(d["instances"]) if "instances" in d else "—"] for k, d in s.kinds.items()])))
@@ -492,13 +502,17 @@ def draw(schemas: Mapping[str, Schema], groups: Mapping[str, Iterable[str]] = {}
     at, _ = arrange(schemas)
     order = sorted(schemas, key=lambda n: at[n])
     out = ['<div class="schema-map">']
-    for title, buttons in (("Show", groups), ("Set", sets), ("Adds fields to", adds)):
+    said = _said_of_sets()
+    about_set = {n: f' data-set="{_set_anchor(n)}" title="{escape(said[n.rpartition(" ")[0]])}"' for n in sets}
+    for title, buttons, more in (("Show", groups, {}), ("Set", sets, about_set), ("Adds fields to", adds, {})):
         if buttons:
             out.append(f'<p class="sm-buttons">{title}: ' + " ".join(
-                f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false">{escape(name)}</button>' for name, held in buttons.items()) + "</p>")
+                f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false"{more.get(name, "")}>{escape(name)}</button>'
+                for name, held in buttons.items()) + "</p>")
     out += ['<div class="sm-scroll">', *_picture(schemas, set(own)), "</div>",
             '<p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span>'
-            + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>"]
+            + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>",
+            '<p class="sm-said" aria-live="polite"></p>']
     out += [line for n in order for line in _card(schemas[n], schemas)] if cards else ['<div class="sm-page"></div>']
     return "\n".join([*out, *_table(schemas, order), "</div>"])
 

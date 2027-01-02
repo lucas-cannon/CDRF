@@ -47,7 +47,7 @@ l0.field("rigid_body.inertial")["mass"]        # 0.00656, in kg
 <table>
 <thead><tr><th>Version</th><th>Builds on</th><th>Needed by</th><th>In the sets</th></tr></thead>
 <tbody>
-<tr><td>1.0</td><td><a href="Schemas/collision">collision</a>, <a href="Schemas/graph">graph</a>, <a href="Schemas/mass">mass</a>, <a href="Schemas/materials">materials</a>, <a href="Schemas/shapes">shapes</a>, <a href="Schemas/visual">visual</a></td><td>nothing</td><td><a href="Schemas/Sets">rigid_body_sim 1.0</a></td></tr>
+<tr><td>1.0</td><td><a href="Schemas/collision">collision</a>, <a href="Schemas/graph">graph</a>, <a href="Schemas/mass">mass</a>, <a href="Schemas/materials">materials</a>, <a href="Schemas/shapes">shapes</a>, <a href="Schemas/visual">visual</a></td><td>nothing</td><td><a href="Schemas/index#set-rigid_body_sim-1-0">rigid_body_sim 1.0</a></td></tr>
 </tbody>
 </table>
 <div class="sm-single"><div class="sm-scroll">

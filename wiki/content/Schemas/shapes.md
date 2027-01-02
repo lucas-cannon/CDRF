@@ -59,7 +59,7 @@ A **mesh** brings geometry only. Its colour, its material and its mass are state
 <table>
 <thead><tr><th>Version</th><th>Builds on</th><th>Needed by</th><th>In the sets</th></tr></thead>
 <tbody>
-<tr><td>1.0</td><td><a href="Schemas/frames">frames</a>, <a href="Schemas/graph">graph</a></td><td><a href="Schemas/collision">collision</a>, <a href="Schemas/contact">contact</a>, <a href="Schemas/materials">materials</a>, <a href="Schemas/rigid_body">rigid_body</a>, <a href="Schemas/visual">visual</a></td><td><a href="Schemas/Sets">rigid_body_sim 1.0</a></td></tr>
+<tr><td>1.0</td><td><a href="Schemas/frames">frames</a>, <a href="Schemas/graph">graph</a></td><td><a href="Schemas/collision">collision</a>, <a href="Schemas/contact">contact</a>, <a href="Schemas/materials">materials</a>, <a href="Schemas/rigid_body">rigid_body</a>, <a href="Schemas/visual">visual</a></td><td><a href="Schemas/index#set-rigid_body_sim-1-0">rigid_body_sim 1.0</a></td></tr>
 </tbody>
 </table>
 <div class="sm-single"><div class="sm-scroll">

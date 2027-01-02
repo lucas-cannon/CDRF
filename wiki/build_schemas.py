@@ -1,4 +1,4 @@
-"""Write a page for each schema that comes with `cdrf`, and the page of the named sets.
+"""Write a page for each schema that comes with `cdrf`.
 
     python3 wiki/build_schemas.py [--check]
 
@@ -17,16 +17,16 @@ import sys
 
 import pages
 from build_snippets import fenced, load
-from pages import CONTENT, ROOT, WikiError, link, plain, slug, table
+from pages import CONTENT, ROOT, WikiError, slug
 
 sys.path.insert(0, str(ROOT / "src"))
 
-from cdrf import named_sets, standard_schemas  # noqa: E402
+from cdrf import standard_schemas  # noqa: E402
 from cdrf.schema_map import describe, levels  # noqa: E402
-from cdrf.schemas import STANDARD, Schema, version  # noqa: E402
+from cdrf.schemas import STANDARD, Schema  # noqa: E402
 
 FOLDER = CONTENT / "Schemas"
-SETS = FOLDER / "Sets.md"
+MAP = FOLDER / "index.md"  # which also has a button for each named set
 EXAMPLES = ROOT / "examples" / "schemas"
 WALKER = ROOT / "examples" / "walker.cdrf"
 SCHEMAS = standard_schemas()
@@ -40,7 +40,7 @@ def page(name: str):
 def linked(s: Schema):
     """The links of a schema's page. They are HTML, as the text round them is; Quartz resolves them like any other."""
     def to(name: str, said: str, part: str) -> str:
-        at = "" if part and name == s.name else (page(name) if name else SETS).relative_to(CONTENT).with_suffix("").as_posix()
+        at = "" if part and name == s.name else (page(name) if name else MAP).relative_to(CONTENT).with_suffix("").as_posix()
         return f'<a href="{at}{"#" + slug(part) if part else ""}">{said}</a>'
     return to
 
@@ -104,16 +104,6 @@ def make(site: pages.Site) -> None:
     for p in site.pages():
         if p.parent == FOLDER and p.stem not in SCHEMAS and pages.regions(site.read(p), "schema"):
             raise WikiError(f"{pages.said(p)} is about a schema that is no longer there: move what is written by hand, and delete it")
-
-    sets = named_sets()
-    about_sets = {n: json.loads((STANDARD / "sets" / f"{n}.json").read_text(encoding="utf-8"))["description"] for n in sets}
-    columns = [(n, v) for n, versions in sets.items() for v in sorted(versions, key=version)]
-    order = sorted(SCHEMAS, key=lambda n: (levels(SCHEMAS)[n], n))
-    out = [*table(["Set", "What it is"], [[f"`{n}`", plain(d)] for n, d in about_sets.items()]), "", "## What each version holds",
-           *table(["Schema", *(f"{n} {v}" for n, v in columns)], [[link(page(s), s), *(sets[n][v].get(s, "—") for n, v in columns)] for s in order])]
-    front = {"title": "Sets", "summary": "A named set stands for a list of schemas, each in one version, so that a file can name them all at once.",
-             "source": [pages.said(STANDARD / "sets" / f"{n}.json") for n in sets], "order": 0}
-    pages.write_page(site, SETS, front, "sets", "build_schemas.py", "\n".join(out))
 
 
 if __name__ == "__main__":

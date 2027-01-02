@@ -30,7 +30,7 @@ stale. They need the packages `cdrf` needs, so run them with its environment.
 
 | Script | Region | Writes |
 |---|---|---|
-| `build_schemas.py` | `schema`, `sets` | `Schemas/<name>.md` for each schema, and `Schemas/Sets.md` |
+| `build_schemas.py` | `schema` | `Schemas/<name>.md` for each schema |
 | `build_schema_map.py` | `map` | the map in `Schemas/index.md` |
 | `build_commands.py` | `commands` | `Guides/Command line.md`, from the parser in `cdrf.cli` |
 | `build_api.py` | `api` | `Guides/Python API.md`, from `cdrf.__all__` and the docstrings |
@@ -44,7 +44,7 @@ stale. They need the packages `cdrf` needs, so run them with its environment.
 | `build_spec.py` | | `SPEC.md`, from `Specification/` |
 
 `pages.py` is what they share. Two data files are kept by hand: `glossary.json`, terms that have no page
-(`{"term": "what it is"}`), and `unclaimed.json`, files of the package that still wait for a page.
+(`{"term": "what it is"}`, or `{"is": …, "at": "Schemas/index"}` for one that a page tells more about), and `unclaimed.json`, files of the package that still wait for a page.
 
 **Front matter.** `title`; `summary`, one line for the glossary and the child lists; `source`, a list of the files of the
 repository the page explains; `order`, a number for its place in its folder (50 when left out, then by title).
@@ -86,8 +86,8 @@ links under the headings it names. Search its source for "Wiki:" to find the cha
 
 `plugins/schema-map` gives the map in `Schemas/index` its colours and clicks, `src/cdrf/schema_map.css` and `.js`, which
 `python -m cdrf.schema_map` puts in a page of its own too. Its `wiki.js` is only for the wiki:
-- It loads `Schemas/<name>` under the map when that schema is picked. The address says which: `schemas/#joints`, or
-  `schemas/#joints/rules` for a heading. Quartz's own navigation then sets up the diagrams and previews in it.
+- It loads `Schemas/<name>` under the map when that schema is picked. The address says which: `schemas/#joints`,
+  `schemas/#joints/rules` for a heading, or `schemas/#set-kinematics-1-0` for a named set, which only lights up. Quartz's own navigation then sets up the diagrams and previews in it.
 - It turns a click on a link to a schema's page into the map with that schema picked. Previews, the graph and a new tab still get
   the page. `linksOpenMap: false`, its option in `quartz.config.yaml`, turns this off.
 - Without JavaScript the links open the pages, and the list under the map has them all.

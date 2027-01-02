@@ -7,6 +7,7 @@ import pytest
 
 import cdrf
 from cdrf import schema_map, schemas
+from cdrf.schemas import NAME
 from newform import schema
 
 VOID = {"path", "rect", "br", "meta"}
@@ -188,6 +189,15 @@ def test_a_cards_links_stay_on_the_page():
     assert {a["href"][1:] for a in page.having("href")} <= set(ids)
     assert '<a href="#frames/value-types" data-pick="frames">frames.Point</a>' in card(text, "mass")
     assert "rigid_body_sim 1.0</td>" in card(text, "mass"), "there is no card about the sets"
+
+
+def test_a_sets_button_says_what_the_set_is():
+    text = schema_map.draw(cdrf.standard_schemas())
+    buttons = {a["data-set"]: a["title"] for a in Page(text).having("data-set")}
+    assert set(buttons) == {"set-kinematics-1-0", "set-rigid_body_sim-1-0"}
+    assert buttons["set-rigid_body_sim-1-0"] == "All that a simulator of rigid bodies reads of a robot."
+    assert text.count('<p class="sm-said" aria-live="polite"></p>') == 1, "where the script writes it"
+    assert not any(NAME.fullmatch(b) for b in buttons), "no schema can have such a name, and an address holds either"
 
 
 def test_the_map_without_cards_has_a_place_for_a_page():

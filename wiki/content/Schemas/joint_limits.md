@@ -65,7 +65,7 @@ change.
 <table>
 <thead><tr><th>Version</th><th>Builds on</th><th>Needed by</th><th>In the sets</th></tr></thead>
 <tbody>
-<tr><td>1.0</td><td><a href="Schemas/graph">graph</a>, <a href="Schemas/joints">joints</a></td><td><a href="Schemas/limit_sweep">limit_sweep</a></td><td><a href="Schemas/Sets">kinematics 1.0</a>, <a href="Schemas/Sets">rigid_body_sim 1.0</a></td></tr>
+<tr><td>1.0</td><td><a href="Schemas/graph">graph</a>, <a href="Schemas/joints">joints</a></td><td><a href="Schemas/limit_sweep">limit_sweep</a></td><td><a href="Schemas/index#set-kinematics-1-0">kinematics 1.0</a>, <a href="Schemas/index#set-rigid_body_sim-1-0">rigid_body_sim 1.0</a></td></tr>
 </tbody>
 </table>
 <div class="sm-single"><div class="sm-scroll">

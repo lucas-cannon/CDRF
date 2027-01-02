@@ -112,7 +112,7 @@ def test_without_a_script_the_page_of_the_map_lists_the_pages():
     text = build_schema_map.PAGE.read_text()
     region = pages.regions(text, "children")[0]
     listed = re.findall(r"^- \[\[Schemas/(\w+)\|", text[region.start:region.end], re.M)
-    assert set(listed) == {*cdrf.standard_schemas(), "Sets"} and "sm-card" not in text
+    assert sorted(listed) == sorted(cdrf.standard_schemas()) and "sm-card" not in text
     note = re.search(r'<noscript>\n.*<a href="#(.*?)">.*\n</noscript>', text)
     assert note[1] in [pages.slug(h) for h in re.findall(r"^## (.*)", text[:region.start], re.M)]
 
@@ -140,6 +140,13 @@ def test_what_is_written_above_a_schema_stays():
     assert f"\n---\n\nA spring.\n\n{marker}\n\n<!-- schema:" in text
     assert text.count(said) == 1 and "## Example" not in text  # neither is said twice
     assert site.front(page)["order"] == 4 and site.front(page)["aliases"] == ["coil"]
+
+
+def test_every_link_to_a_set_names_one_that_is_on_the_map():
+    """`check_links.py` looks at pages only, and a set is a place on one."""
+    there = set(re.findall(r'data-set="(.*?)"', build_schema_map.PAGE.read_text()))
+    named = {m for p in pages.Site().pages() for m in re.findall(r"#(set-[\w-]+)", p.read_text())}
+    assert named and named <= there
 
 
 # --- snippets and examples --------------------------------------------------------------------------------------------
@@ -201,16 +208,21 @@ def test_every_file_of_the_package_has_a_page_or_waits_for_one():
     assert [f for f in waiting if f in claimed or f not in build_code_map.files()] == [], "take it out of wiki/unclaimed.json"
 
 
+def glossary(terms):
+    site = pages.Site()
+    site.write(build_glossary.TERMS, json.dumps(terms))
+    build_glossary.make(site)
+    return site.read(build_glossary.PAGE)
+
+
 def test_a_term_with_a_page_is_not_kept_by_hand():
-    for terms, fine in ({"Rest pose": "every joint at 0"}, True), ({"Joints": "how parts move"}, False):
-        site = pages.Site()
-        site.write(build_glossary.TERMS, json.dumps(terms))
-        if fine:
-            build_glossary.make(site)
-            assert "| Rest pose | every joint at 0 |" in site.read(build_glossary.PAGE)
-        else:
-            with pytest.raises(pages.WikiError, match="'Joints' has a page"):
-                build_glossary.make(site)
+    assert "| Rest pose | every joint at 0 |" in glossary({"Rest pose": "every joint at 0"})
+    with pytest.raises(pages.WikiError, match="'Joints' has a page"):
+        glossary({"Joints": "how parts move"})
+
+
+def test_a_term_can_name_the_page_that_tells_more():
+    assert "| [[Schemas/index\\|Named set]] | several schemas |" in glossary({"Named set": {"is": "several schemas", "at": "Schemas/index"}})
 
 
 def test_length_counts_only_prose_by_hand():

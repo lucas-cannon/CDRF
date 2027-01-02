@@ -1,6 +1,7 @@
 // The clicks of the schema map (schema_map.py), in the wiki and on a page of its own. All it knows is in the page: each box has
 // the schemas it needs (data-needs), each button those it lights up (data-show), and a name or a link the one it picks (data-pick).
-// It keeps nothing of its own, since the wiki may put a page back to how it was written; the event "picked" says what is picked.
+// It keeps nothing of its own, since the wiki may put a page back to how it was written; the event "picked" says what is picked:
+// a schema, a set by what the address calls it (data-set), or nothing that has an address.
 (() => {
   const all = (map, what) => [...map.querySelectorAll(what)];
 
@@ -29,7 +30,8 @@
     for (const r of all(map, "[data-row]")) r.classList.toggle("on", !!role(r.dataset.row));
     for (const c of all(map, "[data-card]")) c.classList.toggle("on", c.dataset.card === picked);
     for (const b of all(map, "[aria-pressed]")) b.setAttribute("aria-pressed", String(b === from));
-    map.dispatchEvent(new CustomEvent("picked", { bubbles: true, detail: picked ?? "" }));
+    map.querySelector(".sm-said").textContent = from?.title ? `${from.textContent}: ${from.title}` : "";
+    map.dispatchEvent(new CustomEvent("picked", { bubbles: true, detail: picked ?? from?.dataset.set ?? "" }));
   }
 
   // A box or a button that is lit goes out again; a name or a link only ever picks.
