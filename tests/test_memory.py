@@ -88,7 +88,7 @@ def remembered(i):  # with a parameter that the torso and its joins read, so tha
     robot["parameters"] = {"scale": 1 + i * 1e-4}
     in_one_space(i)
     memory = space._memory
-    assert len(memory.kept) <= most and len(memory._names) <= most and (len(memory.kept) == most or i < most)
+    assert len(memory.kept) <= most and len(memory.kept.names) <= most and (len(memory.kept) == most or i < most)
 def stopped(i):
     length(i)
     try:

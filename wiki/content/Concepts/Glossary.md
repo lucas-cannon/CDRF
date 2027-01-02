@@ -37,6 +37,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Hyperedge type** | space | a kind of relation over several nodes or edges, each playing a role. See [[Concepts/Space/Hyperedge types/index\|Hyperedge types]] |
 | **Import** *(4.0)* | space | one space using another's parts. See [[Imports]] |
 | **Importer** *(4.0)* | converter | reads an existing robot file once into a starting `.cdrf`. See [[Importers]] |
+| **Join** | graph | an edge with the nodes at its ends, or a hyperedge with its members, taken together. Which port is at which end is part of it. See [[What is remembered]] |
 | **Join frame** | space | an edge's own frame, in which the ports at its two ends sit. See [[Concepts/Space/Edge types/index\|Edge types]] |
 | **Joint** | space | one way two joined parts, or a part and the world, can move against each other: a turn or a slide. See [[Joints]] |
 | **Layout** | graph | where every node of a robot is in the world, at rest. See [[Layout]] |

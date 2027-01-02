@@ -1,12 +1,13 @@
 """How long it takes to read and check robots, and where the time goes. Prints the tables of RESULTS.md.
 
-    PYTHONPATH=src python benchmarks/time_rules.py [levels] [sizes] [invalid] [where] [whatif] [batch] [profile]
-        [crossing] [floor] [remember] [remembered]
+    PYTHONPATH=src python benchmarks/time_rules.py [levels] [sizes] [invalid] [where] [whatif] [profile]
+        [crossing] [remember] [remembered] [series]
 
 Without words it runs them all. The robots are made up from `examples/walker.cdrf`: a walker with other lengths and
-parameters, or a torso with two long legs. It changes nothing in `cdrf`: `whatif` and `floor` swap parts of the core in this
+parameters, or a torso with two long legs. It changes nothing in `cdrf`: `whatif` swaps parts of the core in this
 process only, to see what a change could save. Times are of one process, with the settings' defaults where nothing is said.
-`profile` uses `profiler.py`, and `floor` `reuse.py`, a sketch of what the core now does itself for types, and does not yet for joins.
+`profile` uses `profiler.py`. `series` says how long a robot takes with each thing that is reused, and
+`time_batches.py` the same next to format 4.0.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ import tempfile
 import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from pathlib import Path
 
 import cdrf
@@ -33,7 +34,6 @@ from cdrf.settings import CheckLimits, Diagnostics, Settings, Speed
 from cdrf.starlark_runtime import Execution
 
 import profiler
-from reuse import Reuse
 
 WALKER = json.loads((Path(__file__).resolve().parents[1] / "examples" / "walker.cdrf").read_text())
 # The example names a set; here its schemas are spelled out, which means the same, so that some can be left out.
@@ -216,6 +216,16 @@ def spin() -> float:
     return time.perf_counter() - t
 
 
+CLOCK = []  # how long `spin` took beside each time that counts
+
+
+def clock():
+    """The clock the times since the last call were taken at. Times of two runs compare only when it is the same in both."""
+    tenths = statistics.quantiles(CLOCK, n=10)
+    print(f"\nClock: `spin` took {statistics.median(CLOCK) * 1e6:.0f} us ({tenths[0] * 1e6:.0f} to {tenths[-1] * 1e6:.0f} for most).", flush=True)
+    CLOCK.clear()
+
+
 def steady(run, again=True):
     """`run()` at the clock the processor holds under a long load. A laptop may go back to its fast clock for a few seconds
     at any time: what ran then is run again, or given as `None`."""
@@ -223,7 +233,8 @@ def steady(run, again=True):
         steady.slow = max(statistics.median(spin() for _ in range(500)) for _ in range(20))
     while True:
         before, out = spin(), run()
-        if min(before, spin()) > 0.75 * steady.slow:
+        if (clock := min(before, spin())) > 0.75 * steady.slow:
+            CLOCK.append(clock)
             return out
         if not again:
             return None
@@ -395,11 +406,10 @@ def whatifs() -> dict:
 
 
 # --- the core against schemas' Python, by schema ------------------------------------------------------------------
-def profile_of(opened, robots: list[dict], context=lambda m: nullcontext(), new=False):
+def profile_of(opened, robots: list[dict], new=False):
     """A profile of reading `robots`, and milliseconds a robot with and without the clocks.
 
-    `opened(diagnostics)` gives the space, opened with them; `context(m)` is entered to read a robot of it. The same robots are
-    read with the clocks and without, in turn. With `new`, each is read once, so that nothing remembers it: half with the clocks
+    `opened(diagnostics)` gives the space, opened with them. The same robots are read with the clocks and without, in turn. With `new`, each is read once, so that nothing remembers it: half with the clocks
     and half without.
     """
     p, q, times = profiler.Profile(), profiler.Profile(), {True: [], False: []}
@@ -407,8 +417,7 @@ def profile_of(opened, robots: list[dict], context=lambda m: nullcontext(), new=
 
     def read(r, clocks):
         q.clear()
-        with context(spaces[clocks]):
-            return one(spaces[clocks], r)
+        return one(spaces[clocks], r)
     for clocks in spaces:  # what is kept between robots is there
         for r in robots[:3]:
             read(r, clocks)
@@ -510,25 +519,6 @@ def profile(a):
                               for name, s in MODULES.items()})
 
 
-# --- the floor ----------------------------------------------------------------------------------------------------
-def reusing(m: Model, reuse=None):
-    """With what `reuse` remembers."""
-    return reuse.on(m) if reuse else nullcontext()
-
-
-WHOLE = ("rules on the whole robot", "constraints on the whole robot", "values of the whole robot (the layout)")
-
-
-def work(m: Model, whose: str) -> str:
-    """What a part of the time is spent on, from the sections a schema declares."""
-    of = whose.rpartition(" on ")[2]
-    if of == "robot":
-        return {"rule on robot": WHOLE[0], "constraint on robot": WHOLE[1]}.get(whose, WHOLE[2])
-    if of in m.instances or whose.startswith("rule on") and of in m.types_of:
-        return "a join"  # what is not remembered of a type reads across one
-    return "the rest"
-
-
 def values(robot) -> dict:
     """Every value of a robot, or what kept it from being read."""
     out, m = {}, robot.model
@@ -555,84 +545,6 @@ def across_a_join() -> dict:
     return {"cdrf": "5.0", "space": raw}
 
 
-def same_reuse(m: Model, name: str, joins: bool):
-    """The reuse finds the same problems and the same values, whether a part was seen before or not."""
-    reuse, rng = Reuse(joins), random.Random(6)
-    robots = [(True, walker(m, rng)) for _ in range(4)] + [(True, legs(m, 12, rng))]
-    for r in [copy.deepcopy(r) for _, r in robots[:2]]:  # the parts of the first, with one thing changed
-        r["parameters"]["scale"] = 1.7
-        robots.append((True, r))
-    other = copy.deepcopy(robots[0][1])
-    other["nodes"]["l0"]["features"]["length"] = 0.031
-    robots.append((True, other))
-    robots += [(how == "nothing", broken(m, how, random.Random(i))) for i in (5, 7) for how in ["nothing", *BROKEN]]
-
-    def found(r):
-        try:
-            return values(m.robot(r))
-        except cdrf.ValidationError as e:
-            return [(p.pointer, p.message) for p in e.problems]
-    want = [found(r) for _, r in robots]
-    assert all(isinstance(w, dict) == valid for (valid, _), w in zip(robots, want)), name
-    for again in range(2):
-        for i, (_, r) in enumerate(robots):
-            with reusing(m, reuse):
-                got = found(r)
-            assert got == want[i], (name, joins, again, i)
-    assert reuse.types and (reuse.joined or not joins)
-
-
-def floor(a):
-    for name, m in (("every schema", model("+ symmetries", settings=ONCE)), ("up to joints", model("+ joints", settings=ONCE)),
-                    ("across a join", cdrf.read(across_a_join(), settings=ONCE))):
-        for joins in (False, True):
-            same_reuse(m, name, joins)
-    print("\nThe reuse gave the same problems and the same values as the core on valid and on broken robots.")
-    sizes_, kinds = (6, 10, 17, 50), (*WHOLE, "a join", "the rest")
-    names = (*MODULES, "+ parts seen before", "+ joins seen before")
-    for level in ("+ symmetries", "+ joints"):
-        m, slow, times, shares = model(level, settings=ONCE), model(level, settings=EVERY_RUN), {}, {}
-        for n in sizes_:
-            robots = [walker(m, random.Random(i)) if n == 6 else legs(m, n, random.Random(i)) for i in range(15)]
-            reuses = {names[0]: None, names[1]: None, names[2]: Reuse(), names[3]: Reuse(joins=True)}
-            for r in robots:
-                for name in names[2:]:
-                    with reusing(m, reuses[name]):
-                        one(m, r)
-
-            def run(i, name):
-                with reusing(m, reuses[name]):
-                    return steady(lambda: one(slow if name == names[0] else m, robots[i]))
-            times[n] = in_turn({name: lambda i, name=name: run(i, name) for name in names}, len(robots))
-            for name in names[2:]:
-                p, *_ = profile_of(lambda d: model(level, settings=Settings(speed=ONCE.speed, diagnostics=d)), robots,
-                                   lambda m: reusing(m, reuses[name]))
-                spent, _ = p.by(lambda group, schema, part, whose: work(m, whose))
-                shares[n, name] = {k: spent[k] / sum(spent.values()) for k in kinds}
-        head(f"The floor, schemas {level}: median milliseconds a robot", "", *(f"{n} nodes" for n in sizes_))
-        for name in names:
-            row(name, *(f"{statistics.median(times[n][name]):.2f}" for n in sizes_))
-            if name in names[2:]:
-                for k in kinds:
-                    row(f"of it, {k}", *(f"{shares[n, name][k] * statistics.median(times[n][name]):.2f}" for n in sizes_))
-    m, slow, rng = model("+ joints", settings=ONCE), model("+ joints", settings=EVERY_RUN), random.Random(3)
-    robots = [walker(m, rng) for _ in range(a.batch)]
-    cases = {names[0]: None, names[1]: None, "+ parts remembered": Reuse(), "+ parts and joins remembered": Reuse(joins=True)}
-
-    def reading(i, name):
-        with reusing(m, cases[name]):
-            return steady(lambda: one(slow if name == names[0] else m, robots[i]), again=False)
-    times = in_turn({name: lambda i, name=name: reading(i, name) for name in cases}, a.batch)
-    head(f"{a.batch} different walkers up to joints", "", "seconds", "ms a robot", "read at the steady clock")
-    for name in cases:
-        kept = [t for t in times[name] if t is not None]
-        row(name, f"{statistics.mean(kept) * a.batch / 1e3:.1f}", f"{statistics.mean(kept):.1f}", len(kept))
-    robots = [walker(m, rng) for _ in range(200)]
-    print_profile("Different walkers up to joints, parts remembered",
-                  {"parts remembered": profile_of(lambda d: model("+ joints", settings=Settings(speed=ONCE.speed, diagnostics=d)), robots,
-                                                  lambda m: reusing(m, cases["+ parts remembered"]), new=True)})
-
-
 # --- what is remembered --------------------------------------------------------------------------------------------
 def from_lists(m: Model, rng: random.Random) -> dict:
     """A walker whose lengths, parameters and start pose are each one of a few, as in a search that tries a grid or keeps
@@ -648,7 +560,7 @@ def from_lists(m: Model, rng: random.Random) -> dict:
 
 REMEMBER = {"nothing": Speed(remember="nothing"), "checks": Speed(remember="checks"), "results": Speed(remember="results"),
             "everything": Speed(), "everything, nothing continuous": Speed(remember_continuous=False),
-            "everything, at most 100 types": Speed(max_remembered=100)}
+            "everything, at most 100 types": Speed(max_remembered=100)}  # with the joins, as is the default
 DRAWN = {"all different": walker, "from short lists": from_lists}
 
 
@@ -703,6 +615,59 @@ def remembered(a):
     head("Every type seen before, every schema: median milliseconds a robot", "remembered", *(f"{n} nodes" for n in sizes_))
     for c, t in table.items():
         row(c, *(f"{x:.1f}" for x in t))
+
+
+# --- each thing that is reused, one after another ------------------------------------------------------------------
+SERIES = {"modules loaded every run, nothing remembered": Speed(load_modules="every_run", remember="nothing"),
+          "modules loaded once": Speed(remember="nothing"),
+          "types remembered too": Speed(remember_joins=False),
+          "joins remembered too (the defaults)": Speed(),
+          "the defaults, but nothing continuous": Speed(remember_continuous=False)}
+
+
+def grown_by(level: str, case: str, drawn: str, count: int) -> tuple[float, int, int]:
+    """Megabytes that `count` walkers add to one open space, and how many types and answers about joins it keeps then. Run in a
+    process of its own."""
+    m, rng = model(level, settings=Settings(speed=SERIES[case])), random.Random(3)
+    robots = [DRAWN[drawn](m, rng) for _ in range(count + 20)]
+    each(m, robots[count:])
+    before = memory()
+    each(m, robots[:count])
+    kept = m._memory
+    return memory() - before, len(kept.kept) if kept else 0, len(kept.answers) if kept else 0
+
+
+def series(a):
+    """What each step saves: on many walkers, and on robots of more nodes."""
+    for level in ("+ joints", "+ symmetries"):
+        for drawn, make in DRAWN.items():
+            models, rng = {c: model(level, settings=Settings(speed=s)) for c, s in SERIES.items()}, random.Random(3)
+            robots = [make(models["modules loaded once"], rng) for _ in range(a.batch)]
+            times = in_turn({c: lambda i, c=c: steady(lambda: one(models[c], robots[i]), again=False) for c in SERIES}, a.batch)
+            head(f"{a.batch} walkers, {drawn}, schemas {level}", "", "ms a robot", "read at the steady clock", "memory grown, MB",
+                 "types kept", "answers about joins kept")
+            for c in SERIES:
+                kept = [t for t in times[c] if t is not None]
+                with ProcessPoolExecutor(1, multiprocessing.get_context("spawn")) as apart:
+                    more, *counts = apart.submit(grown_by, level, c, drawn, a.batch).result()
+                row(c, f"{statistics.mean(kept):.1f}", len(kept), f"{more:.1f}", *counts)
+            clock()
+    sizes_, times = (6, 10, 17, 50), {}
+    for n in sizes_:
+        models = {c: model("+ symmetries", settings=Settings(speed=s)) for c, s in SERIES.items()}
+        robots = [walker(models["modules loaded once"], random.Random(i)) if n == 6 else
+                  legs(models["modules loaded once"], n, random.Random(i)) for i in range(32)]
+        for m in models.values():
+            each(m, robots[:2])
+        for seen in (False, True):  # each was read by all of them in the first round
+            got = in_turn({c: lambda i, c=c: steady(lambda: one(models[c], robots[2 + i]), again=seen) for c in SERIES}, 30)
+            for c in SERIES:
+                times[seen, n, c] = [t for t in got[c][0 if seen else 1:] if t is not None]  # the first is read twice
+    for seen, title in ((False, "that all differ"), (True, "seen before")):
+        head(f"Robots {title}, every schema: median milliseconds a robot", "", *(f"{n} nodes" for n in sizes_))
+        for c in SERIES:
+            row(c, *(f"{statistics.median(times[seen, n, c]):.1f}" for n in sizes_))
+    clock()
 
 
 # --- the tables ---------------------------------------------------------------------------------------------------
@@ -811,20 +776,8 @@ def memory() -> float:
     return next(int(line.split()[1]) / 1024 for line in open("/proc/self/status") if line.startswith("VmRSS"))
 
 
-def batch(a):
-    head(f"{a.batch} different walkers, one after another", "", "seconds", "ms a robot", "memory grown, MB")
-    for level in LEVELS:
-        for name, settings in MODULES.items():
-            m, rng = model(level, settings=settings), random.Random(3)
-            robots = [walker(m, rng) for _ in range(a.batch)]
-            each(m, robots[:10])
-            before = memory()
-            t = sum(each(m, robots)) / 1e3
-            row(f"{level}, {name}", f"{t:.1f}", f"{t * 1e3 / a.batch:.1f}", f"{memory() - before:.1f}")
-
-
-TABLES = {"levels": levels, "sizes": sizes, "invalid": invalid, "where": where_, "whatif": whatif, "batch": batch,
-          "profile": profile, "crossing": crossing, "floor": floor, "remember": remember, "remembered": remembered}
+TABLES = {"levels": levels, "sizes": sizes, "invalid": invalid, "where": where_, "whatif": whatif,
+          "profile": profile, "crossing": crossing, "remember": remember, "remembered": remembered, "series": series}
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

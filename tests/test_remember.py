@@ -1,7 +1,8 @@
-"""What is remembered of configured types: which, how much of them, and when it is not used. That no answer changes by it is
+"""What is remembered of configured types and joins: which, how much of them, and when it is not used. That no answer changes by it is
 tested in `test_same_answers.py`."""
 import copy
 import itertools
+import json
 from collections import Counter
 
 import pytest
@@ -201,8 +202,8 @@ def test_the_one_used_longest_ago_goes():
     for i in range(30):
         assert work.knees(lengths(0.05, 0.04, 0.03 + i * 1e-4)) == 1
         memory = work.m._memory
-        assert len(memory.kept) <= 12 and sum(n for _, n in memory._names.values()) == len(memory.kept)
-        assert {base for base, _ in memory.kept} == memory._names.keys()
+        assert len(memory.kept) <= 12 and sum(n for _, n in memory.kept.names.values()) == len(memory.kept)
+        assert {base for base, _ in memory.kept} == memory.kept.names.keys()
     assert work.knees(lengths(0.05, 0.04, 0.03)) == 1, "the first was dropped, while those in every robot stayed"
 
 
@@ -317,16 +318,200 @@ def few(x):
         m.robot(more)
 
 
+# --- joins -----------------------------------------------------------------------------------------------------------
+FITS = ("rule", "graph", "fits_its_type")
+ENDS = ("rule", "tie", "long")
+SPAN = ("value", "tie", "span")
+TIE = schema("tie", star="""
+def _ends(x):
+    return [x.element("nodes", end["node"]) for end in x.field("graph.ends").values()]
+def long(x):
+    return [] if sum([n.feature("length", default=0) for n in _ends(x)]) * x.parameter("scale") < 0.2 else ["is too long"]
+def alone(x):
+    return [] if len(x.robot().elements("edges")) < 9 else ["is one of too many"]
+def tight(x):
+    return ["is slack" for n in _ends(x) if n.field("tie.slack", default=False)]
+""", builds_on={"graph": "1.0"}, rules=[{"on": "graph.edges", "check": c} for c in ("long", "alone", "tight")],
+             on={"graph.edge_types": {"span": {"type": "real", "default": 0}}, "graph.nodes": {"slack": {"type": "bool", "default": False}},
+                 "graph.hyperedge_types": {"all": {"type": "real", "default": 0}}})
+
+
+def tied():
+    """The walker with rules on its joins, an edge type that reads both its ends, and a relation that reads that edge."""
+    data = edit(using(BARE, TIE), "space|edge_types|knee_knee|tie", {"span": "${upper.length + 2 * lower.length}"})
+    data["space"]["constraints"].append({"on": {"edge": ["knee_knee"]}, "expr": "upper.length < 9"})
+    data["space"]["hyperedge_types"] = {"pair": {
+        "graph": {"roles": {"join": {"edge": ["knee_knee"]}, "part": {"node": ["Knee"]}, "other": {"node": ["Knee"]}}},
+        "tie": {"all": "${join.tie.span + part.length}"}}}
+    return data
+
+
+class Joins(Work):
+    """The same, for what is done on joins: the rules and constraints on edges and their types, and the values that read across one."""
+    def __init__(self, data=None, extra=(TIE,), **speed):
+        super().__init__(data or tied(), extra, **speed)
+        self.ref = {"name": self.m.space.id, "hash": self.m.space_hash}
+
+    def __call__(self, robot=ROBOT, *edits, **options) -> Counter:
+        robot = {**robot, "space": self.ref}
+        for path, value in edits:
+            robot = edit(robot, path, value)
+        self.told.clear()
+        try:
+            self.last = self.m.robot(robot, **options)
+        finally:
+            self.runs = Counter(part[:3] for part in self.told if part and part[3] in ("edges", "edge_types")
+                                and (part[0] in ("rule", "constraint") or part[:3] == SPAN))
+        return self.runs
+
+
+LONGER = ("nodes|l0|features|length", 0.045)
+WRONG = (("edges|e1|graph|ends|upper|port", "in"), ("edges|e1|graph|ends|lower|port", "out"))
+
+
+def test_a_join_seen_before_is_not_checked_again():
+    work = Joins()
+    assert {FITS, ENDS, SPAN, ("rule", "tie", "alone")} <= work().keys()
+    assert work().keys() == {("rule", "tie", "alone")}, "what asks for the whole robot is asked each time"
+    assert ("rule", "tie", "alone") in work(name="other")
+
+
+def test_a_join_is_recognised_by_what_its_answer_read():
+    """A knee with a new length keeps what depends on the types of its ports only."""
+    work = Joins()
+    work()
+    done = work(ROBOT, LONGER)
+    assert done[FITS] == 0 and done[ENDS] == 1 and done[SPAN] == 1 and done["rule", "tie", "tight"] == 0
+    done = work(ROBOT, LONGER, ("parameters|scale", 1.1))
+    assert done[FITS] == 0 and done[ENDS] == 1 and done[SPAN] == 0, "only the rule reads the parameter"
+    assert work(ROBOT, LONGER, ("parameters|scale", 1.1)).keys() == {("rule", "tie", "alone")}
+    done = work(ROBOT, ("nodes|l0|tie", {"slack": False}))
+    assert done[FITS] == done[ENDS] == 0 and done["rule", "tie", "tight"] == 1, "only that one reads what the node itself says"
+
+
+def test_other_names_make_another_join_for_a_rule_and_not_for_a_value():
+    work = Joins()
+    work()
+    other = json.loads(json.dumps(ROBOT).replace('"l1"', '"k1"'))
+    done = work(other)
+    assert done[FITS] == 1 and done[SPAN] == done["constraint", "", "/space/constraints/3"] == 0
+    assert work.last.element("edges", "e1").type.field("tie.span") == pytest.approx(0.13)
+
+
+@pytest.mark.parametrize("bad", [WRONG, [("nodes|f0|type", "Knee")], (("edges|e0|graph|ends|torso|port", "slot0"), ("edges|e0|graph|ends|leg|port", "out"))])
+@pytest.mark.parametrize("robots", ["good bad good bad", "bad good bad bad good"])
+def test_a_good_join_never_hides_a_bad_one(bad, robots):
+    """The same types at ports that fit and at ones that do not, and the same names with a type that does not."""
+    work = Joins()
+    for which in robots.split():
+        if which == "good":
+            work()
+            continue
+        with pytest.raises(ValidationError, match="takes port type"):
+            work(ROBOT, *bad)
+        assert work.runs[FITS] > 0, "a failure is found anew"
+
+
+@pytest.mark.parametrize("edits, why", [
+    (WRONG, "takes port type"), ([("nodes|l0|tie", {"slack": True})], "is slack"),
+    ([("parameters|scale", 2), ("nodes|l0|features|length", 0.07)], "is too long")])
+def test_a_rule_that_was_skipped_on_a_join_did_not_pass(edits, why):
+    work = Joins()
+    for _ in range(2):
+        work(ROBOT, *edits, check=False)
+        with pytest.raises(ValidationError, match=why):
+            work(ROBOT, *edits)
+
+
+def test_what_an_unchecked_robot_leaves_of_a_join_is_for_others_like_it():
+    work = Joins()
+    assert [work(check=check)[SPAN] for check in (False, False, True, True, False)] == [5, 0, 5, 0, 0]
+
+
+def test_what_a_relation_reads_by_way_of_a_join_is_not_mistaken():
+    """Its members are the same each time. Which of them the join has at which end is not."""
+    work, spans = Joins(), {}
+    pair = ("hyperedges|pair", {"type": "pair", "graph": {"members": {"join": {"edge": "e1"}, "part": {"node": "l0"}, "other": {"node": "l1"}}}})
+    turned = json.loads(json.dumps(ROBOT["edges"]).replace('"l0"', '"?"').replace('"l1"', '"l0"').replace('"?"', '"l1"'))
+    for _ in range(2):
+        for name, edges in ("as it is", ROBOT["edges"]), ("turned", turned):
+            work(ROBOT, pair, ("edges", edges))
+            spans[name] = work.last.element("hyperedges", "pair").type.field("tie.all")
+        assert spans == {"as it is": pytest.approx(0.18), "turned": pytest.approx(0.19)}
+
+
+def test_levels_and_joins():
+    done = {}
+    for level in ("nothing", "checks", "results", "everything"):
+        work = Joins(remember=level)
+        work()
+        done[level] = work()
+    assert done["nothing"][FITS] and not done["checks"][FITS] and not done["results"][FITS]
+    assert done["results"][SPAN] == 5 and done["everything"][SPAN] == 0
+    work = Joins(remember_joins=False)
+    first = work()
+    assert work()[FITS] == first[FITS] == 1 and work.runs[SPAN] == 1 and not work.m._memory.answers
+    assert work.kept, "types are remembered all the same"
+
+
+@pytest.mark.parametrize("speed", [{"remember_continuous": False}, {"never_remember": ["Knee"]}, {"should_remember": lambda kind, *_: kind != "node"}])
+def test_a_join_is_skipped_when_its_answer_depends_on_a_type_that_is(speed):
+    work = Joins(**speed)
+    work(), work()
+    assert work.runs[FITS] == 0 and work.runs[ENDS] == 1 <= work.runs[SPAN]
+
+
+def test_an_answer_about_a_join_that_read_a_continuous_parameter_may_be_left_out():
+    plain = {**ROBOT, "nodes": {n: {k: v for k, v in x.items() if k != "features"} for n, x in ROBOT["nodes"].items()}}
+    for given, kept in ({"scale": 1.0}, False), ({}, True):
+        work = Joins(remember_continuous=False)
+        work(plain, ("parameters", given))
+        assert (ENDS in {what for (what, *_), _ in work.m._memory.answers}) == kept
+
+
+def test_no_more_answers_about_joins_are_kept_than_types():
+    work = Joins(max_remembered=7)
+    for i in range(6):
+        work(ROBOT, ("nodes|l0|features|length", 0.04 + i * 1e-3))
+        answers = work.m._memory.answers
+        assert len(answers) == 7 == sum(n for _, n in answers.names.values())
+
+
+def test_what_a_join_passed_under_wider_limits_is_not_used_under_narrower_ones():
+    work = Joins()
+    work()
+    narrow = CheckLimits(steps_per_run=500)
+    assert work(check_limits=narrow)[FITS] == 1 and work(check_limits=narrow)[FITS] == work()[FITS] == 0
+
+
+def test_a_join_that_changed_is_caught():
+    """By `verify_remembered`, when a schema's Python, which a join's rule or value reads, gives another result."""
+    for on_join in ("value", "rule"):
+        clock = itertools.count()
+
+        class Code:
+            def now(x):
+                return float(next(clock)) if x.field("tick.reads", default=0) else 0.0
+        made = schema("tick", code=Code, star="def early(x):\n    return [] if x.type().field('tick.now') < 1 else ['is late']\n", builds_on={"graph": "1.0"},
+                      on={"graph.edge_types": {"reads": {"type": "real", "default": 0}, "now": {"type": "real", "derive": "now"}}},
+                      rules=[{"on": "graph.edges", "check": "early"}] if on_join == "rule" else [])
+        data = edit(using(BARE, made), "space|edge_types|knee_knee|tick", {"reads": "${upper.length}"})
+        work = Joins(data, (made,), verify=True, remember="checks" if on_join == "rule" else "everything")
+        work()
+        with pytest.raises(RememberedDiffers, match="rule tick.early passed" if on_join == "rule" else "tick/now: was 0.0 when"):
+            work()
+
+
 @pytest.mark.parametrize("given", [
     {"remember": "all"}, {"remember": None}, {"max_remembered": 0}, {"max_remembered": 2.5}, {"remember_after": 0}, {"remember_after": True},
-    {"remember_continuous": 1}, {"never_remember": "Knee"}, {"never_remember": [3]}, {"never_remember": None}, {"should_remember": "Knee"}])
+    {"remember_continuous": 1}, {"remember_joins": None}, {"never_remember": "Knee"}, {"never_remember": [3]}, {"never_remember": None}, {"should_remember": "Knee"}])
 def test_settings_that_cannot_be(given):
     with pytest.raises(ValueError, match=next(iter(given))):
         Speed(**given)
 
 
 def test_the_settings_by_default():
-    assert Speed() == Speed("once", "everything", 5000, 1, True, [], None)
+    assert Speed() == Speed("once", "everything", 5000, 1, True, [], None, True)
     assert Diagnostics().verify_remembered is False
     with pytest.raises(ValueError, match="verify_remembered"):
         Diagnostics(verify_remembered=1)

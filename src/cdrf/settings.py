@@ -67,7 +67,11 @@ class Speed:
     - `remember`: what is kept of a configured type, which is a type with one robot's settings filled in, for later robots that
       have the same one. `"nothing"`; `"checks"`: that its checks, rules and constraints passed; `"results"`: also what schemas'
       Python worked out, such as a mass; `"everything"`: all its values. Only what is safe to reuse is ever kept (`remember.py`).
-    - `max_remembered`: how many configured types are kept. When there are more, the one used longest ago goes.
+    - `remember_joins`: whether to remember of a join too, such as an edge with the nodes at its ends, that its rules passed and
+      what was read across it, as far as `remember` says. An answer that depends on the settings of a type is kept only when
+      that type is. `False` works all of it out again in every robot.
+    - `max_remembered`: how many configured types are kept, and how many answers about joins. When there are more, the one used
+      longest ago goes.
     - `remember_after`: in how many valid robots one must have been seen before it is kept.
     - `remember_continuous`: when false, a type is not kept if the robot sets a continuous value on it, or a continuous
       parameter it reads. Continuous is a real number with no fixed list of values.
@@ -82,6 +86,7 @@ class Speed:
     remember_continuous: bool = True
     never_remember: Iterable[str] = ()
     should_remember: Optional[Callable[[str, str, dict, int], bool]] = None
+    remember_joins: bool = True
 
     def __post_init__(self):
         if self.load_modules not in ("once", "every_run"):
@@ -91,8 +96,9 @@ class Speed:
         for name in ("max_remembered", "remember_after"):
             if type(getattr(self, name)) is not int or getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be a positive integer")
-        if not isinstance(self.remember_continuous, bool):
-            raise ValueError("remember_continuous must be True or False")
+        for name in ("remember_continuous", "remember_joins"):
+            if not isinstance(getattr(self, name), bool):
+                raise ValueError(f"{name} must be True or False")
         names = None if isinstance(self.never_remember, str) or not isinstance(self.never_remember, Iterable) else tuple(self.never_remember)
         if names is None or not all(isinstance(n, str) for n in names):
             raise ValueError("never_remember must be a list of names of types")

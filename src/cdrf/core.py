@@ -18,9 +18,9 @@ from .hashing import PartialHash, partial_hash, space_hash
 from .problems import WHOLE as LARGEST
 from .problems import (Bad, Missing, NeedsRobot, NoFolder, NotFinished, Problem, RememberedDiffers, Stop, Unavailable,
                        ValidationError, pointer, table, unusable)
-from .remember import BEYOND, Memory, Seen
+from .remember import BEYOND, Answer, Join, Memory, Seen
 from .schemas import NAME, Reading, Schema, Type
-from .settings import CANCELLED, TOO_MUCH_WORK, CheckLimits, Part, Settings, Watch
+from .settings import CANCELLED, OUT_OF_TIME, TOO_MUCH_WORK, CheckLimits, Part, Settings, Watch
 from .starlark_runtime import Execution, StarlarkError
 
 ID = re.compile(r"[A-Za-z0-9_-]+")
@@ -130,6 +130,7 @@ class Element:
         self.type: Optional[Element] = None
         self._values: dict = {}
         self._seen: Optional[Seen] = None  # of a type in a robot, when something may be remembered
+        self._join: Optional[Join] = None  # of an instance that points at others, once it was asked for
         self._changed_by: dict[str, str] = {}  # where a value was changed → the schema that did
 
     def __repr__(self):
@@ -235,8 +236,13 @@ class Element:
             if key in seen.absent:
                 model.reads(*seen.read_by.get(key, ()))
                 raise Missing(seen.absent[key])
-            outer, model._read_now = model._read_now, set()
+            if not model.verify and (known := model.joined(self, ("value", *key))) is not None:
+                return self._take_over(key, known)
             sure, seen.sure = seen.sure, seen.known is not None and key in seen.known.sure and not model.verify
+        # What an instance's own value reads is no matter to who asks for it: that is noted as having read the value itself.
+        noted, outer = seen is not None or self.type is not None, model._read_now
+        if noted:
+            model._read_now = None if seen is None else set()
         self._values[key] = _BUSY
         watch = model.watch
         watch.enter(("value", schema.name, f, self.section))
@@ -256,8 +262,23 @@ class Element:
         finally:
             watch.leave()
             if seen is not None:
-                seen.sure, seen.read_by[key], model._read_now = sure, model._read_now, outer
+                seen.sure, seen.read_by[key] = sure, model._read_now
+            if noted:
+                model._read_now = outer
+            if seen is not None:
                 model.reads(*seen.read_by[key])
+                model.across_read(self, ("value", *key), seen.read_by[key])
+
+    def _take_over(self, key: tuple, known: Answer):
+        """The value of a type's field as it is remembered of a join like this one."""
+        seen = self._seen
+        seen.read_by[key] = known.noted(self.instance._join)
+        self.model.reads(*seen.read_by[key])
+        if known.absent is not None:
+            seen.absent[key] = known.absent
+            raise Missing(known.absent)
+        self._values[key] = known.value
+        return known.value
 
     def _work_out(self, schema: Schema, f: str):
         spec, at = schema.on[self.section][f], self.where + pointer(schema.name, f)
@@ -548,8 +569,10 @@ class Element:
                     if not rest:
                         raise Bad(at, f"'{root}' is an element: read something of it, such as {root}.<feature>")
                     if rest[0] in self.model.reading.in_space and len(rest) > 1:
+                        self.model.reads_of(self.instance, target, "field", ".".join(rest[:2]))
                         scope[".".join([root, *rest[:2]])] = target.field(".".join(rest[:2]))
                     else:
+                        self.model.reads_of(self.instance, target, "feature", rest[0])
                         scope[f"{root}.{rest[0]}"] = target.feature(rest[0])
             except (Bad, NeedsRobot, Unavailable):
                 raise
@@ -565,14 +588,15 @@ class Element:
                 continue
             if self.instance is None:
                 raise NeedsRobot(f"{self.where}: '{name}' is known only in a robot")
-            self.model.reads(BEYOND)
             spec = schema.on[self.instance.section][f]
             pointed = self.instance._get(schema, f).get(name)
+            self.model.reads((join, 0) if (join := self.model.join(self.instance)) is not None else BEYOND)
             if pointed is None:
                 raise Bad(self.instance.where + pointer(schema.name, f), f"'{name}' is not given")
             for k, entry in self.model.schemas[spec.type.of.owner].value_types[spec.type.of.name]["class"].items():
                 if entry.type.kind == "ref" and pointed[k] is not None:
-                    return self._target(entry.type, pointed[k], self.instance.where)
+                    whole = self.robot if entry.type.name in self.model.types_of else self.space
+                    return whole._sections[entry.type.name][pointed[k]]  # it is there, or the field had no value
         return None
 
 
@@ -599,6 +623,7 @@ class Whole(Element):
         self._sections: dict[str, dict[str, Element]] = {}
         self._alone: dict[tuple, Element] = {}
         self._noted: list[Element] = []  # the types that have notes
+        self._answers: list[tuple] = []  # (element, what, what it read) of each answer that may be remembered of a join
         self.key = next(self._keys)
         self.checked = True
 
@@ -738,14 +763,16 @@ class Model:
         self._live = weakref.WeakValueDictionary()
         self._raised: Optional[Exception] = None
         self._plain: dict = {}
+        self._same: dict = {}
         self._names: dict[tuple, list[str]] = {}
         self._execution: Optional[Execution] = None  # of the run being done now
         self._kept: Optional[tuple[tuple, Execution]] = None  # the one that later runs go on with, and the limits it is for
         self._hash: Optional[str] = None
         self._memory: Optional[Memory] = None
         self.verify = self.settings.diagnostics.verify_remembered
-        self._read_now: Optional[set[str]] = None  # what the result being worked out has read, when that is noted
-        self._read_by_rule: list[set[str]] = []    # the same for each type a rule is running on
+        self._read_now: Optional[set] = None       # what the result being worked out has read, when that is noted
+        self._read_by_rule: list[set] = []         # the same for each element a rule is running on
+        self._rule_on: list[Element] = []          # those elements, when they are instances
         self.callbacks = {"_cdrf_ask": self._ask}
         for s in self.schemas.values():
             for kind, k in s.kinds.items():
@@ -764,6 +791,7 @@ class Model:
                         self.across.setdefault(self.types_of[sec], []).append((s, f, (key.owner, key.name)))
         if self.settings.speed.remember != "nothing":
             self._memory = Memory(self, self.settings.speed)
+        self.joins = self._memory is not None and self.settings.speed.remember_joins and bool(self.across)
         self.space = Whole(self, "space", str(raw["space"].get("name", "")), raw["space"], "/space")
         self.robots: dict[str, Whole] = {}
         problems: list[Problem] = []
@@ -890,7 +918,15 @@ class Model:
         if by is not None:
             self._read_now = self._read_by_rule[by]
         try:
-            answer = self._answer(what, self._find(ref), args, fallback)
+            e = self._find(ref)
+            if by is not None and self._rule_on:
+                if what in ("field", "feature"):
+                    self.reads_of(self._rule_on[by], e, what, *args)
+                elif what == "element" and e.type is not None and args[0] in self.types_of:
+                    join = self.join(self._rule_on[by])
+                    self.reads(BEYOND if join is None or tuple(args) not in join.where else (join, join.where[tuple(args)]))
+                    self._read_now = None  # which element that is, and no more of the robot
+            answer = self._answer(what, e, args, fallback)
             if by is not None and answer and what in ("type", "robot", "space", "element", "elements"):
                 for r in answer if what == "elements" else [answer]:
                     r["by"] = by  # what is asked of these counts for it too
@@ -945,8 +981,10 @@ class Model:
         source = _VIEW + f'load("{schema.name}", _cdrf_rule="{check}")\n[_cdrf_rule(_cdrf_view(r)) for r in _cdrf_refs]'
         refs = [e.ref for e in elements]
         self._read_by_rule = read = [set() for _ in elements]
+        on_joins = self.joins and elements[0].type is not None and self.types_of[elements[0].section] in self.across
+        self._rule_on = elements if on_joins else []
         for i, e in enumerate(elements):
-            if e._seen is not None:
+            if e._seen is not None or on_joins:
                 refs[i]["by"] = i
 
         def run(some):
@@ -987,14 +1025,86 @@ class Model:
             else:
                 problems += [Problem(at, m) for m in said]
         for e, what in zip(elements, read):
+            # Or the robot is refused, and leaves nothing.
             if e._seen is not None:
-                e._seen.passed[schema.name, check] = what  # or the robot is refused, and leaves nothing
+                e._seen.passed[schema.name, check] = what
+                self.across_read(e, ("rule", schema.name, check), what)
+            elif on_joins:
+                e.robot._answers.append((e, ("rule", schema.name, check), what))
 
     # --- what is remembered ---
-    def reads(self, *what: str) -> None:
-        """The result being worked out reads these parameters, or `BEYOND`."""
+    def reads(self, *what) -> None:
+        """The result being worked out reads these: see `remember.py` for what they can be."""
         if self._read_now is not None:
             self._read_now.update(what)
+
+    def reads_of(self, x: Element, y: Element, what: str, name: str) -> None:
+        """The result being worked out, which is about the join of an instance `x`, reads a field or feature of `y`: an instance
+        or the type of one, and that is `x` or what it points at."""
+        if self._read_now is None or (i := y.instance or y).type is None or not isinstance(name, str):
+            return  # of the space, a type in it or a material, what is read is noted by itself
+        join = self.join(x)
+        if join is None or (n := join.where.get((i.section, i.id))) is None:
+            return self.reads(BEYOND)
+        self.reads((join, n))
+        if what == "feature":
+            if name in table(i.type.raw.get("features")):
+                self.reads((join, n, "settings"))
+            return
+        owner, _, f = name.partition(".")
+        schema = self.schemas.get(owner)
+        if schema is None:
+            return
+        if y is i and f in schema.on.get(i.section, {}):
+            self.reads((join, n, "own", owner, f))
+        elif f in schema.on.get(i.type.section, {}) and not self.same_in_all(i.type, schema, f):
+            self.reads((join, n, "settings"))
+
+    def same_in_all(self, t: Element, schema: Schema, f: str) -> bool:
+        """Whether a field has the same value, or none, on every instance of a type in every robot. A field that a robot may set
+        has not, also where this robot leaves it."""
+        key = (t.section, t.id, schema.name, f)
+        if key not in self._same:
+            fields, written = schema.on[t.section], table(t.raw.get(schema.name))
+            stated = schema.name in t.raw or self.owner[t.section] == schema.name
+            self._same[key] = (not fields[f].derive and not fields[f].settable and "$free" not in table(written.get(f))
+                               and (stated or not any(spec.settable for spec in fields.values())) and self.plain(t, schema, f))
+        return self._same[key]
+
+    def join(self, x: Element) -> Optional[Join]:
+        """An instance with what it points at, or `None` when that cannot be read."""
+        if x._join is None:
+            outer, self._read_now = self._read_now, None
+            try:
+                x._join = Join(x)
+            except (Bad, NeedsRobot, Unavailable):
+                pass  # it is found again where it is a problem
+            except NotFinished as e:
+                if e.reason in (CANCELLED, OUT_OF_TIME):
+                    raise
+                self.watch.resume()  # the same, for a limit on one run
+            finally:
+                self._read_now = outer
+        return x._join
+
+    def joined(self, e: Element, what: tuple) -> Optional[Answer]:
+        """What is remembered of a join like this one: an answer about an instance, or about its type. `None` when there is none
+        that is safe to use here."""
+        x = e.instance or e
+        if not self.joins or x.type is None or (x.section, x.type.id, what) not in self._memory.across:
+            return None
+        if (join := self.join(x)) is None:
+            return None
+        outer, self._read_now = self._read_now, None
+        try:
+            return self._memory.answer(join, what, e is x, self._under())
+        finally:
+            self._read_now = outer
+
+    def across_read(self, t: Element, what: tuple, read: set) -> None:
+        """A result of a type has read this. When some of that is across a join, the join may be remembered."""
+        if read and self.joins and t.instance is not None and any(type(n) is tuple for n in read):
+            t.robot._answers.append((t, what, read))
 
     def recognise(self, x: Element) -> None:
         """Note what the results of a type in a robot read from now on, and take over what is remembered of it."""
@@ -1013,30 +1123,35 @@ class Model:
                                                         (known.values, known.absent, known.read_by))
 
     def _passed(self, x: Element, what) -> bool:
-        """Whether a rule or constraint on a type is remembered to have found nothing wrong."""
-        return x._seen is not None and x._seen.known is not None and what in x._seen.known.passed
+        """Whether a rule or constraint on an element is remembered to have found nothing wrong."""
+        if x._seen is not None and x._seen.known is not None and what in x._seen.known.passed:
+            return True
+        return self.joined(x, ("constraint", what) if isinstance(what, str) else ("rule", *what)) is not None
 
     def _check_type(self, problems: list, x: Element, schema: Schema, fields: Iterable[str]) -> None:
         """The values a type has of one schema, in a robot or the space, but for those that are remembered."""
         known = x._seen.known if x._seen is not None else None
         for f in fields if known is None or self.verify else known.again.get(schema.name, ()):
-            if known is not None and self.verify and (schema.name, f) in known.sure:
-                self._same_again(x, schema, f)
+            key = schema.name, f
+            if known is not None and self.verify and key in known.sure:
+                self._same_again(x, schema, f, known.values.get(key, _NONE), known.absent.get(key))
+            elif self.verify and (of_join := self.joined(x, ("value", *key))) is not None:
+                self._same_again(x, schema, f, _NONE if of_join.absent is not None else of_join.value, of_join.absent)
             else:
                 self._try(problems, x._get, schema, f, inside=x.where + pointer(schema.name, f) if x.robot else "")
 
-    def _same_again(self, x: Element, schema: Schema, f: str) -> None:
-        known, key, v, why = x._seen.known, (schema.name, f), _NONE, None
-        at = x.where + pointer(*key)
+    def _same_again(self, x: Element, schema: Schema, f: str, was, was_absent: Optional[str]) -> None:
+        """`was`, `was_absent`: the value that is remembered, or why there was none; neither when only that it was fine."""
+        v, why, at = _NONE, None, x.where + pointer(schema.name, f)
         try:
             v = x._get(schema, f)
         except Missing as e:
             why = str(e)
         except (Bad, NeedsRobot, Unavailable) as e:
             raise RememberedDiffers(f"{at}: was fine when it was remembered, and now: {e}") from e
-        if key in known.values and v != known.values[key] or key in known.absent and why != known.absent[key]:
-            was, now = (repr(x) if x is not _NONE else "no value" for x in (known.values.get(key, _NONE), v))
-            raise RememberedDiffers(f"{at}: was {was} when it was remembered, and is now {now}")
+        if was is not _NONE and v != was or was_absent is not None and why != was_absent:
+            then, now = (repr(x) if x is not _NONE else "no value" for x in (was, v))
+            raise RememberedDiffers(f"{at}: was {then} when it was remembered, and is now {now}")
 
     def _still_passes(self, what: str, problems: list) -> None:
         """`problems`: what a rule or constraint that is remembered to have passed finds now."""
@@ -1236,6 +1351,7 @@ class Model:
                                     + (f" ({c['expr']})" if "description" in c else "")))
         elif e._seen is not None:
             e._seen.passed[at] = read
+            self.across_read(e, ("constraint", at), read)
 
     def robot(self, raw: dict, name: str = "robot", *, check: bool = True, check_limits: Optional[CheckLimits] = None) -> Whole:
         """One robot of this space, checked; `raw` as in the file's `robots`.
@@ -1283,6 +1399,7 @@ class Model:
             raise ValidationError(wrong_space)
         if self._memory is not None:
             self._memory.keep(r._noted, self._under())
+            self._memory.keep_joins(r._answers, self._under())
         return r
 
     def _fill_robot(self, r: Whole, raw: dict, at: str, problems: list) -> None:
