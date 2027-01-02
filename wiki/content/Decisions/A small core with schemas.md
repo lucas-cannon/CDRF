@@ -27,7 +27,7 @@ Even `graph` is a schema. A prototype tried it, and it fitted.
 ## What it costs
 - A file must name its schemas. A [[Schemas/Sets|named set]] keeps that to one line.
 - Two schemas may not change the same value of one element: that is an error.
-- The space hash covers a schema's name and version, and not what its installed Python works out.
+- The space hash covers a schema's name and major version, and not what its installed Python works out.
 - A general mechanism is slower than code written for one purpose. [[Core/What is remembered|What is remembered]] is there
   to win time back.
 

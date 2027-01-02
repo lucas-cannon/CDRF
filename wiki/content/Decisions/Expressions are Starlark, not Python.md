@@ -1,6 +1,6 @@
 ---
 title: Expressions are Starlark, not Python
-summary: "Formulas, rules and functions in a file are Starlark, which reaches nothing outside the file. A file never runs Python."
+summary: "Formulas, rules and functions in a file are Starlark, which reaches nothing outside the file. A file never brings Python."
 order: 3
 ---
 **The choice.** [[Core/Expressions|Expressions]], and the rules and functions of schemas, are written in Starlark, a small
