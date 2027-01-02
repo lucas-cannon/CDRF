@@ -88,7 +88,7 @@ its own numbers stand in for the contact values not stated.
 - A space that holds nothing but where parts are and how they move can name the smaller set `kinematics`, and needs no
   materials, shapes or masses.
 - Data of your own goes in a schema of your own, listed in the space's `files`: see
-  [[Reference/11 Schemas|§14 Schemas]].
+  [[Specification/11 Schemas|§14 Schemas]].
 - `examples/walker.cdrf` is a larger space of the same sort.
 
 ## Rules

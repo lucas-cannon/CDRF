@@ -34,7 +34,7 @@ hash. In Python it is `file.partial_hash`.
 - A schema's default never changes within a major version, since that would change what hashed files mean.
 
 ## Reference
-- [[Reference/10 Hash and defaults#12. Space hash|§12 Space hash]]
+- [[Specification/10 Hash and defaults#12. Space hash|§12 Space hash]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent

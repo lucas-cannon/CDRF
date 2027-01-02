@@ -42,8 +42,8 @@ body between each two. A root without an anchor gets a `<freejoint/>`. An anchor
 The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]]
-- [[Reference/23 Joints#26.1 Fields|§26.1 Fields]]: joints to the world
+- [[Specification/15 Frames#18.2 Ports, joins and anchors|§18.2 Ports, joins and anchors]]
+- [[Specification/23 Joints#26.1 Fields|§26.1 Fields]]: joints to the world
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

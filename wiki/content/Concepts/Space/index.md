@@ -37,7 +37,7 @@ parts, and three rules:
 - **Sharing.** A space can be shared alone (a catalogue), with its robots in one file, or the robots can be in a file
   of their own that points to the space by name, hash and path.
 
-Format 4.0 let one space use another's types, or build on another space. Format 5.0 has neither yet: see [[Imports]].
+Format 4.0 let one space use another's types, or build on another space. Format 5.0 has neither yet: see [[Not yet ported from format 4.0|imports]].
 
 ## Rules
 - A space is checked on its own, before any robot, with every feature at its default. What depends on a robot is
@@ -49,9 +49,9 @@ Format 4.0 let one space use another's types, or build on another space. Format 
 Simulators have no notion of a space: a converter writes one robot. The [[Sidecar]] names the space it came from.
 
 ## Reference
-- [[Reference/03 Space and parameters|§4–5 Space and parameters]]
-- [[Reference/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
-  [[Reference/11 Schemas#14.8 Named sets|§14.8 Named sets]]
+- [[Specification/03 Space and parameters|§4–5 Space and parameters]]
+- [[Specification/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
+  [[Specification/11 Schemas#14.8 Named sets|§14.8 Named sets]]
 
 ## Contains
 - [[Concepts/Space/Node types/index|Node types]]: the kinds of part
@@ -62,8 +62,6 @@ Simulators have no notion of a space: a converter writes one robot. The [[Sideca
 - [[Concepts/Space/Collision|Collision]]: what can touch what
 - [[Constraints]]: rules every robot keeps
 - [[Assets]]: the files a space uses, hashed
-- [[Settings]]: format 4.0's simulator settings
-- [[Imports]]: format 4.0's use of another space's types
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent

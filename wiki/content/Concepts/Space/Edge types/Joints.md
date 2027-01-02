@@ -68,9 +68,9 @@ Joints in series get a **stage** body between them (`<edge>/0.stage`), with the 
 small default. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/23 Joints|§26 Joints]]
-- [[Reference/24 Joint limits|§27 Joint limits]] · [[Reference/25 Joint dynamics|§28 Joint dynamics]] ·
-  [[Reference/26 Springs|§29 Springs]]
+- [[Specification/23 Joints|§26 Joints]]
+- [[Specification/24 Joint limits|§27 Joint limits]] · [[Specification/25 Joint dynamics|§28 Joint dynamics]] ·
+  [[Specification/26 Springs|§29 Springs]]
 
 ## Relates To
 - [[Concepts/Space/Edge types/index|Edge types]]: parent

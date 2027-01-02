@@ -24,7 +24,7 @@ knees each have a range, but a knee must also be longer than it is wide:
   functions.
 - **Across a join.** On an edge type, it reads the parts at both ends.
   `{"on": {"edge": ["knee_knee"]}, "expr": "lower.length <= upper.length"}` would make every leg taper. Format 4.0 had
-  [[Where|`where`]] for that.
+  [[Not yet ported from format 4.0|`where`]] for that.
 - **Counting and adding up.** `len(graph.nodes(["Knee"])) <= 6`, or
   `sum([n.feature("length") for n in graph.nodes(["Knee"])]) <= 0.3`. There are no built-in budgets.
 - **More than one expression can say** goes in a rule of the space's own schema, written in Starlark.
@@ -39,8 +39,8 @@ knees each have a range, but a knee must also be longer than it is wide:
 Nothing of a constraint reaches a simulator. A robot that breaks one is refused before it can be converted.
 
 ## Reference
-- [[Reference/07 Collision and constraints#9.2 Constraints|§9.2 Constraints]]
-- [[Reference/11 Schemas#14.5 Starlark: rules and functions|§14.5 Starlark: rules and functions]]: rules of a schema
+- [[Specification/07 Collision and constraints#9.2 Constraints|§9.2 Constraints]]
+- [[Specification/11 Schemas#14.5 Starlark: rules and functions|§14.5 Starlark: rules and functions]]: rules of a schema
 
 ## Relates To
 - [[Concepts/Space/index|Space]]: parent

@@ -1,10 +1,19 @@
-"""One page shows the walker of format 4.0 in full, and must match it. What is generated is checked in test_wiki.py."""
-from pathlib import Path
+"""The page that explains the walker, piece by piece. That it shows the file as it is now is checked in test_wiki.py."""
+import re
+import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+from newform import ROOT
+
+sys.path.insert(0, str(ROOT / "wiki"))
+
+import build_snippets  # noqa: E402
 
 
-def test_complete_example_is_the_walker():
+def test_the_complete_example_explains_pieces_of_the_walker():
     page = (ROOT / "wiki" / "content" / "Complete example.md").read_text()
-    walker = (ROOT / "old" / "walker.cdrf").read_text().strip()
-    assert f"```json\n{walker}\n```" in page, "Complete example.md is stale: paste in old/walker.cdrf"
+    assert "<!-- snippet: examples/walker.cdrf -->" in page, "it shows the whole file"
+    paths = re.findall(r"^\| `([^`]+)` \|", page, re.M)
+    assert paths[0] == "{ }" and len(paths) > 40
+    walker = build_snippets.load(ROOT / "examples" / "walker.cdrf")
+    for path in paths[1:]:
+        build_snippets.part(walker, path)  # fails when the file has no such piece

@@ -15,7 +15,7 @@ mjcf.save(mjcf.convert(cdrf.read("examples/walker.cdrf")), "out/walker.xml")   #
 - **Schemas.** It requires `graph`, `frames`, `rigid_body` and `joints`. Naming the set `rigid_body_sim` covers them
   and all else it reads.
 - **Bodies.** Each [[Root|root]] is a body under the world, free (`<freejoint/>`) or held at its anchor. Parts that
-  can't move against each other are one body, unless [[Reference/31 Rigid merging|rigid merging]] or a sensor keeps
+  can't move against each other are one body, unless [[Specification/31 Rigid merging|rigid merging]] or a sensor keeps
   them apart. Joints in series get stage bodies between them.
 - **Keeping the source's bodies.** `convert(..., keep_bodies=True)` writes every part with a body as its own MuJoCo
   body, with all its joints in it and no stages.
@@ -28,7 +28,7 @@ mjcf.save(mjcf.convert(cdrf.read("examples/walker.cdrf")), "out/walker.xml")   #
   where MuJoCo already skips them.
 - **Drives.** `torque` drives are `<motor>`s with `gear`; `position` and `velocity` drives are `<position>` and
   `<velocity>` with their gains.
-- **Solver.** `<option>` holds what [[Reference/32 Solver|solver]] states and nothing else. Gravity is the scene's.
+- **Solver.** `<option>` holds what [[Specification/32 Solver|solver]] states and nothing else. Gravity is the scene's.
 - **Sensors.** `touch`, `force`, `torque`, `imu`, `magnetometer`, `velocimeter` and `frame` are written. MuJoCo's
   `force` and `torque` are what the rest of the robot does to the part, so a part held up reads its weight upwards.
 - **Meshes** are copied beside the file. A text STL is rewritten as binary under a new name, the only STL MuJoCo reads.
@@ -41,10 +41,10 @@ The walker comes out as the same file, to the last byte, as format 4.0's convert
 (`tests/fixtures/reference/walker.xml`).
 
 ## Reference
-- [[Reference/09 Converters#11.6 MJCF|§11.6 MJCF]]
+- [[Specification/09 Converters#11.6 MJCF|§11.6 MJCF]]
 
 ## Relates To
 - [[Pipeline/Converters/index|Converters]]: parent
 - [[Output names]] · [[Sidecar]]: what it writes beside the XML
-- [[Reference/31 Rigid merging|§34 Rigid merging]] · [[Reference/32 Solver|§35 Solver]]: the two schemas made for it
+- [[Specification/31 Rigid merging|§34 Rigid merging]] · [[Specification/32 Solver|§35 Solver]]: the two schemas made for it
 - [[Concepts/Space/Node types/Drives|Drives]]: the forces a drive gives in MuJoCo, and when strong damping is unstable

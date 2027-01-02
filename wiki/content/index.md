@@ -82,7 +82,7 @@ anything the simulator couldn't hold. See [[Pipeline/index|Pipeline]].
 
 ### Where to go next
 - New to CDRF: the [[Complete example]], then [[Concepts/index|Concepts]], starting with [[Concepts/Space/index|Space]].
-- Writing a file: [[Writing a space]], then [[Reference/index|Reference]] for every field.
+- Writing a file: [[Writing a space]], then [[Specification/index|Specification]] for every field.
 - Using it: [[Python API]], [[Command line]].
 - Why it is the way it is: [[Decisions/index|Decisions]].
 - A word you don't know: [[Concepts/Glossary|Glossary]].
@@ -93,7 +93,7 @@ the page you are on.
 ## Contains
 - [[Complete example]]: a whole file, with a picture and what each piece does
 - [[Concepts/index|Concepts]]: what each part of a CDRF file is, in plain words then technically
-- [[Reference/index|Reference]]: the normative spec; SPEC.md is generated from these pages
+- [[Specification/index|Specification]]: the normative spec; SPEC.md is generated from these pages
 - [[Pipeline/index|Pipeline]]: what happens to a file: reading, layout, hashing, converters
 - [[Guides/index|Guides]]: the CLI, the Python API, writing a space
 - [[Decisions/index|Decisions]]: choices made in the format and why

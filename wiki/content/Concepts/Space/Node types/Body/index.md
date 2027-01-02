@@ -24,7 +24,7 @@ long as the knee's `length`, that is drawn, collides, and is filled to give the 
   worked out from its shapes. See [[Mass and inertia]].
 - **No rigid body.** A part without that data need not have a mass, even with shapes: a file that is only about where
   things are needs none.
-- **Deformable bodies** have no schema in format 5.0 yet. See [[Deformable bodies]] for format 4.0's.
+- **Deformable bodies** have no schema in format 5.0 yet. See [[Not yet ported from format 4.0|deformable bodies]] for format 4.0's.
 
 ## Rules
 - A part with `rigid_body` data and no mass, neither stated nor to be worked out, is refused.
@@ -35,12 +35,11 @@ In MJCF, parts that can't move against each other become one body, with their ma
 URDF are not on this branch.
 
 ## Reference
-- [[Reference/22 Rigid body|§25 Rigid body]]
+- [[Specification/22 Rigid body|§25 Rigid body]]
 
 ## Contains
 - [[Concepts/Space/Node types/Body/Shapes|Shapes]]: geometry, by name
 - [[Mass and inertia]]: stated, or from shapes
-- [[Deformable bodies]]: format 4.0's volumes, shells and cables
 
 ## Relates To
 - [[Concepts/Space/Node types/index|Node types]]: parent

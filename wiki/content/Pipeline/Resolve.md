@@ -62,9 +62,9 @@ robot = file.robot({"space": {…}, "nodes": {…}, "edges": {…}}, "candidate"
 - An invalid file gives no model: nothing is half read.
 
 ## Reference
-- [[Reference/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
-  [[Reference/11 Schemas#14.7 Before there is a robot|§14.7 Before there is a robot]]
-- [[Reference/11 Schemas#14.4 Python: derived values and changes|§14.4 Derived values and changes]]
+- [[Specification/11 Schemas#14.6 Which schemas a file is read with|§14.6 Which schemas a file is read with]] ·
+  [[Specification/11 Schemas#14.7 Before there is a robot|§14.7 Before there is a robot]]
+- [[Specification/11 Schemas#14.4 Python: derived values and changes|§14.4 Derived values and changes]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent

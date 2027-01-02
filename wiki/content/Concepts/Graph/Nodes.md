@@ -30,8 +30,8 @@ In MJCF a node is a body of its own name, unless it is merged into the body of t
 that is refused. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph|§10 Graph]]
-- [[Reference/01 Terms and files#2.1 Robots|§2.1 Robots]]: what every instance has
+- [[Specification/08 Graph|§10 Graph]]
+- [[Specification/01 Terms and files#2.1 Robots|§2.1 Robots]]: what every instance has
 
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent

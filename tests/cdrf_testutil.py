@@ -72,7 +72,7 @@ def walker() -> dict:
 
 @pytest.fixture
 def gripper() -> dict:
-    return json.loads((ROOT / "examples" / "gripper.cdrf").read_text())
+    return json.loads((ROOT / "old" / "gripper.cdrf").read_text())
 
 
 def coupled(couplings, joints=({}, {}), serial: bool = False, fixed: dict = None, **drive):

@@ -97,6 +97,14 @@ def test_a_snippet_shows_what_it_is_asked_for():
     assert '"default": 1.0}' in build_snippets.snippet(walker + "space.parameters.scale")  # as the file writes it
 
 
+def test_a_whole_file_is_shown_as_it_is_written():
+    assert build_snippets.snippet("examples/walker.cdrf") == f"```json\n{(ROOT / 'examples' / 'walker.cdrf').read_text().strip()}\n```"
+    shown = build_snippets.snippet("examples/wiring/wiring.star")
+    assert shown.startswith("```python\ndef enough_sockets(x):\n") and shown.endswith("\n```")
+    with pytest.raises(pages.WikiError, match="is shown whole"):
+        build_snippets.snippet("examples/wiring/wiring.star | cables")
+
+
 @pytest.mark.parametrize("args, why", [("examples/walker.cdrf | space.node_types.Hip", "no 'Hip'"), ("nowhere.json", "no file"), ("../x.json", "no file"),
                                        ("examples/walker.cdrf | space | keep hips", "no 'hips'"), ("examples/walker.cdrf | space | show x", "expected 'keep")])
 def test_a_snippet_of_nothing_is_an_error(args, why):

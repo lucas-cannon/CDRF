@@ -86,8 +86,8 @@ Put a rule on the smallest thing it is about, and ask for the robot only when yo
 - An open space belongs to one thread. What it remembers goes when it is closed.
 
 ## Reference
-- [[Reference/11 Schemas#14.4 Python: derived values and changes|§14.4 Derived values and changes]]
-- [[Reference/11 Schemas#14.5 Starlark: rules and functions|§14.5 Rules and functions]]
+- [[Specification/11 Schemas#14.4 Python: derived values and changes|§14.4 Derived values and changes]]
+- [[Specification/11 Schemas#14.5 Starlark: rules and functions|§14.5 Rules and functions]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent

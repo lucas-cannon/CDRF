@@ -1,7 +1,7 @@
 """A search's test for duplicate attachments, rebuilt from a CDRF file and nothing else.
 
 It uses what a file says through `cdrf`: which ports may join (`graph`), where a join puts a part (`frames`) and how a part
-is the same as itself (`symmetries`, Reference §33). `cdrf` has no such test of its own: this shows that a tool can write one.
+is the same as itself (`symmetries`, SPEC §33). `cdrf` has no such test of its own: this shows that a tool can write one.
 It compares places only; a tool whose parts move compares the joints too (§33.3).
 """
 import itertools

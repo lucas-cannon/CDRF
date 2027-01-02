@@ -9,6 +9,7 @@ summary: "Every term in one line, linked to its page."
 | [[Code map\|Code map]] | Which page explains which file of the package. |
 | [[Schemas/collision\|collision]] | What can touch what: which shapes of a part collide, and which parts are never checked against each other. |
 | [[Guides/Command line\|Command line]] | The `cdrf` command checks, hashes, converts and summarises CDRF files without any Python. |
+| [[Complete example\|Complete example]] | One whole file, a kit of walker parts and a two-legged robot built from it, with a note on every piece. |
 | [[Schemas/components\|components]] | Named groups of parts on a robot, such as its fingers. |
 | [[Schemas/contact\|contact]] | What happens where two shapes touch: friction, bounce and softness, of a material or of one shape. |
 | [[Schemas/drives\|drives]] | What turns or slides the joints: motors and other actuators, each with a pointer to its joint. |
@@ -21,6 +22,7 @@ summary: "Every term in one line, linked to its page."
 | [[Schemas/limit_sweep\|limit_sweep]] | How the limits of a join in a robot were found: by moving its joint until parts touch. |
 | [[Schemas/mass\|mass]] | What a part weighs: its mass, centre of mass and inertia, as stated. |
 | [[Schemas/materials\|materials]] | What a part's shapes are made of. A material has a density; other schemas add to it. |
+| [[Not yet ported from format 4.0\|Not yet ported from format 4.0]] | What format 4.0 could say or do that format 5.0 has no schema, converter or importer for, and where the old code and text are. |
 | [[Guides/Python API\|Python API]] | What `import cdrf` gives: each name it exports, with its parameters and what it does. |
 | [[Schemas/rigid_body\|rigid_body]] | A part as one rigid body: its shapes together with its mass, which is worked out from them when none is stated. |
 | [[Schemas/rigid_merging\|rigid_merging]] | Which parts a simulator may merge into one body with the part they are rigidly joined to. |

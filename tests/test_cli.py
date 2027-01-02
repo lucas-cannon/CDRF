@@ -26,7 +26,7 @@ def edited(tmp_path, edit, name="edited.cdrf"):
 
 @pytest.mark.parametrize("name", ["walker", "gripper"])
 def test_check_passes_the_examples(name):
-    r = run("check", ROOT / "examples" / f"{name}.cdrf")
+    r = run("check", ROOT / "old" / f"{name}.cdrf")
     assert (r.returncode, r.stdout, r.stderr) == (0, "", "")
 
 

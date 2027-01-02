@@ -37,7 +37,7 @@ Format 4.0 chose a base by itself when a file named no root: the first anchored 
 - Loops and several pieces are fine here. A converter may refuse them: the [[MJCF converter]] refuses a loop.
 
 ## Reference
-- [[Reference/15 Frames#18.3 Roots|§18.3 Roots]] · [[Reference/15 Frames#18.4 The layout|§18.4 The layout]]
+- [[Specification/15 Frames#18.3 Roots|§18.3 Roots]] · [[Specification/15 Frames#18.4 The layout|§18.4 The layout]]
 
 ## Relates To
 - [[Pipeline/index|Pipeline]]: parent

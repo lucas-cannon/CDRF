@@ -24,7 +24,7 @@ walker.cdrf ──read──▶ model ──────────────
   it couldn't hold.
 - **[[Space hash]].** Alongside: how a space's identity is computed, so a robot can name exactly the space it
   came from.
-- **[[Importers]].** The other way, once: a MuJoCo or URDF robot to a starting `.cdrf`. They are of format 4.0 and not
+- **[[Not yet ported from format 4.0|Importers]].** The other way, once: a MuJoCo or URDF robot to a starting `.cdrf`. They are of format 4.0 and not
   on this branch.
 
 Conversion is one way at runtime: no run reads a simulator file. See [[One-way conversion]].
@@ -35,7 +35,6 @@ Conversion is one way at runtime: no run reads a simulator file. See [[One-way c
 - [[Layout]]: where every part is, from the roots
 - [[Space hash]]: a space's identity
 - [[Pipeline/Converters/index|Converters]]: MJCF, and format 4.0's VSim and URDF
-- [[Importers]]: format 4.0's way from an existing robot to a starting file
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent

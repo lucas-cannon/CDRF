@@ -74,7 +74,7 @@ def test_batch_matches_each_graph_alone():
 
 def test_batch_with_hyperedges_matches_each_graph_alone():
     rng = random.Random(1)
-    data = json.loads((ROOT / "examples" / "gripper.cdrf").read_text())
+    data = json.loads((ROOT / "old" / "gripper.cdrf").read_text())
     graphs = {}
     for i in range(20):
         g = copy.deepcopy(data["graphs"]["gripper"])

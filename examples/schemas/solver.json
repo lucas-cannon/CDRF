@@ -1,0 +1,5 @@
+{
+  "space": {
+    "solver": {"timestep": 0.002, "integrator": "implicit", "stage": {"mass": 1e-5, "inertia": 1e-10}}
+  }
+}

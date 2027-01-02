@@ -34,7 +34,7 @@ body. A converter may enter an edge from either end: the joints are the same, an
 part. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph#10.2 Ends|§10.2 Ends]]
+- [[Specification/08 Graph#10.2 Ends|§10.2 Ends]]
 
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent

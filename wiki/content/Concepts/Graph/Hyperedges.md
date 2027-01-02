@@ -17,7 +17,7 @@ curl together would be one. An illustration, since the walker has none:
   edge.
 - `features` sets the type's features.
 - A hyperedge says only that its members belong together. What the relation *does* is for another schema to say, and
-  no standard schema does yet: [[Couplings]], [[Tendons]] and [[Slider cranks]] are still of format 4.0.
+  no standard schema does yet: [[Not yet ported from format 4.0|couplings]], [[Not yet ported from format 4.0|tendons]] and [[Not yet ported from format 4.0|slider cranks]] are still of format 4.0.
 
 ## Rules
 - Every role has one member, of a type the role allows.
@@ -27,7 +27,7 @@ curl together would be one. An illustration, since the walker has none:
 The [[MJCF converter]] drops hyperedges and reports each. The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/08 Graph#10.3 Roles and members|§10.3 Roles and members]]
+- [[Specification/08 Graph#10.3 Roles and members|§10.3 Roles and members]]
 
 ## Relates To
 - [[Concepts/Graph/index|Graph]]: parent

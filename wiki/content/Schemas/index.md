@@ -1010,5 +1010,5 @@ python -m cdrf.schema_map my_robot.cdrf -o map.html
 ```
 
 It takes `.cdrf` files, whose spaces may bring schemas, and a schema's own JSON file. Those that don't come with `cdrf` have a dashed
-outline, and a button shows the ones each `.cdrf` file uses. [[Reference/11 Schemas|§14 Schemas]] says how a schema is defined, and what
+outline, and a button shows the ones each `.cdrf` file uses. [[Specification/11 Schemas|§14 Schemas]] says how a schema is defined, and what
 building on one means.

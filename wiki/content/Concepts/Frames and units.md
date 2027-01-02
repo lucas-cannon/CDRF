@@ -38,8 +38,8 @@ The [[MJCF converter]] writes every body parallel to its [[Root|root]]'s node fr
 (w first). The converters for VSim and URDF are not on this branch.
 
 ## Reference
-- [[Reference/15 Frames#18.1 Geometric types|§18.1 Geometric types]]: pose, point, direction
-- [[Reference/01 Terms and files#2. Files|§2 Files]]: units
+- [[Specification/15 Frames#18.1 Geometric types|§18.1 Geometric types]]: pose, point, direction
+- [[Specification/01 Terms and files#2. Files|§2 Files]]: units
 
 ## Relates To
 - [[Concepts/index|Concepts]]: parent

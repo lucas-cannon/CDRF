@@ -195,7 +195,7 @@ def test_what_its_drive_loses_is_reported(case):
 
 
 def test_a_robot_without_slider_cranks_gets_none():
-    assert "cranksite" not in mjcf.convert(cdrf.read(ROOT / "examples" / "gripper.cdrf")).xml
+    assert "cranksite" not in mjcf.convert(cdrf.read(ROOT / "old" / "gripper.cdrf")).xml
 
 
 # --- validity ------------------------------------------------------------------------------------------------
