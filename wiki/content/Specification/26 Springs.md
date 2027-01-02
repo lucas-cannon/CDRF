@@ -16,9 +16,11 @@ The `springs` schema: a spring that pulls a joint towards a value.
 | `springs.joints.*.stiffness` **req** | ≥ 0, N·m/rad or N/m | — | torque or force for each unit from `rest` |
 | `springs.joints.*.rest` | rad or m | `0` | the value it pulls towards, as the joint reads |
 
+<!-- snippet: examples/schemas/springs.json | space.edge_types.knee_knee.springs -->
 ```json
 "springs": {"joints": {"hinge": {"stiffness": 0.2, "rest": 0.1}}}
 ```
+<!-- /snippet -->
 
 1. A spring's damper is the joint's `damping` (§28).
 2. `rest` is in the joint's own reading, so a zero offset (§26.1) moves it along.

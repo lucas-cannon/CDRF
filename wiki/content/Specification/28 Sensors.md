@@ -31,9 +31,15 @@ The `sensors` schema: which sensors a part carries, and where on it they are.
 | `velocimeter` | the linear velocity of the sensor's frame |
 | `frame` | the pose of the sensor's frame |
 
+<!-- snippet: examples/walker.cdrf | space.node_types.Knee.sensors -->
 ```json
-"sensors": {"sensors": {"tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}}}
+"sensors": {
+  "sensors": {
+    "tip": {"kind": "force", "pose": {"xyz": ["${length}", 0, 0]}}
+  }
+}
 ```
+<!-- /snippet -->
 
 1. A sensor has `camera` when its kind is `camera`, and only then. Only a `rangefinder` **may** have `max_range`.
 2. A joint's position, speed and effort can always be observed, and need no sensor.

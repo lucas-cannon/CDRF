@@ -21,9 +21,15 @@ On the space:
 | `solver.stage.mass` **req** | > 0, kg | — | the mass of a body that a converter adds, or that has none of its own (§11.3) |
 | `solver.stage.inertia` **req** | > 0, kg·m² | — | its inertia, the same about every axis |
 
+<!-- snippet: examples/schemas/solver.json | space.solver -->
 ```json
-"solver": {"timestep": 0.002, "integrator": "implicit", "stage": {"mass": 1e-5, "inertia": 1e-10}}
+"solver": {
+  "timestep": 0.002,
+  "integrator": "implicit",
+  "stage": {"mass": 1e-5, "inertia": 1e-10}
+}
 ```
+<!-- /snippet -->
 
 1. What is left out is not written: the simulator, or the scene that the robot is put into, decides.
 2. A simulator that lacks an integrator of the kind stated **must not** use another without a report (§11.4).

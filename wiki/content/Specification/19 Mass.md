@@ -16,9 +16,15 @@ The `mass` schema: a part's mass, centre of mass and inertia, as stated by the a
 | `mass.com` | point (§18.1) | `[0, 0, 0]` | its centre of mass, in the node frame |
 | `mass.inertia` | `ixx`, `iyy`, `izz` **req**; `ixy`, `ixz`, `iyz`, default `0`; kg·m² | none: a point mass | its inertia about the centre of mass, along the node's axes |
 
+<!-- snippet: examples/schemas/mass.json | space.node_types.Motor.mass -->
 ```json
-"mass": {"total": 0.023, "com": [0, 0, 0.015], "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}}
+"mass": {
+  "total": 0.023,
+  "com": [0, 0, 0.015],
+  "inertia": {"ixx": 3.5e-6, "iyy": 3.5e-6, "izz": 2e-6}
+}
 ```
+<!-- /snippet -->
 
 1. `ixy`, `ixz` and `iyz` are the entries of the inertia matrix, signs included.
 2. An inertia that no real body has is refused: no principal moment may be more than the other two together. A part in

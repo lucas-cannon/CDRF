@@ -16,9 +16,14 @@ The `joint_dynamics` schema: what resists a joint's motion.
 | `joint_dynamics.friction` | joint name → ≥ 0, N·m or N | `{}`: 0 for each | dry friction: resistance of the same size at any speed |
 | `joint_dynamics.armature` | joint name → ≥ 0, kg·m² or kg | `{}`: 0 for each | inertia of what turns with the joint inside its drive, as felt at the joint |
 
+<!-- snippet: examples/walker.cdrf | space.edge_types.knee_knee.joint_dynamics -->
 ```json
-"joint_dynamics": {"damping": {"hinge": 0.137}, "armature": {"hinge": 0.0001}}
+"joint_dynamics": {
+  "damping": {"hinge": 0.137},
+  "armature": {"hinge": 0.0001}
+}
 ```
+<!-- /snippet -->
 <!-- wiki -->
 
 ## Relates To

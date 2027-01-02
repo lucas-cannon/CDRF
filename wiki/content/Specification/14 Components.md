@@ -15,10 +15,16 @@ The `components` schema: names for groups of parts on a robot, such as its left 
 | `components.parts` | name → list of parts | `{}` | the parts of each component |
 | `components.parts.*.*.node` **req** | node id | — | one part |
 
+<!-- snippet: examples/walker.cdrf | robots.walker.components -->
 ```json
-"components": {"parts": {"left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
-                         "right_leg": [{"node": "r0"}, {"node": "f1"}]}}
+"components": {
+  "parts": {
+    "left_leg": [{"node": "l0"}, {"node": "l1"}, {"node": "f0"}],
+    "right_leg": [{"node": "r0"}, {"node": "f1"}]
+  }
+}
 ```
+<!-- /snippet -->
 
 1. A part is listed once in a component. It may be in several components, or in none.
 2. The parts of a component need not be joined to each other, and a component may be empty.

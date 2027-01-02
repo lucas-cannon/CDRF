@@ -21,9 +21,15 @@ On an edge type or a node type:
 | `joint_limits.velocity` | joint name → ≥ 0, rad/s or m/s | `{}`: unlimited | its highest speed, either way |
 | `joint_limits.limits` | joint name → `[lowest, highest]`, rad or m | worked out | stops and range together, as the joint reads |
 
+<!-- snippet: examples/walker.cdrf | space.edge_types.knee_knee.joint_limits -->
 ```json
-"joint_limits": {"stops": {"hinge": [-1.5, 1.5]}, "effort": {"hinge": 3.4}, "velocity": {"hinge": 6.81}}
+"joint_limits": {
+  "stops": {"hinge": [-1.5, 1.5]},
+  "effort": {"hinge": 3.4},
+  "velocity": {"hinge": 6.81}
+}
 ```
+<!-- /snippet -->
 
 1. **Stops and range.** A joint's zero offset `o` (§26.1) turns the robot's zero, not its parts. So stops stay where they are on the parts and
    read `[lowest − o, highest − o]`, while a range is in the joint's own reading and does not depend on `o`. A joint that hits
@@ -37,9 +43,11 @@ On an edge type or a node type:
    in series it states each. The type's stops still hold. Nothing checks that it is tighter than the type's range.
 6. Effort is measured at the joint, after any gear. It holds for whatever drives the joint, and is worth stating for a joint nothing drives.
 
+<!-- snippet: examples/schemas/limit_sweep.json | robots.walker.edges.e1 | keep joint_limits -->
 ```json
-"e1": {"type": "knee_knee", "graph": {"ends": {…}}, "joint_limits": {"range": {"hinge": [-0.4, 1.1]}}}
+"e1": {"joint_limits": {"range": {"hinge": [-0.4, 1.1]}}, …}
 ```
+<!-- /snippet -->
 <!-- wiki -->
 
 ## Relates To

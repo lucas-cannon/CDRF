@@ -28,6 +28,7 @@ name several at once by a named set (§14.8).
 
 ### 14.1 The definition
 
+<!-- snippet: examples/wiring/wiring.json -->
 ```json
 {
   "schema": "wiring",
@@ -43,6 +44,7 @@ name several at once by a named set (§14.8).
   "functions": ["cables"]
 }
 ```
+<!-- /snippet -->
 
 | Field | Value | Default | Meaning |
 |---|---|---|---|
@@ -153,6 +155,7 @@ unavailable when the JSON was read without its folder.
 
 The Starlark file for the definition above:
 
+<!-- snippet: examples/wiring/wiring.star -->
 ```python
 def enough_sockets(x):
     """Every cable of the joins at a part has a socket there."""
@@ -167,6 +170,7 @@ def cables(x):
     """The cables in the whole robot."""
     return sum([edge.field("wiring.cables", default=0) for edge in x.robot().elements("edges")])
 ```
+<!-- /snippet -->
 
 1. **A rule** gets one element (§16) and returns a list of messages: empty when all is well. It runs on every element of
    its target that has the schema's data, itself or through its type, or on all of them with `"always": true`. A rule on `robot` or

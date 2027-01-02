@@ -16,9 +16,11 @@ The `visual` schema: which of a part's shapes are drawn, and in what colour or t
 | `visual.shapes.*.color` | 4 numbers in 0 … 1 | the program's choice | red, green, blue and opacity |
 | `visual.shapes.*.texture` | path in the files table (§4.2) | none | an image on its surface |
 
+<!-- snippet: examples/walker.cdrf | space.node_types.Knee.visual -->
 ```json
 "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}}
 ```
+<!-- /snippet -->
 
 1. A node type with `visual` data draws the shapes it lists and no others, so `{}` draws nothing.
 2. A node type without it says nothing of how it looks. A program that draws it **may** show the shapes that collide

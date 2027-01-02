@@ -22,9 +22,21 @@ to the world:
 | `drives.drives.*.time_constant` | ≥ 0, s | `0` | lag of the first order from action to torque or force |
 | `drives.drives.*.gains` | `kp`, `ki`, `kd`, each ≥ 0 | not stated | for `position` and `velocity` control, where the action is the target |
 
+<!-- snippet: examples/walker.cdrf | space.edge_types.knee_knee.drives -->
 ```json
-"drives": {"drives": {"motor": {"joint": "hinge", "end": "upper", "control": "torque", "gear": 0.93, "action_range": [-1, 1]}}}
+"drives": {
+  "drives": {
+    "motor": {
+      "joint": "hinge",
+      "end": "lower",
+      "control": "torque",
+      "gear": 0.93,
+      "action_range": [-1, 1]
+    }
+  }
+}
 ```
+<!-- /snippet -->
 
 1. A joint that no drive points at is passive.
 2. Two drives **must not** point at one joint.
@@ -36,9 +48,14 @@ to the world:
 Expressions and constraints call `drives.all()`, or `drives.all(control="torque")`; a control there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `drive`, `joint` and `control`, in the order of `joints.all()` (§26.3).
 
+<!-- snippet: examples/walker.cdrf | space.constraints.2 -->
 ```json
-{"expr": "len(drives.all()) <= 8", "description": "at most eight motors"}
+{
+  "expr": "len(drives.all()) <= 8",
+  "description": "at most eight motors"
+}
 ```
+<!-- /snippet -->
 <!-- wiki -->
 
 Not in this version, though format 4.0 had them: pneumatic, muscle and adhesion drives, thrust at a site, and drives on tendons.

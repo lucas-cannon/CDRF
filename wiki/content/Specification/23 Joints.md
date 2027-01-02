@@ -26,12 +26,23 @@ On an edge type, for the joints of the join; and on a node type, for those betwe
 | `joints.zero_offset` | joint name → rad or m; edge types only | `{}`: 0 for each | how far a joint has moved, from the pose the ends are written in, when it reads 0 |
 | `joints.initial` | joint name → rad or m | `{}`: 0 for each, or as near as its limits allow (§27) | where a simulation starts, as the joint reads. Settable (§3.5) |
 
+<!-- snippet: examples/walker.cdrf | space.edge_types.knee_knee | keep graph, joints -->
 ```json
 "knee_knee": {
-  "graph": {"ends": {"upper": {"port_type": ["knee_out"]}, "lower": {"port_type": ["knee_in"]}}},
-  "joints": {"joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}}, "moves": "lower"}
+  "graph": {
+    "ends": {
+      "upper": {"port_type": ["knee_out"]},
+      "lower": {"port_type": ["knee_in"]}
+    }
+  },
+  "joints": {
+    "joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}},
+    "moves": "lower"
+  },
+  …
 }
 ```
+<!-- /snippet -->
 
 1. **Neither end is the parent.** `moves` fixes only the sign: turning `lower` by +0.1 about the axis is turning `upper` by −0.1 about it.
    Which node is the root (§18.3) changes neither the sign nor the value.
@@ -62,10 +73,7 @@ For a node held to the world, its frame in the world is `A · J₁(q₁) · … 
 
 Expressions and constraints call `joints.all()`, or `joints.all(type="revolute")`; a type there is not is refused. It needs a robot, and gives a list of dictionaries with
 `edge`, `node`, `joint` and `type`: the edges' joints in the order of `edges`, then those of anchored nodes. One of `edge` and `node` is `None`.
-
-```json
-{"expr": "len(joints.all()) <= 12", "description": "at most twelve joints"}
-```
+So `len(joints.all()) <= 12`, as a constraint, allows at most twelve joints.
 <!-- wiki -->
 
 In Python, `cdrf.robot_joints(robot)` gives every joint with the nodes it holds and moves, and its axis and pivot at rest;

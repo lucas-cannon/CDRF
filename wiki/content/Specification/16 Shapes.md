@@ -22,13 +22,23 @@ On a node type:
 | `shapes.geometry.*.pose` | pose (§18.1) | `{}` | the shape's frame, in the node frame |
 | `shapes.geometry.*.`*kind* **req** | one of §19.2 | — | what shape it is |
 
+<!-- snippet: examples/walker.cdrf | space.node_types.Knee | keep shapes, visual, collision -->
 ```json
-"Knee": {"shapes": {"geometry": {"link": {
-  "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-  "capsule": {"radius": "${knee_radius}", "length": "${length}"}}}},
+"Knee": {
+  "shapes": {
+    "geometry": {
+      "link": {
+        "pose": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
+        "capsule": {"radius": "${knee_radius}", "length": "${length}"}
+      }
+    }
+  },
   "visual": {"shapes": {"link": {"color": [0.8, 0.3, 0.2, 1]}}},
-  "collision": {"shapes": {"link": {}}}}
+  "collision": {"shapes": {"link": {}}},
+  …
+}
 ```
+<!-- /snippet -->
 
 1. A shape has exactly one kind.
 2. A shape is stated once, however many schemas use it. When what is drawn differs from what collides, they are two

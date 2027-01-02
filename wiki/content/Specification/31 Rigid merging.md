@@ -23,9 +23,14 @@ On a node type, and a node may set its own (§3.5):
 |---|---|---|---|
 | `rigid_merging.merge` | bool | the space's | whether the part may merge into the one it was reached from (§18.3) |
 
+<!-- snippet: examples/schemas/rigid_merging.json | space -->
 ```json
-"space": {"rigid_merging": {"merge": false}, "node_types": {"Bracket": {"rigid_merging": {"merge": true}}}}
+"space": {
+  "rigid_merging": {"merge": false},
+  "node_types": {"Bracket": {"rigid_merging": {"merge": true}}}
+}
 ```
+<!-- /snippet -->
 
 1. What a node says comes first, then its type, then the space. Without any of them, or without the schema, parts merge.
 2. `false` keeps the part as a body of its own, named after it, even when it has no mass and no shapes. Parts further out may still merge into it.

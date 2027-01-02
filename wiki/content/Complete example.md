@@ -1,5 +1,8 @@
 ---
 title: Complete example
+summary: One whole file, a kit of walker parts and a two-legged robot built from it, with a note on every piece.
+source:
+  - examples/walker.cdrf
 tags: [leaf]
 cssclasses: [wrap-code]
 ---
@@ -55,6 +58,7 @@ follow its links; click again or press Esc to close it. The colours show what ea
 
 <p class="json-key"><span class="j-section">section</span> <span class="j-field">field</span> <span class="j-name">name the author chose, or a use of it</span> <span class="j-string">text or fixed word</span> <span class="j-number">number, true, false or null</span> <span class="j-expr">expression or pattern</span></p>
 
+<!-- snippet: examples/walker.cdrf -->
 ```json
 {
   "cdrf": "5.0",
@@ -204,6 +208,7 @@ follow its links; click again or press Esc to close it. The colours show what ea
   }
 }
 ```
+<!-- /snippet -->
 
 ### What each piece does
 
@@ -266,109 +271,6 @@ cdrf convert examples/walker.cdrf --to mjcf -o out/walker.xml
 
 The last one writes a MuJoCo model, plus `out/walker.xml.json`, the [[Sidecar]]: what MuJoCo couldn't hold, and any
 defaults filled in.
-
-### The same walker in format 4.0
-This is `old/walker.cdrf`, which this version of `cdrf` refuses. There a part's body, motor and sensors were fields of
-the format itself, a joint took its axis and limits from a motor, and an edge had a parent and a child. The two
-convert to the same MuJoCo model, to the last byte.
-
-```json
-{
-  "cdrf": "4.0",
-  "meta": {"description": "A planar walker space: a torso with two leg slots, knees, and flat or ball feet.",
-           "license": "Apache-2.0"},
-  "space": {
-    "name": "examples/walker",
-    "parameters": {
-      "scale": {"type": "real", "min": 0.5, "max": 2.0, "default": 1.0},
-      "feet":  {"type": "group", "value": ["re:^Foot/.*"]}
-    },
-    "materials": {
-      "plastic": {"density": 1000, "friction": {"static": 1.0, "dynamic": 1.0}, "restitution": 0}
-    },
-    "node_types": {
-      "Torso": {
-        "features": {
-          "anchor": {"type": "anchor", "default": "planar", "values": {
-            "free": null,
-            "planar": {"joints": [
-              {"type": "prismatic", "axis": [1, 0, 0], "driver": "none", "limit": [-100, 100]},
-              {"type": "prismatic", "axis": [0, 0, 1], "driver": "none", "limit": [-100, 100]},
-              {"type": "continuous", "axis": [0, 1, 0], "driver": "none"}]}
-          }}
-        },
-        "ports": {"slot0": {"xyz": ["${0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-                  "slot1": {"xyz": ["${-0.03 * scale}", 0, 0], "rpy": [0, "${pi/2}", 0]}},
-        "body": {"collision": [{"sphere": {"radius": "${0.03 * scale}"}, "material": "plastic"}],
-                 "visual": [{"sphere": {"radius": "${0.03 * scale}"}, "color": [0.6, 0.6, 0.65, 1]}]}
-      },
-      "Knee": {
-        "features": {
-          "length": {"type": "real", "min": 0.01, "max": 0.08, "default": 0.05, "unit": "m"},
-          "radius": {"type": "real", "min": 0.004, "max": 0.01, "default": 0.006, "unit": "m", "shared": true}
-        },
-        "ports": {"in": {}, "out": {"xyz": ["${length}", 0, 0]}},
-        "sites": {"tip": {"xyz": ["${length}", 0, 0], "sensor": {"kind": "force"}}},
-        "body": {
-          "collision": [{"frame": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-                         "capsule": {"radius": "${radius}", "length": "${length}"}, "material": "plastic"}],
-          "visual": [{"frame": {"xyz": ["${length/2}", 0, 0], "rpy": [0, "${pi/2}", 0]},
-                      "capsule": {"radius": "${radius}", "length": "${length}"}, "color": [0.8, 0.3, 0.2, 1]}]
-        },
-        "drives": {"main": {"control": "torque", "gear": 0.93, "effort": 3.4, "velocity": 6.81,
-                            "action_range": [-1, 1], "axis": [0, 1, 0], "limit": [-1.5, 1.5],
-                            "dynamics": {"damping": 0.137, "armature": 0.0001}}}
-      },
-      "Foot/Flat": {
-        "ports": {"in": {}},
-        "body": {"collision": [{"frame": {"xyz": [0.01, 0, 0]}, "box": {"size": [0.02, 0.012, 0.004]},
-                                "material": "plastic", "friction": {"static": 1.5, "dynamic": 1.2}}]}
-      },
-      "Foot/Ball": {
-        "features": {"pattern": {"type": "enum", "values": ["plain", "spotted"], "default": "plain"}},
-        "ports": {"in": {}},
-        "body": {"collision": [{"frame": {"xyz": [0.006, 0, 0]}, "sphere": {"radius": 0.006}, "material": "plastic"}]}
-      }
-    },
-    "edge_types": {
-      "torso_knee": {"child_port": "in", "parent": "Torso", "parent_port": "re:slot[0-9]+", "child": "Knee",
-                     "joints": [{"type": "revolute", "driver": "child", "initial": 0.5}]},
-      "knee_foot":  {"parent_port": "out", "child_port": "in", "parent": "Knee", "child": "@feet",
-                     "joints": [{"type": "revolute", "driver": "parent"}]},
-      "knee_knee":  {"parent_port": "out", "child_port": "in", "parent": "Knee", "child": "Knee",
-                     "joints": [{"type": "revolute", "driver": "child"}]}
-    },
-    "constraints": [
-      {"node_type": "Knee", "expr": "length >= 2 * radius", "description": "a knee is longer than it is wide"}
-    ]
-  },
-  "graphs": {
-    "walker": {
-      "space": {"name": "examples/walker", "hash": "sha256:146723f6e40f18581a54cd49887bbd59467c72cbebaf4837144c6b347727eb82"},
-      "parameters": {"scale": 1.0},
-      "shared": {"Knee": {"radius": 0.006}},
-      "nodes": {
-        "torso": {"type": "Torso", "features": {"anchor": "planar"}},
-        "l0":    {"type": "Knee", "features": {"length": 0.05}},
-        "l1":    {"type": "Knee", "features": {"length": 0.04}},
-        "f0":    {"type": "Foot/Flat"},
-        "r0":    {"type": "Knee"},
-        "f1":    {"type": "Foot/Ball", "features": {"pattern": "spotted"}}
-      },
-      "edges": {
-        "e0": {"child_port": "in", "type": "torso_knee", "parent": "torso", "parent_port": "slot0", "child": "l0"},
-        "e1": {"parent_port": "out", "child_port": "in", "type": "knee_knee",  "parent": "l0", "child": "l1"},
-        "e2": {"parent_port": "out", "child_port": "in", "type": "knee_foot",  "parent": "l1", "child": "f0"},
-        "e3": {"child_port": "in", "type": "torso_knee", "parent": "torso", "parent_port": "slot1", "child": "r0", "initial": [-0.5]},
-        "e4": {"parent_port": "out", "child_port": "in", "type": "knee_foot",  "parent": "r0", "child": "f1"}
-      }
-    }
-  }
-}
-```
-
-Pages on what only format 4.0 has say so at their top: [[Not yet ported from format 4.0|tendons]], [[Not yet ported from format 4.0|couplings]] and [[Not yet ported from format 4.0|imports]], for example.
-`examples/gripper.cdrf` is a file with the first two.
 
 ## Relates To
 - [[index|CDRF Wiki]]: parent
