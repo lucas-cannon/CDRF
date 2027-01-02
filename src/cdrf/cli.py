@@ -1,6 +1,6 @@
 """`cdrf`: check, hash, convert and summarise `.cdrf` files.
 
-    cdrf check F      every problem, one per line; exit 1 if any
+    cdrf check F      every problem, one per line; exit 1 if any, 3 if a robot was not finished
     cdrf hash F       the space hash, and whether each robot names it; a partial hash when a schema is not known here
     cdrf files F      write the present hash of every file the space uses into its table
     cdrf inspect F    a plain-text summary
@@ -18,21 +18,24 @@ from pathlib import Path
 
 from .core import Model
 from .files import partial_hash, read, space_hash, update_files
-from .problems import Missing, NeedsRobot, Unavailable, ValidationError
+from .problems import Missing, NeedsRobot, NotFinished, Unavailable, ValidationError
 
 EXTENSIONS = {"mjcf": ".xml"}  # target, a module of `cdrf.convert` → what its file is called
 
 
 def _check(args) -> int:
+    notes, problems, stops = [], [], []
     try:
-        notes, problems = read(args.file).notes, []
+        notes = read(args.file).notes
     except ValidationError as e:
-        notes, problems = [], e.problems
-    for p in problems:
+        problems = e.problems
+    except NotFinished as e:
+        problems, stops = e.problems, e.stops
+    for p in [*problems, *stops]:
         print(p)
     for n in notes:
         print(f"note: {n}")
-    return int(bool(problems))
+    return 3 if stops else int(bool(problems))
 
 
 def _hash(args) -> int:
@@ -136,13 +139,13 @@ def _knob(d: dict) -> str:
 
 
 def main(argv=None) -> int:
-    """Run one command and return its exit code: 1 for a problem, 2 for bad usage.
+    """Run one command and return its exit code: 1 for a problem, 2 for bad usage, 3 when a limit or a cancel left something unfinished.
 
     - `argv`: arguments without the program name; `None` reads `sys.argv`.
     """
     parser = argparse.ArgumentParser(prog="cdrf", description="Check, hash, convert and summarise CDRF files.")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name, run, text in (("check", _check, "list every problem; exit 1 if any"),
+    for name, run, text in (("check", _check, "list every problem; exit 1 if any, 3 if a robot was not finished"),
                             ("hash", _hash, "print the space hash; exit 1 if a robot names another"),
                             ("files", _files, "update the hashes in the space's files table"),
                             ("inspect", _inspect, "print a summary"),
@@ -158,6 +161,9 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.run(args)
+    except NotFinished as e:
+        print(f"cdrf: {e}", file=sys.stderr)
+        return 3
     except (ValueError, OSError) as e:
         print(f"cdrf: error: {e}", file=sys.stderr)
         return 1

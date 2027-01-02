@@ -16,8 +16,9 @@ from typing import Any, Iterable, Optional
 from . import expr as X
 from .hashing import PartialHash, partial_hash, space_hash
 from .problems import WHOLE as LARGEST
-from .problems import Bad, Missing, NeedsRobot, NoFolder, Problem, Unavailable, ValidationError, pointer, table, unusable
+from .problems import Bad, Missing, NeedsRobot, NoFolder, NotFinished, Problem, Stop, Unavailable, ValidationError, pointer, table, unusable
 from .schemas import NAME, Reading, Schema, Type
+from .settings import CANCELLED, TOO_MUCH_WORK, CheckLimits, Settings, Watch
 from .starlark_runtime import Execution, StarlarkError
 
 ID = re.compile(r"[A-Za-z0-9_-]+")
@@ -223,12 +224,18 @@ class Element:
         if v is not _NONE:
             return v
         self._values[key] = _BUSY
+        watch = self.model.watch
+        watch.enter(key)
         try:
-            v = self._values[key] = self._work_out(schema, f)
+            v = self._work_out(schema, f)
+            watch.check()
+            self._values[key] = v
             return v
         except BaseException:
             del self._values[key]
             raise
+        finally:
+            watch.leave()
 
     def _work_out(self, schema: Schema, f: str):
         spec, at = schema.on[self.section][f], self.where + pointer(schema.name, f)
@@ -324,7 +331,7 @@ class Element:
                     else:
                         raise Bad(at + pointer(f), "required, but missing")
                 v = {f: v[f] for f in d["class"]}
-            if "check" in d and (said := self.model.said_of(self.model.schemas[t.owner], d["check"], v, at)):
+            if "check" in d and (self.robot is None or self.robot.checked) and (said := self.model.said_of(self.model.schemas[t.owner], d["check"], v, at)):
                 raise Bad(at, "; ".join(said))
             return self._changed(t, v, at, limits) if change else v
         if kind in ("list", "array", "select", "pick"):
@@ -424,7 +431,8 @@ class Element:
     def _changed(self, t: Type, v, at: str, limits: list):
         """`v` after the schemas that change its type (§14.4). Two schemas changing one value is refused."""
         for schema in self.model.changers.get((t.owner, t.name), ()):
-            new = self._python(schema, schema.changes[(t.owner, t.name)], at, copied(v), Reads(self, schema), at)
+            name = schema.changes[(t.owner, t.name)]
+            new = self.model.step(f"{schema.name}.{name}", self._python, schema, name, at, copied(v), Reads(self, schema), at)
             if new is None or new == v:
                 continue
             for path, by in self._changed_by.items():
@@ -452,12 +460,17 @@ class Element:
             return {k: self._stated(t.of, x) for k, x in v.items()}
         return v
 
-    @staticmethod
-    def _python(schema: Schema, name: str, at: str, *args):
+    def _python(self, schema: Schema, name: str, at: str, *args):
         try:
             return getattr(schema.code, name)(*args)
         except Missing as e:  # its own fault, not a value that is left out
             raise Bad(at, f"{schema.name}.{name} failed: {e}") from e
+        except (Bad, NeedsRobot, Unavailable, NotFinished, RecursionError):
+            raise
+        except Exception as e:  # without checks, a schema's Python may meet a value that its checks would have refused
+            if self.robot is None or self.robot.checked:
+                raise
+            raise Bad(at, f"{schema.name}.{name} failed: {type(e).__name__}: {e}") from e
 
     # --- expressions ---
     def _evaluate(self, text: str, at: str, bare: bool = False):
@@ -537,7 +550,10 @@ def _within(v, path: str):
 
 
 class Whole(Element):
-    """A robot (`section` is `"robot"`) or the space (`"space"`): an element that holds sections of others."""
+    """A robot (`section` is `"robot"`) or the space (`"space"`): an element that holds sections of others.
+
+    - `checked`: `False` for a robot that was read with `check=False`.
+    """
     _keys = itertools.count(1)
 
     def __init__(self, model, section, id, raw, where):
@@ -545,6 +561,7 @@ class Whole(Element):
         self._sections: dict[str, dict[str, Element]] = {}
         self._alone: dict[tuple, Element] = {}
         self.key = next(self._keys)
+        self.checked = True
 
     def alone(self, section: str, id: str) -> Element:
         """In a robot: a type of a kind without instances, with this robot's parameters."""
@@ -639,9 +656,16 @@ class Model:
     - `schemas`: name → `Schema`, those the file is read with, each after what it builds on.
     - `notes`: what was not read or could not be checked, and why.
     - `raw`: the file's JSON.
+    - `settings`: the `Settings` it is read with, fixed while it is open.
+
+    It belongs to one thread: reading a robot or a value works on what the others share.
     """
 
-    def __init__(self, raw: dict, reading: Reading):
+    def __init__(self, raw: dict, reading: Reading, settings: Optional[Settings] = None, watch: Optional[Watch] = None):
+        """`watch`: what the loading of the space is already under, since reading its files is part of it."""
+        self.settings = settings or Settings()
+        limits = self.settings.check_limits
+        self.watch = watch or Watch(limits, limits.seconds_to_load, "/space")  # of what is being done now
         self.raw, self.reading, self.schemas, self.notes = raw, reading, reading.used, list(reading.notes)
         self.owner: dict[str, str] = {}         # section → the schema that declares it
         self.instances: dict[str, Optional[str]] = {}  # section of types → section of instances
@@ -671,16 +695,29 @@ class Model:
                         self.across.setdefault(self.types_of[sec], []).append((s, f, (key.owner, key.name)))
         self.space = Whole(self, "space", str(raw["space"].get("name", "")), raw["space"], "/space")
         self.robots: dict[str, Whole] = {}
+        problems: list[Problem] = []
         try:
-            self._check_space()
+            self.step("the space's data", self._check_space, problems)
         except RecursionError:
             raise ValidationError([Problem("/space", "values depend on each other in too long a chain")]) from None
-        found = []
+        except NotFinished as e:
+            raise NotFinished(e.stops, problems) from None
+        self.watch = Watch(limits)  # for a value asked for later: each is work of its own
+        found: list[Problem] = []
+        stops: list[Stop] = []
         for name, r in raw.get("robots", {}).items():
+            if stops and stops[-1].reason == CANCELLED:
+                stops.append(Stop(pointer("robots", name), CANCELLED, robot=name))
+                continue
             try:
                 self.robots[name] = self.robot(r, name)
             except ValidationError as e:
                 found += e.problems
+            except NotFinished as e:  # which says nothing about the others
+                found += e.problems
+                stops += e.stops
+        if stops:
+            raise NotFinished(stops, found)
         if found:
             raise ValidationError(found)
 
@@ -720,12 +757,23 @@ class Model:
             return any(self._varies(s.type, seen) for s in (d["class"].values() if "class" in d else [d["is"]]))
         return any(self._varies(x, seen) for x in (t.of, t.key) if x is not None)
 
+    def step(self, name: str, f, *args):
+        """`f(*args)` as one step of the work, named in a `NotFinished`, with the limits checked after it."""
+        watch = self.watch
+        watch.enter(name)
+        try:
+            out = f(*args)
+            watch.check()
+            return out
+        finally:
+            watch.leave()
+
     # --- Starlark ---
     def starlark(self, run):
         """`run(execution)`, with the core's own errors coming through Starlark unharmed."""
         outer, outermost = self._raised, self._execution is None
         if outermost:
-            self._execution = Execution({s.name: s.source for s in self.schemas.values() if s.source})
+            self._execution = Execution({s.name: s.source for s in self.schemas.values() if s.source}, watch=self.watch)
         self._raised = None
         try:
             return run(self._execution)
@@ -775,7 +823,8 @@ class Model:
         """What a value type's `check` (§14.3) says is wrong with a value."""
         source = f'load("{schema.name}", _cdrf_check="{check}")\n_cdrf_check(_cdrf_value)'
         try:
-            said = self.starlark(lambda ex: ex.evaluate(source, {"_cdrf_value": v}, {}, f"{schema.name}.{check}"))
+            said = self.step(f"{schema.name}.{check}", self.starlark,
+                             lambda ex: ex.evaluate(source, {"_cdrf_value": v}, {}, f"{schema.name}.{check}"))
         except StarlarkError as e:
             raise Bad(at, f"check {schema.name}.{check} failed: {e}") from e
         if not isinstance(said, list) or not all(isinstance(m, str) for m in said):
@@ -786,11 +835,19 @@ class Model:
         source = _VIEW + f'load("{schema.name}", _cdrf_rule="{check}")\n[_cdrf_rule(_cdrf_view(r)) for r in _cdrf_refs]'
 
         def run(some):
-            return self.starlark(lambda ex: ex.evaluate(source, {"_cdrf_refs": [e.ref for e in some]}, self.callbacks,
-                                                        f"{schema.name}.{check}"))
+            return self.step(f"{schema.name}.{check}", self.starlark,
+                             lambda ex: ex.evaluate(source, {"_cdrf_refs": [e.ref for e in some]}, self.callbacks,
+                                                    f"{schema.name}.{check}"))
+        answers = None
         try:
             answers = run(elements)
-        except (StarlarkError, NeedsRobot, Unavailable, Bad):  # find which ones, and let the others have their answer
+        except NotFinished as e:
+            if e.reason != TOO_MUCH_WORK or len(elements) == 1:
+                raise
+            self.watch.resume()  # the work limit is for one run, and this one was for many elements at once
+        except (StarlarkError, NeedsRobot, Unavailable, Bad):
+            pass
+        if answers is None:  # find which ones, and let the others have their answer
             answers = []
             for e in elements:
                 try:
@@ -847,8 +904,8 @@ class Model:
     def _named(self) -> set[str]:
         return {*self.schemas, *self.reading.left_out}
 
-    def _check_space(self) -> None:
-        raw, problems = self.space.raw, []
+    def _check_space(self, problems: list) -> None:
+        raw = self.space.raw
         name = raw.get("name")
         if not isinstance(name, str) or not name or re.search(r"\s", name):
             problems.append(Problem("/space/name", "a space needs a name without spaces"))
@@ -973,7 +1030,7 @@ class Model:
         for e in targets:
             here, name = (e.instance or e).where, ""
             try:
-                held = e._evaluate(c["expr"], at + "/expr", bare=True)
+                held = self.step(at, e._evaluate, c["expr"], at + "/expr", True)
             except (Bad, NeedsRobot) as err:
                 if isinstance(err, Bad):
                     problems.append(err.problem)
@@ -991,14 +1048,34 @@ class Model:
                 problems.append(Problem(here, name + "breaks the constraint " + c.get("description", c["expr"])
                                         + (f" ({c['expr']})" if "description" in c else "")))
 
-    def robot(self, raw: dict, name: str = "robot") -> Whole:
-        """One robot of this space, checked; `raw` as in the file's `robots`. Raises `ValidationError`.
+    def robot(self, raw: dict, name: str = "robot", *, check: bool = True, check_limits: Optional[CheckLimits] = None) -> Whole:
+        """One robot of this space, checked; `raw` as in the file's `robots`.
 
         Use it to try many robots in one space: the space is read and checked once.
+
+        - `check`: `False` skips the schemas' rules, the space's constraints and the `check` of each value type, for a
+          caller that makes only robots which keep them. Every value is still read and worked out, and one that is
+          missing, malformed or out of its range is still refused. A robot that breaks a rule may then have wrong values
+          without an error: a node joined to no root has no pose.
+        - `check_limits`: in place of the settings', for this robot.
+
+        Raises `ValidationError` with every problem found, and `NotFinished` when it hit a limit or was cancelled.
         """
+        limits, outer = check_limits or self.settings.check_limits, self.watch
         at, problems = pointer("robots", name), []
+        wrong_space: list[Problem] = []  # reported with the rest: a wrong hash hides nothing else
+        self.watch = Watch(limits, where=at, robot=name)
+        try:
+            return self.step("the robot's data", self._robot, raw, name, check, at, problems, wrong_space)
+        except NotFinished as e:
+            raise NotFinished(e.stops, wrong_space + problems) from None
+        finally:
+            self.watch = outer
+
+    def _robot(self, raw: dict, name: str, check: bool, at: str, problems: list, wrong_space: list) -> Whole:
+        self.watch.check()
         r = Whole(self, "robot", name, raw, at)
-        r.robot = r
+        r.robot, r.checked = r, check
         self._live[r.key] = r
         if bad := unusable(raw, at):
             raise ValidationError(bad)
@@ -1006,7 +1083,6 @@ class Model:
             problems.append(Problem(at, f"{name!r} is not a name: letters, digits, '_' and '-'"))
         if not self._entries(problems, raw, {"space", "description", "parameters", *self.types_of, *self._named()}, at):
             raise ValidationError(problems)
-        wrong_space: list[Problem] = []  # reported with the rest: a wrong hash hides nothing else
         self._check_space_ref(wrong_space, raw.get("space"), at + "/space")
         try:
             self._fill_robot(r, raw, at, problems)
@@ -1048,7 +1124,10 @@ class Model:
         inside += [r.alone(section, i) for section in self.alone for i in self.types[section]]
         for e in (r, *inside):
             self._check_blocks(problems, e)
-        self._finish(problems, [r, *inside])
+        if r.checked:
+            self._finish(problems, [r, *inside])
+        elif problems:
+            raise ValidationError(problems)
 
     def _check_space_ref(self, problems, ref, at) -> None:
         if ref is None:

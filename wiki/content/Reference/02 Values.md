@@ -36,8 +36,15 @@ The library is `pi`, the standard Starlark built-ins (`len`, `all`, `any`, `min`
 `clamp(x, lo, hi)` requires `lo <= hi`. `sum([])` is zero; `all([])` is true and `any([])` false. `min` and `max` require
 nonempty inputs. `average` accepts `default=…` for an empty one.
 
-Starlark reaches nothing outside the file: no imports from the host, files, network, clocks or randomness. A reader
-**may** limit time, stack and source size to stop runaways. Those limits are not a security boundary.
+Starlark reaches nothing outside the file: no imports from the host, files, network, clocks or randomness.
+
+A reader **may** limit the time and work that a robot, or the loading of a space, takes, and how deep calls nest, how large a
+Starlark file is and how many there are, to stop runaways:
+
+1. A robot or a space that goes over a limit, or that the caller cancels, is **not finished**. That is neither valid nor
+   invalid: a reader **must** report it apart from both, and **must not** report the robot as having no problems.
+2. One robot that is not finished says nothing about the others in the file.
+3. The limits are the reader's. They are not part of the format, nor of the space hash (§12), and not a security boundary.
 
 ### 3.2 Scope
 <!-- wiki -->

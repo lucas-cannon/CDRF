@@ -10,18 +10,16 @@ from __future__ import annotations
 import hashlib
 import ast
 import math
-import time
 import weakref
 from dataclasses import dataclass
 from functools import lru_cache
 from types import MappingProxyType
 from typing import Any, Callable, Mapping
 from pathlib import Path
-from contextlib import contextmanager
-from contextvars import ContextVar
 
 import starlark as sl
 
+from .settings import TOO_DEEP, TOO_MUCH_WORK, CheckLimits, Watch
 
 PROFILE = "cdrf-starlark-1/starlark-pyo3-2026.1.3"
 _GLOBALS = sl.Globals.extended_by([sl.LibraryExtension.StructType])
@@ -29,33 +27,11 @@ _STDLIB = Path(__file__).with_name("stdlib.star").read_bytes()
 
 
 class StarlarkError(ValueError):
-    """An asset, language, evaluation or resource failure, retaining source diagnostics."""
+    """An asset, language or evaluation failure, retaining source diagnostics. Going over a limit is `NotFinished` instead."""
 
     def __init__(self, message: str, kind: str = "evaluation"):
         super().__init__(message)
         self.kind = kind
-
-
-@dataclass(frozen=True)
-class Limits:
-    """Application-owned limits, shared by nested calls in one execution.
-
-    Work is measured in cancellation checkpoints, approximately 1000 bytecode
-    instructions each. It is not a stable language-level instruction count.
-    """
-
-    seconds: float = 5.0
-    checkpoints: int = 10_000
-    stack: int = 64
-    source_bytes: int = 1_000_000
-    modules: int = 128
-
-    def __post_init__(self):
-        if not math.isfinite(self.seconds) or self.seconds <= 0:
-            raise ValueError("seconds must be finite and positive")
-        for name in ("checkpoints", "stack", "source_bytes", "modules"):
-            if type(getattr(self, name)) is not int or getattr(self, name) <= 0:
-                raise ValueError(f"{name} must be a positive integer")
 
 
 @dataclass(frozen=True)
@@ -66,9 +42,7 @@ class ModuleSource:
     hash: str
     filename: str
 
-    def text(self, limit: int) -> str:
-        if len(self.source) > limit:
-            raise StarlarkError(f"{self.filename}: module exceeds source size limit", "resource")
+    def text(self) -> str:
         actual = "sha256:" + hashlib.sha256(self.source).hexdigest()
         if self.hash != actual:
             raise StarlarkError(f"{self.filename}: module hash mismatch (expected {self.hash}, got {actual})", "asset")
@@ -76,19 +50,6 @@ class ModuleSource:
             return self.source.decode("utf-8")
         except UnicodeDecodeError as exc:
             raise StarlarkError(f"{self.filename}: module must be UTF-8", "asset") from exc
-
-
-_EXECUTION_OPTIONS = ContextVar("cdrf_execution_options", default=(Limits(), None))
-
-
-@contextmanager
-def evaluation_limits(limits: Limits = Limits(), cancelled: Callable[[], bool] | None = None):
-    """Set application limits/cancellation for CDRF calls in this thread or async context."""
-    token = _EXECUTION_OPTIONS.set((limits, cancelled))
-    try:
-        yield
-    finally:
-        _EXECUTION_OPTIONS.reset(token)
 
 
 @lru_cache(maxsize=1024)
@@ -144,30 +105,27 @@ _MATH.update(pow=math.pow, clamp=_clamp, sum=_sum)
 
 
 class Execution:
-    """One shared budget and module namespace, owned by one graph evaluation.
+    """One run of Starlark: its modules, and its count of the work limit.
 
     Nested lazy callbacks may evaluate against new modules in this execution.
     A callback must never read or re-enter the mutable Starlark module currently
     being evaluated. Frozen modules are cached only within this execution, so
     graph callbacks cannot accidentally leak across graph rows.
+
+    - `watch`: what the run is part of, whose clock it is under. Without one, each `evaluate` is work of its own,
+      within `limits`.
     """
 
-    def __init__(self, modules: Mapping[str, ModuleSource] | None = None,
-                 limits: Limits | None = None, cancelled: Callable[[], bool] | None = None):
-        configured_limits, configured_cancelled = _EXECUTION_OPTIONS.get()
-        limits = configured_limits if limits is None else limits
-        cancelled = configured_cancelled if cancelled is None else cancelled
-        self.limits = limits
+    def __init__(self, modules: Mapping[str, ModuleSource] | None = None, limits: CheckLimits | None = None,
+                 watch: Watch | None = None):
+        self.watch = watch or Watch(limits or CheckLimits())
+        self.limits = self.watch.limits
         sources = {"cdrf": ModuleSource(_STDLIB, "sha256:" + hashlib.sha256(_STDLIB).hexdigest(), "cdrf/stdlib.star")}
         sources.update(modules or {})
         self.modules = MappingProxyType(sources)
-        if len(self.modules) > limits.modules:
-            raise StarlarkError("declared module count exceeds limit", "resource")
-        self.cancelled = cancelled
-        self.remaining_seconds = limits.seconds
-        self._active_since = None
-        self._depth = 0
-        self.checkpoints = 0
+        if len(self.modules) > self.limits.modules:
+            self.watch.stop("too many Starlark modules")
+        self.steps = 0
         self._loaded = {}
         self._loading = []
         self._loader_error = None
@@ -176,7 +134,7 @@ class Execution:
         # can't see through the binding's objects, so a loop through one would keep
         # the execution and its modules for good.
         this = weakref.ref(self)
-        self.options = sl.EvalOptions(check_cancelled=lambda: this()._check(), max_callstack_size=limits.stack)
+        self.options = sl.EvalOptions(check_cancelled=lambda: this()._check(), max_callstack_size=self.limits.call_depth)
         self.loader = sl.FileLoader(lambda name: this()._load_boundary(name))
 
     def _load_boundary(self, name):
@@ -204,14 +162,15 @@ class Execution:
         return invoke
 
     def _check(self):
-        self.checkpoints += 1
-        if self.cancelled is not None and self.cancelled():
-            raise StarlarkError("Starlark evaluation cancelled", "cancelled")
-        if self.checkpoints > self.limits.checkpoints:
-            raise StarlarkError("Starlark evaluation exceeded work limit", "resource")
-        if self._active_since is not None and time.monotonic() - self._active_since > self.remaining_seconds:
-            raise StarlarkError("Starlark evaluation exceeded time limit", "resource")
+        self.steps += 1
+        if self.steps > self.limits.steps_per_run:
+            self.watch.stop(TOO_MUCH_WORK)
+        self.watch.check()
         return False
+
+    def _size(self, source: bytes, filename: str):
+        if len(source) > self.limits.module_bytes:
+            self.watch.stop(f"{filename} is too large")
 
     def _load(self, name):
         self._check()
@@ -222,7 +181,8 @@ class Execution:
         if name not in self.modules:
             raise StarlarkError(f"undeclared Starlark module {name!r}", "asset")
         entry = self.modules[name]
-        source = entry.text(self.limits.source_bytes)
+        self._size(entry.source, entry.filename)
+        source = entry.text()
         self._loading.append(name)
         try:
             _, module = self._evaluate(source, entry.filename, {}, {})
@@ -233,21 +193,17 @@ class Execution:
             self._loading.pop()
 
     def _evaluate(self, source, filename, bindings, callbacks):
-        if self._depth == 0:
-            self._active_since = time.monotonic()
-        self._depth += 1
+        if self.watch.steps:
+            return self._run(source, filename, bindings, callbacks)
+        self.watch.enter(filename)
         try:
             return self._run(source, filename, bindings, callbacks)
         finally:
-            self._depth -= 1
-            if self._depth == 0:
-                self.remaining_seconds -= time.monotonic() - self._active_since
-                self._active_since = None
+            self.watch.leave()
 
     def _run(self, source, filename, bindings, callbacks):
         self._check()
-        if len(source.encode("utf-8")) > self.limits.source_bytes:
-            raise StarlarkError(f"{filename}: source exceeds size limit", "resource")
+        self._size(source.encode("utf-8"), "the Starlark source")
         module = sl.Module()
         module["pi"] = math.pi
         for name, callback in _MATH.items():
@@ -262,6 +218,9 @@ class Execution:
             self._check()
             return value, module
         except sl.StarlarkError as exc:
+            self.watch.still()  # a limit: the library passes on only the text of what its callbacks raise
+            if "\nerror: Starlark call stack overflow\n" in str(exc):
+                self.watch.stop(TOO_DEEP)
             raise self._error(exc) from exc
 
     def evaluate(self, source: str, bindings: Mapping[str, Any] | None = None,
@@ -271,6 +230,5 @@ class Execution:
 
     def call(self, module: str, function: str, *args, **kwargs):
         """Call an exported function in a declared, verified module."""
-        self._check()
         return self.evaluate(f'load({module!r}, _cdrf_called={function!r})\n_cdrf_called(*_cdrf_args, **_cdrf_kwargs)',
                              {"_cdrf_args": list(args), "_cdrf_kwargs": kwargs})

@@ -23,7 +23,7 @@ mjcf.save(mjcf.convert(walker), "out/walker.xml")  # the file, its meshes and it
 ### Files
 | Call | Does |
 |---|---|
-| `cdrf.read(source, schemas=None, extra=(), base=None)` | reads and checks a path, JSON text or parsed JSON, and gives a `Model`. `schemas` is the set to read against, as names of schemas or named sets (default: all there is a definition of); `extra` adds `Schema`s of your own; `base` is the folder of the space's files when `source` is not a path |
+| `cdrf.read(source, schemas=None, extra=(), base=None, settings=None)` | reads and checks a path, JSON text or parsed JSON, and gives a `Model`. `schemas` is the set to read against, as names of schemas or named sets (default: all there is a definition of); `extra` adds `Schema`s of your own; `base` is the folder of the space's files when `source` is not a path; `settings` is below |
 | `cdrf.check(source, …)` | every problem, as a list of `Problem`; `[]` for a valid file |
 | `cdrf.write(data)` | a file's JSON (a `dict`) as text |
 | `cdrf.space_hash(space)` | the [[Space hash]] of a space given as JSON, before any robot names it. Pass `base` when it uses files |
@@ -33,17 +33,22 @@ mjcf.save(mjcf.convert(walker), "out/walker.xml")  # the file, its meshes and it
 A `Problem` is a string with a `pointer`, the JSON Pointer to its place in the file, and a `message`.
 `ValidationError.problems` lists them.
 
+`NotFinished` is raised instead when a limit was hit: see Settings and limits, below.
+
 There are no helpers to edit a file: change the `dict` and read it again.
 
 ### The model
 | On a `Model` | Is |
 |---|---|
 | `.space`, `.robots` | the space, and name → robot |
-| `.robot(data, name="robot")` | one more robot of this space, checked. The space is read only once, so a search calls this for each candidate |
+| `.robot(data, name="robot")` | one more robot of this space, checked. The space is read only once, so a search calls this for each candidate. `check=False` skips the checks, and `check_limits=…` replaces the limits for this one robot: both are below |
+| `.settings` | the `Settings` it was read with, fixed while it is open |
 | `.space_hash`, `.partial_hash` | the space's identity, and what there is when it can't be worked out |
 | `.schemas` | name → `Schema`, those the file is read with |
 | `.notes` | what was not read or could not be checked, and why |
 | `.raw` | the file's JSON |
+
+An open space (a `Model`, with its robots) belongs to one thread. For parallel work, open the space in each process.
 
 ### Elements
 The space, a robot, a type and an instance are all an `Element`, and are asked in the same way as from Starlark:
@@ -82,16 +87,59 @@ w) and `.rpy`. `cdrf.pose_tf` makes one from a pose in the file.
 | `mjcf.convert(robot, strict=False, keep_bodies=False)` | one robot, or a file that holds one, as an `MJCF`: `.xml`, `.sidecar`, and maps from names back to parts. See [[MJCF converter]] |
 | `mjcf.save(made, path)` | writes the file, its meshes beside it, and `<path>.json` |
 
-### Limits
-Starlark runs under limits of time and work, so that a runaway formula stops. An application sets its own, for its
-thread or async context:
+### Settings and limits
+One object holds every setting, and is given when a space is read. Each setting has a default:
 
 ```python
-with cdrf.evaluation_limits(cdrf.EvaluationLimits(seconds=30, checkpoints=20000), cancelled=lambda: stop):
-    file = cdrf.read(path)
+settings = cdrf.Settings(check_limits=cdrf.CheckLimits(seconds_per_robot=30, cancelled=lambda: stop))
+file = cdrf.read(path, settings=settings)
 ```
 
-They guard against accidents. They are not a hard memory ceiling, nor a sandbox for hostile code.
+`Settings` has three groups: `check_limits`, and `speed` and `diagnostics`, which hold no setting yet. None of it is
+part of the format or the space hash.
+
+| In `CheckLimits` | Default | Limits |
+|---|---|---|
+| `seconds_per_robot` | 5 | everything done to read one robot, a schema's Python included; it starts again for each robot |
+| `steps_per_run` | 10 000 | one run of Starlark; a step is about 1,000 instructions |
+| `seconds_to_load` | 30 | loading the space, with its files and schemas, before any robot |
+| `cancelled` | `None` | a function asked between steps: when it answers true, the work stops |
+| `call_depth` | 64 | how deep Starlark functions call each other |
+| `module_bytes` | 1 000 000 | the size of one piece of Starlark source |
+| `modules` | 128 | how many Starlark files there are, the built-in library included |
+
+The clock is read between steps, such as working out a field or running a rule. One long step, such as a large mesh, can
+run past the time before that is noticed. The limits guard against accidents. They are not a hard memory ceiling, nor
+a sandbox for hostile code.
+
+Hitting a limit raises `NotFinished`. It is no verdict on the robot, so it is no `ValueError` and no `ValidationError`:
+the caller decides what to do. Its text is like `/robots/walker: not finished: out of time in rigid_body.inertial`.
+
+| On a `NotFinished` | Is |
+|---|---|
+| `.reason`, `.step` | why it stopped (`"out of time"`), and where (`"rigid_body.inertial"`) |
+| `.problems` | every `Problem` found so far; there may be more |
+| `.robots` | the names of the robots not finished; empty when it was the space |
+| `.stops` | one `Stop` for each, with its own `reason` and `step` |
+
+In a file of several robots, one that runs out does not stop the others: `cdrf.read` raises at the end, with the
+problems of them all. A cancel stops the whole read.
+
+### Without checks
+A search that makes only robots within a space's bounds can skip the checks:
+
+```python
+robot = file.robot(data, "candidate", check=False)
+robot.checked                                      # False
+```
+
+- **Skipped:** the schemas' rules, the space's constraints, and the `check` of a value type.
+- **Still done:** every value is read, and masses, poses and limits are worked out. A value that is missing, malformed or out
+  of its range is refused, and the limits above hold. The space itself is always checked when it loads.
+- **The risk:** a robot that breaks a rule may have wrong values without an error. A node that is not connected to a
+  root, for example, gets no pose. Check such robots now and then, to notice when the search and the space drift apart.
+
+`cdrf.read` always checks a file's robots. The [[MJCF converter]] takes an unchecked robot as it takes any other.
 
 Format 4.0's `resolve`, `resolve_many`, `validate`, `derive`, `GraphBuilder`, `measurements` and the `with_…` helpers
 are not in the new form. Their code is kept in `old/cdrf4`, to read.

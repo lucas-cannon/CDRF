@@ -7,7 +7,8 @@ import weakref
 
 import pytest
 
-from cdrf.starlark_runtime import Execution, Limits, StarlarkError
+from cdrf import CheckLimits, NotFinished
+from cdrf.starlark_runtime import Execution, StarlarkError
 from newform import ROOT
 from test_starlark_runtime import module
 
@@ -19,6 +20,8 @@ def outcome(execution, source, **callbacks):
         return execution.evaluate(source, callbacks=callbacks)
     except StarlarkError as e:
         return e.kind
+    except NotFinished as e:
+        return e.reason
 
 
 def refuse():
@@ -28,12 +31,12 @@ def refuse():
 @pytest.mark.parametrize("source, result", [
     ("1 + 1", 2), ('load("rules", "twice")\ntwice(2)', 4), ("ask()", 3), ("nested()", 4),
     ('load("rules", "bad")\nbad()', "evaluation"), ('load("other", "x")\nx', "asset"), ("refuse()", "resource"), ("1 +", "syntax"),
-    ("[x for x in range(100000000)]", "resource"),
+    ("[x for x in range(100000000)]", "too many steps"),
 ])
 def test_a_finished_execution_is_freed(source, result):
     """Python can't collect a loop that runs through the Starlark library's objects, so there must be none."""
     def run():
-        execution = Execution(RULES, Limits(checkpoints=50))
+        execution = Execution(RULES, CheckLimits(steps_per_run=50))
         nested = lambda: execution.evaluate('load("rules", "twice")\ntwice(2)')
         assert outcome(execution, source, ask=lambda: 3, nested=nested, refuse=refuse) == result
         return weakref.ref(execution)
