@@ -108,16 +108,19 @@ def read(source: Union[str, Path, dict], schemas: Optional[Iterable[str]] = None
     cancelled. One robot that runs out does not stop the others; a cancel stops them all.
     """
     settings = settings or Settings()
-    watch = Watch(settings.check_limits, settings.check_limits.seconds_to_load, "/space")
-    watch.enter("the space's files")
-    data, base = _json(source, base)
-    _outer(data)
-    watch.check()
-    if "space" not in data:
-        space, base = _space_elsewhere(data["robots"], base)
-        data = {**data, "space": space}
-    reading = _reading(data["space"], data.get("schemas", {}), base, schemas, tuple(extra), watch)
-    return Model(data, reading, settings, watch)
+    watch = Watch(settings.check_limits, settings.check_limits.seconds_to_load, "/space", on_step=settings.diagnostics.on_step)
+    watch.enter(("file", "", "the space's files", ""))
+    try:
+        data, base = _json(source, base)
+        _outer(data)
+        watch.check()
+        if "space" not in data:
+            space, base = _space_elsewhere(data["robots"], base)
+            data = {**data, "space": space}
+        reading = _reading(data["space"], data.get("schemas", {}), base, schemas, tuple(extra), watch)
+        return Model(data, reading, settings, watch)
+    finally:
+        watch.leave()
 
 
 def _space_elsewhere(robots: dict, base: Optional[Path]) -> tuple[dict, Path]:

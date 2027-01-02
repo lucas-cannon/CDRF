@@ -5,7 +5,7 @@ import time
 import pytest
 
 import cdrf
-from cdrf import CheckLimits, NotFinished, Settings
+from cdrf import CheckLimits, NotFinished, Settings, Speed
 from cdrf.cli import main
 from cdrf.convert import mjcf
 from newform import EXAMPLE, WALKER, edit, pinned, problems, read, schema, using
@@ -39,17 +39,18 @@ BOTH = (SLOW, BUSY)
 ROOMY = using(WALKER, *BOTH)
 
 
-def limits(**given):
-    return Settings(check_limits=CheckLimits(**given))
+def limits(load_modules="once", **given):
+    return Settings(speed=Speed(load_modules=load_modules), check_limits=CheckLimits(**given))
 
 
 def robot(data):
     return pinned(data, BOTH)["robots"]["walker"]
 
 
-@pytest.fixture(scope="module")
-def space():
-    return read(ROOMY, BOTH, settings=limits(seconds_per_robot=0.5, steps_per_run=200))
+@pytest.fixture(scope="module", params=["once", "every_run"])
+def space(request):
+    """The limits are the same, whichever way a run starts."""
+    return read(ROOMY, BOTH, settings=limits(request.param, seconds_per_robot=0.5, steps_per_run=200))
 
 
 # --- the settings ----------------------------------------------------------------------------------------------------
@@ -58,6 +59,7 @@ def test_every_setting_has_a_default():
     d = CheckLimits()
     assert (d.seconds_per_robot, d.steps_per_run, d.seconds_to_load, d.cancelled) == (5, 10_000, 30, None)
     assert (d.call_depth, d.module_bytes, d.modules) == (64, 1_000_000, 128)
+    assert Speed().load_modules == "once" and cdrf.Diagnostics().on_step is None
 
 
 @pytest.mark.parametrize("name, value", [
@@ -68,8 +70,14 @@ def test_a_limit_is_a_positive_number(name, value):
         CheckLimits(**{name: value})
 
 
+@pytest.mark.parametrize("value", ["always", None, True])
+def test_modules_are_loaded_one_way_or_the_other(value):
+    with pytest.raises(ValueError, match="load_modules must be 'once' or 'every_run'"):
+        Speed(load_modules=value)
+
+
 def test_settings_are_not_in_the_hash():
-    assert read(WALKER, settings=limits(seconds_per_robot=60)).space_hash == read(WALKER).space_hash
+    assert read(WALKER, settings=limits("every_run", seconds_per_robot=60)).space_hash == read(WALKER).space_hash
 
 
 # --- each limit ------------------------------------------------------------------------------------------------------

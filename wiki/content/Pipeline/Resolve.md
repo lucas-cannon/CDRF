@@ -70,4 +70,5 @@ robot = file.robot({"space": {…}, "nodes": {…}, "edges": {…}}, "candidate"
 - [[Pipeline/index|Pipeline]]: parent
 - [[Concepts/Graph/index|Graph]]: when a robot is valid
 - [[Layout]]: the next step
+- [[What is remembered]]: what is not worked out again for the next robot
 - [[Python API]]: the calls

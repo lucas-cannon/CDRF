@@ -17,6 +17,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Collision group** | space | a name for shapes that collide only with the groups it lists. See [[Collision]] |
 | **Compliance** *(4.0)* | space | a spring and damper on the directions a join is supposed to hold. See [[Compliance]] |
 | **Component** | graph | a named group of parts on a robot, such as its left leg. See [[Reference/14 Components\|§17 Components]] |
+| **Configured type** | both | a type with one robot's settings filled in, such as a knee 0.05 m long; which node or edge has it does not matter. See [[What is remembered]] |
 | **Constraint** | space | a rule a robot must keep that a range alone can't say. See [[Constraints]] |
 | **Converter** | tool | a program that writes one robot as one simulator's file, reading it through its schemas. See [[Pipeline/Converters/index\|Converters]] |
 | **Coupling** *(4.0)* | space | a hyperedge type that makes one joint (the follower) follow another (the leader) at a fixed ratio. See [[Couplings]] |
@@ -36,6 +37,7 @@ Every CDRF term, one line each, linked to its page. A term marked *(4.0)* is not
 | **Hyperedge type** | space | a kind of relation over several nodes or edges, each playing a role. See [[Concepts/Space/Hyperedge types/index\|Hyperedge types]] |
 | **Import** *(4.0)* | space | one space using another's parts. See [[Imports]] |
 | **Importer** *(4.0)* | converter | reads an existing robot file once into a starting `.cdrf`. See [[Importers]] |
+| **Join** | graph | an edge with the nodes at its ends, or a hyperedge with its members, taken together. Which port is at which end is part of it. See [[What is remembered]] |
 | **Join frame** | space | an edge's own frame, in which the ports at its two ends sit. See [[Concepts/Space/Edge types/index\|Edge types]] |
 | **Joint** | space | one way two joined parts, or a part and the world, can move against each other: a turn or a slide. See [[Joints]] |
 | **Layout** | graph | where every node of a robot is in the world, at rest. See [[Layout]] |
