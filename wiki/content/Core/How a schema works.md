@@ -133,7 +133,7 @@ It has to be installed: a file never says which code to run.
 <!-- /snippet -->
 
 - `space.schemas` has those that the space's data uses. `schemas`, at the top, has those that only the robots use.
-- `rigid_body_sim` is a **named set**: it stands for 17 schemas. [[Schemas/Sets|Sets]] lists them.
+- `rigid_body_sim` is a **named set**: it stands for 17 schemas. [[Schemas/index#set-rigid_body_sim-1-0|The map]] shows them.
 - A program that lacks an `optional` schema can still read the rest.
 - A schema of your own also has a `file`: its JSON, which the space lists among its [[Core/A file|files]].
 

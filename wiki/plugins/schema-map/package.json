@@ -1,7 +1,7 @@
 {
   "name": "schema-map",
   "version": "1.0.0",
-  "description": "Colours and clicks for the schema map.",
+  "description": "Colours and clicks for the schema map, and a schema's page under it.",
   "type": "module",
   "license": "Apache-2.0",
   "private": true,
@@ -9,7 +9,7 @@
     ".": "./index.js"
   },
   "scripts": {
-    "build": "node --check index.js"
+    "build": "node --check index.js && node --check wiki.js"
   },
   "quartz": {
     "name": "schema-map",

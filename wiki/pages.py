@@ -23,7 +23,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 WIKI = Path(__file__).resolve().parent
 ROOT = WIKI.parent
 CONTENT = WIKI / "content"
-REGIONS = ("map", "schema", "sets", "commands", "api", "snippet", "drawing", "children", "glossary", "code-map")  # every name there is
+REGIONS = ("map", "schema", "commands", "api", "snippet", "drawing", "children", "glossary", "code-map")  # every name there is
 LAST = 50  # where a page with no `order` in its front matter comes among those beside it
 _OPEN = re.compile(r"([ \t]*)<!-- ([a-z][a-z-]*)(?:: *(.*?))? *-->\s*")
 _FENCE = re.compile(r"[ \t]*(`{3,}|~{3,})")
@@ -197,6 +197,11 @@ def write_page(site: Site, path: Path, front: dict, name: str, script: str, body
 def link(path: Path, label: str, part: str = "") -> str:
     """A link to a page, or to a heading in it. It gives the whole path: a name alone is ambiguous once two folders have it."""
     return f"[[{path.relative_to(CONTENT).with_suffix('').as_posix()}{'#' + part if part else ''}|{label}]]"
+
+
+def slug(heading: str) -> str:
+    """What Quartz calls a heading of plain words in an address."""
+    return heading.lower().replace(" ", "-")
 
 
 def plain(text: str) -> str:

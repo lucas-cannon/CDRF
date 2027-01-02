@@ -9,6 +9,7 @@ import sys
 import pytest
 
 import cdrf
+from cdrf import schema_map
 from cdrf.convert import mjcf
 from newform import EXAMPLE, ROOT, problems, schema
 
@@ -17,7 +18,9 @@ sys.path.insert(0, str(ROOT / "wiki"))
 import build  # noqa: E402
 import build_code_map  # noqa: E402
 import build_glossary  # noqa: E402
+import build_schema_map  # noqa: E402
 import build_schemas  # noqa: E402
+import build_sidebar  # noqa: E402
 import build_snippets  # noqa: E402
 import check_length  # noqa: E402
 import pages  # noqa: E402
@@ -70,9 +73,61 @@ def test_every_schema_has_a_page_and_a_new_one_gets_one(monkeypatch):
     for name in (*cdrf.standard_schemas(), "wiring"):
         assert site.front(build_schemas.page(name))["title"] == name
     text = site.read(build_schemas.page("wiring"))
-    assert "| `plugs.*.pins` | integer, ≥ 1 | **required** | how many \\| of them |" in text
-    assert "s_wiring --> s_joints" in text and "s_wiring --> s_graph" not in text
-    assert "[[Schemas/wiring\\|wiring]]" in site.read(build_schemas.page("joints"))
+    assert "<td><code>plugs.*.pins</code></td><td>integer, ≥ 1</td><td><strong>required</strong></td><td>how many | of them</td>" in text
+    assert '<a href="Schemas/wiring">wiring</a>' in site.read(build_schemas.page("joints"))
+    build_sidebar.make(site)
+    assert "Schemas/wiring.md" in hidden(site.read(build_sidebar.CONFIG))
+
+
+def test_a_page_and_a_card_say_the_same_of_a_schema():
+    """Both come from `describe`; only their links differ, and a page has an example too."""
+    def bare(html):
+        return re.sub(r"</?a\b[^>]*>", "", "\n".join(html))
+    known, drawn = cdrf.standard_schemas(), bare([schema_map.draw(cdrf.standard_schemas())])
+    for name, s in known.items():
+        text = bare([pages.Site().read(build_schemas.page(name))])
+        said, *rest = schema_map.describe(s, known, build_schemas.linked(s))
+        top = pages.by_hand(pages.Site().read(build_schemas.page(name)), ["schema"]).strip()
+        assert (bare(said.html) in text) is not bool(top), f"{name}: its description is there unless a top is written by hand"
+        for title, level, html in rest:
+            assert bare(html) in text and bare(html) in drawn, (name, title)
+            assert not title or f"\n{'#' * (level + 1)} {title}\n" in text
+
+
+# --- the map, and what leads to a schema's page -----------------------------------------------------------------------
+def hidden(config):
+    """The pages that the sidebar leaves out."""
+    function = json.loads(re.search(r"filterFn: (.*)", config)[1])
+    return json.loads(re.search(r"!(\[.*?\])", function)[1])
+
+
+def test_the_sidebar_leaves_out_the_page_of_each_schema_and_no_other():
+    config = build_sidebar.CONFIG.read_text()
+    assert hidden(config) == [f"Schemas/{n}.md" for n in sorted(cdrf.standard_schemas())]
+    assert 'node.slugSegment !== \\"tags\\"' in config, "as Quartz does by itself"
+
+
+def test_without_a_script_the_page_of_the_map_lists_the_pages():
+    """There are no cards, so this list is all there is then."""
+    text = build_schema_map.PAGE.read_text()
+    region = pages.regions(text, "children")[0]
+    listed = re.findall(r"^- \[\[Schemas/(\w+)\|", text[region.start:region.end], re.M)
+    assert sorted(listed) == sorted(cdrf.standard_schemas()) and "sm-card" not in text
+    note = re.search(r'<noscript>\n.*<a href="#(.*?)">.*\n</noscript>', text)
+    assert note[1] in [pages.slug(h) for h in re.findall(r"^## (.*)", text[:region.start], re.M)]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+@pytest.mark.parametrize("options, opens", [("", "true"), ("{linksOpenMap: false}", "false")])
+def test_the_plugin_of_the_map_knows_the_schemas_and_has_a_switch(options, opens):
+    plugin = (ROOT / "wiki" / "plugins" / "schema-map" / "index.js").as_uri()
+    made = subprocess.run(["node", "--input-type=module", "-e", f"""import make from {json.dumps(plugin)};
+        const scripts = make({options}).externalResources().js.map((s) => s.script);
+        for (const s of scripts) new Function(s);  // it can be read
+        console.log(scripts[0]);"""], capture_output=True, text=True)
+    assert made.returncode == 0, made.stderr
+    assert json.loads(re.search(r"const schemas = (.*);", made.stdout)[1]) == sorted(cdrf.standard_schemas())
+    assert f"const linksOpenMap = {opens};" in made.stdout
 
 
 def test_what_is_written_above_a_schema_stays():
@@ -85,6 +140,13 @@ def test_what_is_written_above_a_schema_stays():
     assert f"\n---\n\nA spring.\n\n{marker}\n\n<!-- schema:" in text
     assert text.count(said) == 1 and "## Example" not in text  # neither is said twice
     assert site.front(page)["order"] == 4 and site.front(page)["aliases"] == ["coil"]
+
+
+def test_every_link_to_a_set_names_one_that_is_on_the_map():
+    """`check_links.py` looks at pages only, and a set is a place on one."""
+    there = set(re.findall(r'data-set="(.*?)"', build_schema_map.PAGE.read_text()))
+    named = {m for p in pages.Site().pages() for m in re.findall(r"#(set-[\w-]+)", p.read_text())}
+    assert named and named <= there
 
 
 # --- snippets and examples --------------------------------------------------------------------------------------------
@@ -146,16 +208,21 @@ def test_every_file_of_the_package_has_a_page_or_waits_for_one():
     assert [f for f in waiting if f in claimed or f not in build_code_map.files()] == [], "take it out of wiki/unclaimed.json"
 
 
+def glossary(terms):
+    site = pages.Site()
+    site.write(build_glossary.TERMS, json.dumps(terms))
+    build_glossary.make(site)
+    return site.read(build_glossary.PAGE)
+
+
 def test_a_term_with_a_page_is_not_kept_by_hand():
-    for terms, fine in ({"Rest pose": "every joint at 0"}, True), ({"Joints": "how parts move"}, False):
-        site = pages.Site()
-        site.write(build_glossary.TERMS, json.dumps(terms))
-        if fine:
-            build_glossary.make(site)
-            assert "| Rest pose | every joint at 0 |" in site.read(build_glossary.PAGE)
-        else:
-            with pytest.raises(pages.WikiError, match="'Joints' has a page"):
-                build_glossary.make(site)
+    assert "| Rest pose | every joint at 0 |" in glossary({"Rest pose": "every joint at 0"})
+    with pytest.raises(pages.WikiError, match="'Joints' has a page"):
+        glossary({"Joints": "how parts move"})
+
+
+def test_a_term_can_name_the_page_that_tells_more():
+    assert "| [[Schemas/index\\|Named set]] | several schemas |" in glossary({"Named set": {"is": "several schemas", "at": "Schemas/index"}})
 
 
 def test_length_counts_only_prose_by_hand():

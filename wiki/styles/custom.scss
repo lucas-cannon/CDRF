@@ -61,6 +61,11 @@ $rightPanelWidth: 370px;
   }
 }
 
+// ── A section whose pages are all left out of the sidebar (Schemas) has nothing to unfold ──
+.explorer li:has(> .folder-outer > ul:empty) .folder-icon {
+  visibility: hidden;
+}
+
 // ── Wrapped JSON, for a page with `cssclasses: [wrap-code]` ──
 // The line number hangs in the padding, so wrapped text lines up after it.
 .wrap-code pre > code[data-language="json"] [data-line] {

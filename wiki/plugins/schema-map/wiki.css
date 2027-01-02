@@ -1,0 +1,5 @@
+/* The page of the schema picked, under the map. */
+.sm-page:not(:empty) { border-top: 2px solid var(--gray); margin-top: 1.5em; }
+.sm-page .sm-title { font-size: 1.75em; margin: 0.7em 0 0.5em; }
+/* The page lists the schema's fields itself. */
+.schema-map.one .sm-all { display: none; }

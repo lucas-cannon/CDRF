@@ -48,7 +48,7 @@ order: 7
 | Material | What a shape is made of: how dense it is, and how it touches others. |
 | [[Schemas/materials\|materials]] | What a part's shapes are made of. A material has a density; other schemas add to it. |
 | [[Converters/MJCF\|MJCF]] | The converter for MuJoCo: what each schema becomes in its XML, and what is dropped. |
-| Named set | A name for several schemas, such as `rigid_body_sim`, so that a file need not name each. |
+| [[Schemas/index\|Named set]] | A name for several schemas, such as `rigid_body_sim`, so that a file need not name each. |
 | Node | One part of a robot. Its node type, in the space, says what it is. |
 | [[Not yet ported from format 4.0\|Not yet ported from format 4.0]] | What format 4.0 could say or do that format 5.0 has no schema, converter or importer for, and where the old code and text are. |
 | [[Decisions/One-way conversion\|One-way conversion]] | Simulator files are written from CDRF and never read back: the CDRF file is the source. |
@@ -69,7 +69,6 @@ order: 7
 | Rule | A check that a schema brings, written in Starlark. It gives a message for each thing that is wrong. |
 | [[Schemas/index\|Schemas]] | How the schemas that come with `cdrf` fit together: which builds on which, and what each adds to which part of a file. |
 | [[Schemas/sensors\|sensors]] | Sensors on a part, and where on it they are. |
-| [[Schemas/Sets\|Sets]] | A named set stands for a list of schemas, each in one version, so that a file can name them all at once. |
 | Shape | A named piece of a part's geometry, such as a box or a mesh. |
 | [[Schemas/shapes\|shapes]] | The geometry of a part: named shapes, each stated once, that other schemas draw, collide, or give a material by name. |
 | Sidecar | The JSON file beside a converter's output that reports what was lost or changed. |

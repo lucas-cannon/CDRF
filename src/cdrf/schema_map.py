@@ -5,26 +5,31 @@
 writes a page that stands alone, with the schemas that come with `cdrf` and those of each FILE: a `.cdrf` file, or a
 schema's own JSON file. `wiki/build_schema_map.py` puts the same picture in the wiki.
 
-`schema_map.js` lights up what a click is about, and `schema_map.css` has the colours; without the first all of it is still
-there to read.
+What is said about one schema comes from `describe`, for its card under the map and for its page in the wiki
+(`wiki/build_schemas.py`). `schema_map.js` lights up what a click is about, and `schema_map.css` has the colours; without the
+first all of it is still there to read.
 """
 from __future__ import annotations
 
 import argparse
 import ast
+import json
+import re
 import sys
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import Callable, Iterable, Mapping, NamedTuple
 
 from .problems import loads
-from .schemas import Schema, SchemaError, Type, choose, named_sets, schema_from_file, standard_schemas
+from .schemas import STANDARD, FieldSpec, Schema, SchemaError, Type, choose, named_sets, schema_from_file, standard_schemas
 
 HERE = Path(__file__).parent
 HEIGHT, GAP, BETWEEN, EDGE = 32, 14, 46, 8  # of a box; between boxes of a column; between columns; round the picture
 LETTER, SMALL = 7.6, 6.2  # the width to allow for a letter in a box, and for one of the small text beside a field
 ROW, ACROSS = 22, 90  # of a picture of fields: the height of a field, and the room for the arrows
+SETS = ""  # asks a `Link` for what there is about the named sets, as no schema has this name
+Link = Callable[[str, str, str], str]  # (a schema, what the link says, a heading or a set there, or "") -> the link as HTML
 
 
 # --- what builds on what ---------------------------------------------------------------------------------------------
@@ -190,7 +195,7 @@ def _joined(a: Schema, b: Schema) -> list[tuple]:
     return out
 
 
-def _fields(s: Schema, schemas: Mapping[str, Schema]) -> list[str]:
+def _fields(s: Schema, schemas: Mapping[str, Schema], link: Link) -> list[str]:
     """The fields of one schema, with what they point at in others on the left and what points at them on the right."""
     down = {n: pairs for n in sorted(schemas) if n != s.name and (pairs := _joined(s, schemas[n]))}
     up = {n: pairs for n in sorted(schemas) if n != s.name and (pairs := _joined(schemas[n], s))}
@@ -244,7 +249,7 @@ def _fields(s: Schema, schemas: Mapping[str, Schema]) -> list[str]:
             ("These put fields on its parts of the file:", [n for n, o in schemas.items() if n != s.name and sits(o, s)]),
             ("These build on it, and no field of theirs points at it:", [n for n, o in schemas.items() if s.name in o.builds_on and n not in up and not sits(o, s)])):
         if names:
-            said.append(f"<p>{text} {_picks(names)}</p>")
+            said.append(f"<p>{text} {_names(names, link)}</p>")
     return ['<div class="sm-single"><div class="sm-scroll">',
             f'<svg class="sm-links" data-fields="{s.name}" viewBox="0 0 {wide} {high}" width="{wide}" style="min-width:{min(wide, 620)}px" role="group" aria-label="The fields of {s.name}, and those they are joined to">',
             *out, "</svg>", "</div>", "<p>The small text says where in the file a field is written.</p>", *said, "</div>"]
@@ -255,6 +260,29 @@ def _said(section: str) -> str:
     return section.replace("_", " ")
 
 
+def _on(section: str) -> str:
+    return f"the {section}" if section in ("space", "robot") else _said(section)
+
+
+def _text(text: str) -> str:
+    """A description or a docstring as HTML. References to a section of the specification are left out."""
+    text = re.sub(r"\s*\([^()]*§[^()]*\)", "", " ".join(text.split()))
+    return re.sub(r"`([^`]*)`", r"<code>\1</code>", escape(text, quote=False))
+
+
+def _code(text: str) -> str:
+    return f"<code>{escape(text, quote=False)}</code>"
+
+
+def _grid(head: Iterable[str], rows: Iterable[Iterable[str]]) -> list[str]:
+    return ["<table>", "<thead><tr>" + "".join(f"<th>{h}</th>" for h in head) + "</tr></thead>", "<tbody>",
+            *("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows), "</tbody>", "</table>"]
+
+
+def _names(names: Iterable[str], link: Link) -> str:
+    return ", ".join(link(n, n, "") for n in sorted(names))
+
+
 @dataclass(frozen=True)
 class About:
     """What a schema's definition says beside its fields, and what others say of it."""
@@ -262,7 +290,7 @@ class About:
     sets: list[str]  # the named sets that hold it, each with its version
     rules: list[tuple[str, str, str]]  # the part of the file, the function, and what that says of itself
     functions: list[tuple[str, str, str]]  # what expressions may call: the name, its parameters, and what it says of itself
-    checks: list[tuple[str, str]]  # a value type with a `check`, and what that says of itself
+    checks: list[tuple[str, str, str]]  # a value type with a `check`, the function, and what that says of itself
 
 
 def _sets(schemas: Mapping[str, Schema]) -> dict[str, Iterable[str]]:
@@ -270,8 +298,17 @@ def _sets(schemas: Mapping[str, Schema]) -> dict[str, Iterable[str]]:
     return {f"{n} {v}": held for n, vs in named_sets().items() for v, held in vs.items() if set(held) <= set(schemas)}
 
 
+def _set_anchor(name: str) -> str:
+    """What the address of the map calls a set, as in `set-kinematics-1-0`: no name of a schema has a dash."""
+    return "set-" + re.sub(r"[ .]", "-", name)
+
+
+def _said_of_sets() -> dict[str, str]:
+    """What each named set says of itself."""
+    return {n: loads((STANDARD / "sets" / f"{n}.json").read_bytes())["description"] for n in named_sets()}
+
+
 def about(s: Schema, schemas: Mapping[str, Schema]) -> About:
-    """What to say of a schema, for its card and for its page in the wiki."""
     defined = {f.name: f for f in ast.parse(s.source.source if s.source else b"").body if isinstance(f, ast.FunctionDef)}
     docs = {n: ast.get_docstring(f) or "" for n, f in defined.items()}
 
@@ -280,7 +317,144 @@ def about(s: Schema, schemas: Mapping[str, Schema]) -> About:
         return rest if comma else ""
     return About([n for n, o in schemas.items() if s.name in o.builds_on], [n for n, held in _sets(schemas).items() if s.name in held],
                  [(t, f, docs[f]) for t, f, _ in s.rules], [(f, called(f), docs[f]) for f in s.functions],
-                 [(t, docs[d["check"]]) for t, d in s.value_types.items() if "check" in d])
+                 [(t, d["check"], docs[d["check"]]) for t, d in s.value_types.items() if "check" in d])
+
+
+class _Words:
+    """The types and fields of one schema in words."""
+
+    def __init__(self, s: Schema, schemas: Mapping[str, Schema], link: Link):
+        self.s, self.schemas, self.link = s, schemas, link
+        self.shown: dict[str, str] = {}  # the classes laid out so far, each with the field it was laid out at
+
+    def _thing(self, section: str) -> str:
+        """One element of a section: a node of `nodes`, a node type of `node_types`."""
+        for s in self.schemas.values():
+            for kind, held in s.kinds.items():
+                if section in (held["types"], held.get("instances")):
+                    return f"{_said(kind)} type" if section == held["types"] else _said(kind)
+        return _said(section)
+
+    def _owned(self, t: Type, noun: str) -> str:
+        """A noun, linked to the schema it comes from when that is another."""
+        return noun if t.owner == self.s.name else self.link(t.owner, noun, "")
+
+    def kind(self, t: Type, names: str = "", many: bool = False) -> str:
+        """A type, `many` for what a list holds. `names`: what the keys of a map are the names of."""
+        def named(noun: str) -> str:
+            return f"{self._owned(t, noun)} names" if many else f"name of {self._owned(t, ('an ' if noun[0] in 'aeiou' else 'a ') + noun)}"
+        if t.kind == "enum":
+            values = [_code(str(v)) for v in t.values]
+            return " or ".join(values) if len(values) < 3 else "one of " + ", ".join(values)
+        if t.kind == "list":
+            return f"list of {self.kind(t.of, many=True)}"
+        if t.kind == "array":
+            return f"{t.size} × {self.kind(t.of, many=True)}"
+        if t.kind == "map":
+            key = _said(names) if names else self._owned(t.key, _said(t.key.name)) if t.key and t.key.kind == "item" else "name"
+            return f"{key} → {self.kind(t.of)}"
+        if t.kind == "value":
+            return self.link(t.owner, t.name if t.owner == self.s.name else f"{t.owner}.{t.name}", "Value types")
+        if t.kind == "item":
+            return named(_said(t.name))
+        if t.kind == "ref":
+            return named(self._thing(t.name))
+        if t.kind in ("select", "pick"):
+            return f"{self._owned(t, (self._thing if t.kind == 'select' else _said)(t.name) + 's')}, by pattern"
+        return f"{t.kind}s" if many and t.kind in ("string", "file") else t.kind
+
+    def _inside(self, t: Type) -> tuple[str, str]:
+        """The class of the schema's own that a type holds, if any, and how many names or places lie on the way to it."""
+        way = ""
+        while t.of is not None:
+            way, t = way + ".*", t.of
+        return (t.name if t.kind == "value" and t.owner == self.s.name and "class" in self.s.value_types[t.name] else ""), way
+
+    def rows(self, name: str, f: FieldSpec, path: tuple = (), made: bool = False) -> list[list[str]]:
+        """A field's line, then one for each entry of the class it holds, dotted. A class is laid out once. `made`: the field is in
+        one that is worked out, so nobody has to write it."""
+        meaning = _text(f.raw.get("description", ""))
+        held, way = self._inside(f.type)
+        if held and held in self.shown:
+            meaning += f" (entries as for {_code(self.shown[held])} above)"
+        if f.settable:
+            meaning += " · <em>a robot may set it</em>"
+        extra = (", none twice" if f.raw.get("unique") else "") + (", no expressions" if f.raw.get("plain") else "")
+        out = [[_code(name), self.kind(f.type, f.names) + _limits(f.raw) + extra, "always" if made and not f.optional else _default(f), meaning]]
+        if held and held not in self.shown and held not in path:
+            self.shown[held] = name + way
+            for entry, spec in self.s.value_types[held]["class"].items():
+                out += self.rows(f"{name}{way}.{entry}", spec, (*path, held), made or bool(f.derive))
+        return out
+
+
+def _number(x) -> str:
+    return json.dumps(x).replace("-", "−")
+
+
+def _limits(raw: dict) -> str:
+    """The unit and the bounds of a value, as `, in m, ≥ 0`."""
+    out = f", in {_text(raw['unit'])}" if "unit" in raw else ""
+    if "min" in raw and "max" in raw:
+        return f"{out}, {_number(raw['min'])} to {_number(raw['max'])}"
+    return out + (f", ≥ {_number(raw['min'])}" if "min" in raw else "") + (f", ≤ {_number(raw['max'])}" if "max" in raw else "")
+
+
+def _default(f: FieldSpec) -> str:
+    if f.derive:
+        return "worked out"
+    if f.has_default:
+        return "empty" if f.default in ({}, []) else _code(json.dumps(f.default, ensure_ascii=False))
+    return "optional" if f.optional else "<strong>required</strong>"
+
+
+class Part(NamedTuple):
+    """A piece of what is said about a schema."""
+    title: str  # its heading, or "" for none
+    level: int  # of the heading: 1, or 2 for one below that
+    html: list[str]  # its lines, none of them blank
+
+
+def describe(s: Schema, schemas: Mapping[str, Schema], link: Link) -> list[Part]:
+    """All there is to say about a schema from its definition. The first part is its description, and the second what it is joined to."""
+    a, words = about(s, schemas), _Words(s, schemas, link)
+    first = s.raw.get("description", "")
+    fields = ["Field", "Type", "Default", "Meaning"]
+    out = [Part("", 1, [f"<p>{_text(first[:1].upper() + first[1:])}</p>"] if first else []),
+           Part("", 1, [*_grid(["Version", "Builds on", "Needed by", "In the sets"],
+                                  [[s.raw["version"], _names(s.builds_on, link) or "nothing", _names(a.needed_by, link) or "nothing",
+                                    ", ".join(link(SETS, n, _set_anchor(n)) for n in a.sets) or "none"]]), *_fields(s, schemas, link)])]
+    if s.kinds:
+        out.append(Part("Kinds of element", 1, _grid(["Kind", "What it is", "Types in", "Instances in"], [
+            [_said(k), _text(d.get("description", "")), _code(d["types"]), _code(d["instances"]) if "instances" in d else "—"] for k, d in s.kinds.items()])))
+    if any(s.on.values()):
+        out.append(Part("Fields", 1, []))
+        out += [Part(f"On {_on(t)}", 2, _grid(fields, [r for f, spec in fs.items() for r in words.rows(f, spec)])) for t, fs in s.on.items() if fs]
+    if s.value_types:
+        lines = []
+        for n, d in s.raw["value_types"].items():
+            held = s.value_types[n]
+            lines.append([_code(n), (", ".join(map(_code, held["class"])) if "class" in held else words.kind(held["is"].type)) + _limits(d),
+                          _text(d.get("description", ""))])
+        out.append(Part("Value types", 1, _grid(["Type", "Holds", "What it is"], lines)))
+        for n, d in s.value_types.items():
+            if "class" in d and n not in words.shown:  # one that only other schemas use
+                out.append(Part(n, 2, _grid(["Entry", *fields[1:]], [r for e, spec in d["class"].items() for r in words.rows(e, spec, (n,))])))
+    rules: dict[str, tuple[dict, dict]] = {}  # one that is checked in several places is said once; a dict keeps the order
+    for where, f, doc in [*((_said(t), f, doc) for t, f, doc in a.rules), *((f"every {_code(t)}", f, doc) for t, f, doc in a.checks)]:
+        on, by = rules.setdefault(_text(doc), ({}, {}))
+        on[where] = by[_code(f)] = None
+    if rules:
+        out.append(Part("Rules", 1, _grid(["Rule", "On", "By"], [[doc, ", ".join(on), ", ".join(by)] for doc, (on, by) in rules.items()])))
+    if a.functions:
+        out.append(Part("Functions", 1, ["<p>For expressions and constraints:</p>", *_grid(["Call", "Gives"], [
+            [_code(f"{s.name}.{f}({args})"), _text(doc)] for f, args, doc in a.functions])]))
+    worked = [[f"{_code(f)}, on {_on(t)}", spec.derive] for t, fs in s.on.items() for f, spec in fs.items() if spec.derive]
+    worked += [[f"changes every {link(o, f'{o}.{t}', 'Value types')}", f] for (o, t), f in s.changes.items()]
+    if worked:
+        out.append(Part("Worked out in Python", 1, _grid(["What", "By", "How"], [
+            [what, _code(f), _text((getattr(s.code, f).__doc__ or "").strip().partition("\n\n")[0])] for what, f in worked])))
+    return out
 
 
 def _targets(schemas: Mapping[str, Schema]) -> list[str]:
@@ -289,58 +463,25 @@ def _targets(schemas: Mapping[str, Schema]) -> list[str]:
     return [t for t in ("space", *sections, "robot") if any(s.on.get(t) for s in schemas.values())]
 
 
-def _about(spec: dict) -> str:
-    """A field in one phrase."""
-    out = f"<code>{escape(spec['type'])}</code>"
-    if "unit" in spec:
-        out += f" in {escape(spec['unit'])}"
-    if "derive" in spec:
-        out += ", worked out"
-    return f"({out})" + (f": {escape(spec['description'])}" if "description" in spec else "")
+def _anchor(name: str, part: str) -> str:
+    return f"{name}/{part.lower().replace(' ', '-')}" if part else name
 
 
-def _first(doc: str) -> str:
-    """The first line of what a function says of itself, after a colon."""
-    line = doc.partition("\n")[0]
-    return f": {escape(line)}" if line else ""
+def _to_card(name: str, said: str, part: str) -> str:
+    """A link to a schema's card on the same page, which picks it. There is no card about the sets."""
+    return said if name == SETS else f'<a href="#{_anchor(name, part)}" data-pick="{name}">{said}</a>'
 
 
-def _items(title: str, items: Iterable[str]) -> list[str]:
-    items = list(items)
-    return [f"<dt>{title}</dt>", *(f"<dd>{i}</dd>" for i in items)] if items else []
-
-
-def _picks(names: Iterable[str]) -> str:
-    return " ".join(f'<button type="button" data-pick="{n}">{n}</button>' for n in sorted(names))
-
-
-def _card(s: Schema, schemas: Mapping[str, Schema], link: str) -> list[str]:
-    a = about(s, schemas)
-    types = []
-    for n, d in s.raw.get("value_types", {}).items():
-        holds = ", ".join(f"<code>{escape(e)}</code>" for e in d["class"]) if "class" in d else f"<code>{escape(d['is'])}</code>"
-        types.append(f"<code>{escape(n)}</code> ({holds})" + (f": {escape(d['description'])}" if "description" in d else ""))
-    return [
-        f'<section class="sm-card" data-card="{s.name}">',
-        f'<p><strong>{s.name}</strong> {s.raw["version"]}' + (f' · <a href="{escape(link)}">its page</a>' if link else "")
-        + f'<br>{escape(s.raw.get("description", ""))}</p>',
-        *_fields(s, schemas),
-        "<dl>",
-        *_items("Builds on", [_picks(s.builds_on)] if s.builds_on else []),
-        *_items("Needed by", [_picks(a.needed_by)] if a.needed_by else []),
-        *_items("In the sets", [", ".join(a.sets)] if a.sets else []),
-        *_items("Declares", [f"{_said(k)}: " + " and ".join(_said(v[w]) for w in ("types", "instances") if w in v) for k, v in s.kinds.items()]),
-        *(line for t, fs in s.on.items() for line in _items(f"On {_said(t)}", [f"<code>{escape(f)}</code> {_about(spec.raw)}" for f, spec in fs.items()])),
-        *_items("Value types", types),
-        *_items("Changes", [f"every <code>{escape(t)}</code>" for t in s.raw.get("changes", {})]),
-        *_items("Rules", [f"on {_said(t)}, <code>{escape(f)}</code>{_first(doc)}" for t, f, doc in a.rules]),
-        *_items("Functions", [f"<code>{s.name}.{escape(f)}</code>{_first(doc)}" for f, _, doc in a.functions]),
-        "</dl>", "</section>"]
+def _card(s: Schema, schemas: Mapping[str, Schema]) -> list[str]:
+    out = [f'<section class="sm-card" data-card="{s.name}" id="{s.name}">', f"<h2>{s.name}</h2>"]
+    for title, level, html in describe(s, schemas, _to_card):
+        out += [f'<h{level + 2} id="{_anchor(s.name, title)}">{title}</h{level + 2}>'] * bool(title) + html
+    return [*out, "</section>"]
 
 
 def _table(schemas: Mapping[str, Schema], order: Iterable[str]) -> list[str]:
     targets = _targets(schemas)
-    out = ['<div class="sm-scroll"><table>', "<thead><tr><th>Schema</th>" + "".join(f"<th>{_said(t)}</th>" for t in targets) + "</tr></thead>", "<tbody>"]
+    out = ['<div class="sm-scroll sm-all"><table>', "<thead><tr><th>Schema</th>" + "".join(f"<th>{_said(t)}</th>" for t in targets) + "</tr></thead>", "<tbody>"]
     for n in order:
         cells = (", ".join(f'<code title="{escape(spec.raw.get("description", ""))}">{escape(f)}</code>'
                            for f, spec in schemas[n].on.get(t, {}).items()) for t in targets)
@@ -348,29 +489,31 @@ def _table(schemas: Mapping[str, Schema], order: Iterable[str]) -> list[str]:
     return [*out, "</tbody>", "</table></div>"]
 
 
-def draw(schemas: Mapping[str, Schema], groups: Mapping[str, Iterable[str]] = {}, links: Mapping[str, str] = {},
-         own: Iterable[str] = ()) -> str:
+def draw(schemas: Mapping[str, Schema], groups: Mapping[str, Iterable[str]] = {}, own: Iterable[str] = (), cards: bool = True) -> str:
     """The map as HTML: buttons, the picture, a card for each schema, and a table of what each adds to what.
 
     - `schemas`: by name, with all that they build on.
     - `groups`: more buttons, each with the schemas it lights up. The named sets have one each when all they hold is here.
-    - `links`: a schema's name → the address of a page about it.
     - `own`: those to mark as not coming with `cdrf`.
+    - `cards`: without them there is an empty place, `.sm-page`, for the page of the schema picked.
     """
     sets = _sets(schemas)
     adds = {_said(t): [n for n, s in schemas.items() if s.on.get(t)] for t in _targets(schemas)}
     at, _ = arrange(schemas)
     order = sorted(schemas, key=lambda n: at[n])
     out = ['<div class="schema-map">']
-    for title, buttons in (("Show", groups), ("Set", sets), ("Adds fields to", adds)):
+    said = _said_of_sets()
+    about_set = {n: f' data-set="{_set_anchor(n)}" title="{escape(said[n.rpartition(" ")[0]])}"' for n in sets}
+    for title, buttons, more in (("Show", groups, {}), ("Set", sets, about_set), ("Adds fields to", adds, {})):
         if buttons:
             out.append(f'<p class="sm-buttons">{title}: ' + " ".join(
-                f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false">{escape(name)}</button>' for name, held in buttons.items()) + "</p>")
+                f'<button type="button" data-show="{" ".join(sorted(held))}" aria-pressed="false"{more.get(name, "")}>{escape(name)}</button>'
+                for name, held in buttons.items()) + "</p>")
     out += ['<div class="sm-scroll">', *_picture(schemas, set(own)), "</div>",
             '<p class="sm-key"><em>Click a schema to see what it needs and what needs it.</em> <span class="needs">what it needs</span> <span class="picked">picked</span> <span class="needed">what needs it</span>'
-            + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>"]
-    for n in order:
-        out += _card(schemas[n], schemas, links.get(n, ""))
+            + (' <span class="own">not part of cdrf</span>' if own else "") + "</p>",
+            '<p class="sm-said" aria-live="polite"></p>']
+    out += [line for n in order for line in _card(schemas[n], schemas)] if cards else ['<div class="sm-page"></div>']
     return "\n".join([*out, *_table(schemas, order), "</div>"])
 
 

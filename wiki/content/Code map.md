@@ -61,8 +61,8 @@ In `src/cdrf/standard/sets/`:
 
 | File | What it is | Page |
 |---|---|---|
-| `kinematics.json` | How a robot's parts are joined, where they sit and how they move: no bodies, masses or drives. | [[Schemas/Sets\|Sets]] |
-| `rigid_body_sim.json` | All that a simulator of rigid bodies reads of a robot. | [[Schemas/Sets\|Sets]] |
+| `kinematics.json` | How a robot's parts are joined, where they sit and how they move: no bodies, masses or drives. | [[Schemas/index\|Schemas]] |
+| `rigid_body_sim.json` | All that a simulator of rigid bodies reads of a robot. | [[Schemas/index\|Schemas]] |
 
 ## Converters
 In `src/cdrf/convert/`:

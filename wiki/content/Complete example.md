@@ -217,7 +217,7 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `meta` | Notes about the file. They sit outside the space, so they never change its hash. | [[Core/A file\|A file]] |
 | `schemas` | The schemas that only the robots use. `components` is optional: a reader without it can read the rest. | [[Core/How a schema works\|How a schema works]] |
 | `space` | The catalogue: every kind of part, every join allowed between them, and the rules. It describes every robot you may build, not one robot. | [[Core/A file\|A file]] |
-| `space.schemas` | The schemas the space's data uses. `rigid_body_sim` is a set: one name for the 17 schemas that a simulator of rigid bodies reads. | [[Schemas/Sets\|Sets]] |
+| `space.schemas` | The schemas the space's data uses. `rigid_body_sim` is a set: one name for the 17 schemas that a simulator of rigid bodies reads. | [[Schemas/index#set-rigid_body_sim-1-0\|the set on the map]] |
 | `space.parameters` | Knobs of the whole space. Any expression can read them, and a robot may set them. | [[Core/Values\|Values]] |
 | `space.parameters.scale` | One size knob, from 0.5 to 2. Only the torso's size and slots use it. | [[Core/Values\|Values]] |
 | `space.parameters.knee_radius` | The one radius of all the knees in a robot. | [[Core/Values\|Values]] |
