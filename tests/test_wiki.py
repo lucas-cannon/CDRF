@@ -1,0 +1,161 @@
+"""What the wiki generates is fresh, explains every file of the package, and shows only examples that work (wiki/README.md)."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+import cdrf
+from newform import EXAMPLE, ROOT, problems, schema
+
+sys.path.insert(0, str(ROOT / "wiki"))
+
+import build  # noqa: E402
+import build_code_map  # noqa: E402
+import build_glossary  # noqa: E402
+import build_schemas  # noqa: E402
+import build_snippets  # noqa: E402
+import check_length  # noqa: E402
+import pages  # noqa: E402
+
+GENERATORS = [g.__name__ for g in build.GENERATORS]
+
+
+# --- fresh ------------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("name", GENERATORS)
+def test_what_is_generated_is_fresh(name):
+    site = pages.Site()
+    sys.modules[name].make(site)
+    assert [pages.said(p) for p in site.stale()] == [], "stale: run python3 wiki/build.py"
+
+
+def test_one_command_checks_it_all_and_a_second_run_changes_nothing():
+    """In another process, where sets have another order."""
+    done = subprocess.run([sys.executable, str(ROOT / "wiki" / "build.py"), "--check"], capture_output=True, text=True,
+                          env={**os.environ, "PYTHONHASHSEED": "7", "PYTHONPATH": str(ROOT / "src")})
+    assert (done.returncode, done.stderr) == (0, "")
+
+
+def test_every_script_is_run_by_build_and_named_where_git_would_ignore_it():
+    scripts = {p.name for p in (ROOT / "wiki").glob("*.py")}
+    assert {f"{g}.py" for g in GENERATORS} == {s for s in scripts if s.startswith("build_")}
+    named = (ROOT / "wiki" / ".gitignore").read_text().split()
+    assert sorted(s for s in scripts if f"!/{s}" not in named) == []
+
+
+# --- regions ----------------------------------------------------------------------------------------------------------
+def test_a_marker_in_a_fenced_block_is_text():
+    text = "```\n<!-- children -->\n<!-- /children -->\n```\n<!-- children -->\nold\n<!-- /children -->\nend\n"
+    assert pages.fill(text, "children", lambda r: "new") == text.replace("old", "new")
+
+
+def test_a_region_keeps_the_indent_of_its_marker_and_has_to_end():
+    assert pages.fill("- a\n  <!-- x -->\n  <!-- /x -->\n", "x", lambda r: "b\n\nc") == "- a\n  <!-- x -->\n  b\n\n  c\n  <!-- /x -->\n"
+    with pytest.raises(pages.WikiError, match="has no <!-- /x -->"):
+        pages.regions("<!-- x -->\n", "x")
+
+
+# --- schema pages -----------------------------------------------------------------------------------------------------
+def test_every_schema_has_a_page_and_a_new_one_gets_one(monkeypatch):
+    new = schema("wiring", builds_on={"graph": "1.0", "joints": "1.0"}, description="Cables.",
+                 value_types={"Plug": {"description": "an end", "class": {"pins": {"type": "integer", "min": 1, "description": "how many | of them"}}}},
+                 on={"graph.node_types": {"plugs": {"type": "map<Plug>", "names": "plug", "default": {}, "description": "the plugs"}}})
+    monkeypatch.setattr(build_schemas, "SCHEMAS", {**cdrf.standard_schemas(), "wiring": new})
+    site = pages.Site()
+    build_schemas.make(site)
+    for name in (*cdrf.standard_schemas(), "wiring"):
+        assert site.front(build_schemas.page(name))["title"] == name
+    text = site.read(build_schemas.page("wiring"))
+    assert "| `plugs.*.pins` | integer, ≥ 1 | **required** | how many \\| of them |" in text
+    assert "s_wiring --> s_joints" in text and "s_wiring --> s_graph" not in text
+    assert "[[Schemas/wiring\\|wiring]]" in site.read(build_schemas.page("joints"))
+
+
+def test_what_is_written_above_a_schema_stays():
+    site, page = pages.Site(), build_schemas.page("springs")
+    said = cdrf.standard_schemas()["springs"].raw["description"]
+    marker = "<!-- snippet: examples/schemas/springs.json | space.edge_types.knee_knee -->\n<!-- /snippet -->"
+    site.write(page, site.read(page).replace("\n<!-- schema:", f"\nA spring.\n\n{marker}\n\n<!-- schema:", 1).replace("order: 4", "order: 9\naliases: [coil]"))
+    build_schemas.make(site)
+    text = site.read(page)
+    assert f"\n---\n\nA spring.\n\n{marker}\n\n<!-- schema:" in text
+    assert text.count(said) == 1 and "## Example" not in text  # neither is said twice
+    assert site.front(page)["order"] == 4 and site.front(page)["aliases"] == ["coil"]
+
+
+# --- snippets and examples --------------------------------------------------------------------------------------------
+def test_a_snippet_shows_what_it_is_asked_for():
+    walker = "examples/walker.cdrf | "
+    assert build_snippets.snippet(walker + "space.edge_types.knee_knee.joints") == (
+        '```json\n"joints": {\n  "joints": {"hinge": {"type": "revolute", "axis": [0, 1, 0]}},\n  "moves": "lower"\n}\n```')
+    assert build_snippets.snippet(walker + "space.node_types.Knee | keep graph.ports.in, rigid_body | hide graph.ports.in") == (
+        '```json\n"Knee": {"graph": {"ports": {"in": {…}, …}}, "rigid_body": {}, …}\n```')
+    assert build_snippets.snippet(walker + "keep cdrf") == '```json\n{"cdrf": "5.0", …}\n```'
+    assert build_snippets.snippet(walker + "space.constraints.0 | keep expr") == '```json\n{"expr": "length >= 2 * knee_radius", …}\n```'
+    assert '"default": 1.0}' in build_snippets.snippet(walker + "space.parameters.scale")  # as the file writes it
+
+
+@pytest.mark.parametrize("args, why", [("examples/walker.cdrf | space.node_types.Hip", "no 'Hip'"), ("nowhere.json", "no file"), ("../x.json", "no file"),
+                                       ("examples/walker.cdrf | space | keep hips", "no 'hips'"), ("examples/walker.cdrf | space | show x", "expected 'keep")])
+def test_a_snippet_of_nothing_is_an_error(args, why):
+    with pytest.raises(pages.WikiError, match=why):
+        build_snippets.snippet(args)
+
+
+def patched(data, patch):
+    """A JSON merge patch (RFC 7396) on `data`."""
+    if not isinstance(patch, dict):
+        return patch
+    out = dict(data) if isinstance(data, dict) else {}
+    for k, v in patch.items():
+        if v is None:
+            out.pop(k, None)
+        else:
+            out[k] = patched(out.get(k), v)
+    return out
+
+
+@pytest.mark.parametrize("path", sorted(build_schemas.EXAMPLES.iterdir()), ids=lambda p: p.stem)
+def test_a_schema_example_works_on_the_walker(path):
+    """A file names its schema only to say more than that the space needs it in the version there is."""
+    name, patch = path.stem, json.loads(path.read_text())
+    assert path.suffix == ".json" and name in cdrf.standard_schemas()
+    data = patched(EXAMPLE, patch)
+    if name not in {**data["space"]["schemas"], **data.get("schemas", {})}:
+        data["space"]["schemas"] = {**data["space"]["schemas"], name: {"version": cdrf.standard_schemas()[name].raw["version"]}}
+    assert problems(data) == ""
+    assert f'"{name}": ' in json.dumps({k: v for k, v in patch.items() if k != "schemas"}), "it says nothing with its schema"
+
+
+# --- the code map, the glossary and the length of pages ---------------------------------------------------------------
+def test_every_file_of_the_package_has_a_page_or_waits_for_one():
+    claimed, waiting = build_code_map.claims(pages.Site()), json.loads(build_code_map.WAITING.read_text())
+    assert [f for f in build_code_map.files() if f not in claimed and f not in waiting] == [], "name it in `source` of the page that explains it"
+    assert [f for f in waiting if f in claimed or f not in build_code_map.files()] == [], "take it out of wiki/unclaimed.json"
+
+
+def test_a_term_with_a_page_is_not_kept_by_hand():
+    for terms, fine in ({"Rest pose": "every joint at 0"}, True), ({"Joints": "how parts move"}, False):
+        site = pages.Site()
+        site.write(build_glossary.TERMS, json.dumps(terms))
+        if fine:
+            build_glossary.make(site)
+            assert "| Rest pose | every joint at 0 |" in site.read(build_glossary.PAGE)
+        else:
+            with pytest.raises(pages.WikiError, match="'Joints' has a page"):
+                build_glossary.make(site)
+
+
+def test_length_counts_only_prose_by_hand():
+    text = ("---\ntitle: x\nsummary: not this\n---\none two [[Some/Page|three]]\n- four\n\n## no\nfive\n"
+            "<!-- children -->\n- not this\n<!-- /children -->\nsix\n| no | no |\n")
+    assert check_length.measure(text) == (6, 4, False)
+    assert check_length.measure("a\n```json\nno no no\n```\nb c\n") == (3, 2, True)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_plugin_that_colours_json():
+    done = subprocess.run(["node", "--test"], cwd=ROOT / "wiki" / "plugins" / "cdrf-json", capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout

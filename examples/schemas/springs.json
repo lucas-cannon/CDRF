@@ -1,0 +1,9 @@
+{
+  "space": {
+    "edge_types": {
+      "knee_knee": {
+        "springs": {"joints": {"hinge": {"stiffness": 0.2, "rest": 0.1}}}
+      }
+    }
+  }
+}

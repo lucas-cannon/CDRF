@@ -12,46 +12,40 @@ import re
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-PAGES = HERE / "content" / "Reference"
-SPEC = HERE.parent / "SPEC.md"
+import pages
+
+PAGES = pages.CONTENT / "Reference"
+SPEC = pages.ROOT / "SPEC.md"
 _FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 _WIKI = re.compile(r"<!-- wiki -->.*?<!-- /wiki -->\n?", re.S)
+_SNIPPET = re.compile(r"^[ \t]*<!-- /?snippet\b.*-->\n", re.M)
 _CODE = re.compile(r"(^```.*?^```|`[^`\n]*`)", re.S | re.M)
 _LINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]")
 
 
-def _body(path: Path) -> tuple[dict, str]:
+def _body(text: str) -> tuple[dict, str]:
     """A page's frontmatter (flat `key: value`) and its spec text."""
-    text = path.read_text()
     m = _FRONT.match(text)
     meta = dict(line.split(": ", 1) for line in m.group(1).splitlines() if ": " in line) if m else {}
-    body = _WIKI.sub("", text[m.end():] if m else text)
+    body = _SNIPPET.sub("", _WIKI.sub("", text[m.end():] if m else text))
     parts = _CODE.split(body)  # code is at the odd places, and its `[[` are JSON, not links
     parts[::2] = [_LINK.sub(lambda l: l.group(2) or l.group(1).rsplit("/", 1)[-1], x) for x in parts[::2]]
     body = "".join(parts)
     return meta, body.strip()
 
 
-def build() -> str:
+def build(site: pages.Site) -> str:
     """SPEC.md's text."""
-    meta, preamble = _body(PAGES / "index.md")
+    meta, preamble = _body(site.read(PAGES / "index.md"))
     parts = [f"# {meta['spec_title']}\n\n<!-- Generated from wiki/content/Reference by wiki/build_spec.py: edit those "
              f"pages, not this file. -->\n\n{preamble}"]
-    parts += [_body(p)[1] for p in sorted(PAGES.glob("[0-9]*.md"))]
+    parts += [_body(site.read(p))[1] for p in sorted(PAGES.glob("[0-9]*.md"))]
     return re.sub(r"\n{3,}", "\n\n", "\n\n---\n\n".join(parts)) + "\n"
 
 
-def main() -> int:
-    text = build()
-    if "--check" in sys.argv:
-        if SPEC.read_text() != text:
-            print(f"{SPEC} is stale: run python3 wiki/build_spec.py", file=sys.stderr)
-            return 1
-        return 0
-    SPEC.write_text(text)
-    return 0
+def make(site: pages.Site) -> None:
+    site.write(SPEC, build(site))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(pages.main(make))

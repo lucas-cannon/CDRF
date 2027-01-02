@@ -1,0 +1,17 @@
+{
+  "space": {
+    "node_types": {
+      "Knee": {
+        "symmetries": {
+          "round": [{"axis": [1, 0, 0]}]
+        }
+      },
+      "Plate": {
+        "graph": {"ports": {}},
+        "symmetries": {
+          "turns": [{"axis": [0, 0, 1], "through": [0.01, 0.01, 0], "order": 4}]
+        }
+      }
+    }
+  }
+}
