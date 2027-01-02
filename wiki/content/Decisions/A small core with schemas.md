@@ -15,7 +15,7 @@ flowchart TB
     O["<b>yours</b>"] --> C
 ```
 
-**Why**
+## Why
 - A new sort of data is a new schema file. The format and the core stay as they are.
 - Schemas are short, so you can build on several without taking more than you want.
 - Designs of different hardware can use the same simulators and the same search programs, since these agree on the standard
@@ -24,7 +24,7 @@ flowchart TB
 
 Even `graph` is a schema. A prototype tried it, and it fitted.
 
-**What it costs**
+## What it costs
 - A file must name its schemas. A [[Schemas/Sets|named set]] keeps that to one line.
 - Two schemas may not change the same value of one element: that is an error.
 - The space hash covers a schema's name and version, and not what its installed Python works out.

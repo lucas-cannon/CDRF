@@ -32,5 +32,5 @@ in the space, `material_types`, and no instances.
 - [[Specification/index|Specification]]: parent
 - [[Specification/16 Shapes|§19 Shapes]]: the shapes it names
 - [[Specification/21 Contact|§24 Contact]] · [[Specification/22 Rigid body|§25 Rigid body]]: what they are used for
-- [[Concepts/Space/Materials|Materials]]: in plain words
+- [[Schemas/materials|materials]]: in plain words
 <!-- /wiki -->

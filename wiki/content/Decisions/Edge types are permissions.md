@@ -26,11 +26,11 @@ flowchart LR
     T["Torso, port <b>slot0</b>"] -.->|"no edge type: refused"| F2["Foot, port <b>in</b>"]
 ```
 
-**Why**
+## Why
 - A design search must never build a robot that the space didn't mean to allow. A list can be checked.
 - The edge type is also the place for what belongs to the join itself: its joints, their limits, its motors.
 
-**What it costs**
+## What it costs
 - Each new kind of join has to be written down, even one that looks obvious. Port types keep the list short, since all
   parts with a port of one type share the edge type.
 - What port types can't say, such as at most six knees, needs a [[Core/How a schema works|constraint]].

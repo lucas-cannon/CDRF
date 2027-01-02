@@ -5,7 +5,7 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 The words the spec uses, and what a `.cdrf` file is: its top-level keys, units and identifiers.
-Plain-words versions: [[Concepts/Glossary|Glossary]], [[Frames and units]].
+Plain-words versions: [[Glossary]], [[Core/A file|A file]].
 <!-- /wiki -->
 ## 1. Terms
 
@@ -104,8 +104,8 @@ Each is unique in its own map. An end's name **must** also have a feature's form
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
-- [[Concepts/Glossary|Glossary]]: the same terms, in plain words
-- [[Frames and units]]: what frames mean, with examples
+- [[Glossary]]: the same terms, in plain words
+- [[Schemas/frames|frames]]: what frames mean, with examples
 - [[Specification/15 Frames|§18 Frames]]: the schema for them
 - [[Specification/11 Schemas|§14 Schemas]]: what a schema is
 <!-- /wiki -->

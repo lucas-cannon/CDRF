@@ -74,7 +74,7 @@ the same file always gives the same values.
 | numbers | `pi`, `sqrt`, `sin`, `atan2`, `pow(a, b)`, `clamp(x, low, high)` and others |
 | lists | `sum`, `len`, `min`, `max`, `average`, `distinct`, and `[… for x in …]` |
 
-Why it is Starlark and not Python: [[Expressions are not code]].
+Why it is Starlark and not Python: [[Expressions are Starlark, not Python]].
 
 ## What a schema's Starlark reads
 The functions and rules of a schema are Starlark too. Each gets `x`: a part, a join, a type, the robot or the space. All of

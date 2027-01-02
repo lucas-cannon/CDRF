@@ -64,5 +64,5 @@ Not in this version, though format 4.0 had them: pneumatic, muscle and adhesion 
 - [[Specification/index|Specification]]: parent
 - [[Specification/23 Joints|§26 Joints]]: what a drive points at
 - [[Specification/24 Joint limits|§27 Joint limits]]: effort and velocity
-- [[Concepts/Space/Node types/Drives|Drives]]: the same idea in plain words
+- [[Schemas/drives|drives]]: the same idea in plain words
 <!-- /wiki -->

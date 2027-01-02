@@ -12,13 +12,13 @@ flowchart LR
     C --> S["<b>walker.xml.json</b><br/>what was lost<br/>or changed"]
 ```
 
-**Why**
+## Why
 - An early prototype put the format inside a simulator's XML, as tags of its own. That tied it to one simulator and to XML.
 - Every language can read and write JSON.
 - The simulator's file is just what the simulator expects.
 - All that was lost is in one place, for each conversion.
 
-**What it costs**
+## What it costs
 - There are two files to keep together. The name of the sidecar is that of the other file with `.json` after it.
 - A simulator doesn't know about the sidecar, so nothing in it has an effect unless a program reads it.
 

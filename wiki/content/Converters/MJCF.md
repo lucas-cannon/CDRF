@@ -46,8 +46,12 @@ and adds no stages.
 | [[Schemas/rigid_merging\|rigid_merging]] | which rigid joins keep two bodies | |
 | [[Schemas/solver\|solver]] | `<option>`, and the stages' mass | |
 
-Strong damping (`kd`) of a light part can make MuJoCo's default integrator unstable. `solver.integrator: "implicit"`
-helps.
+Two things to know when you run it:
+
+- **Drives.** With action `u`, a position drive pushes with `kp·(u − position) − kd·speed`, and a velocity drive with
+  `kp·(u − speed)`. Strong `kd` on a light part can make MuJoCo's default integrator unstable:
+  `solver.integrator: "implicit"` helps.
+- **Force sensors** read what the rest of the robot does to the part, so a part held up reads its weight upwards.
 
 ## Names
 Names come from the robot's ids, so a part is easy to find:

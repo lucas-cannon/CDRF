@@ -57,5 +57,5 @@ Each of `friction`, `restitution`, `stiffness`, `damping` and `margin` is the sh
 - [[Specification/index|Specification]]: parent
 - [[Specification/20 Materials|§23 Materials]]: the materials it puts data on
 - [[Specification/18 Collision|§21 Collision]]: which shapes can touch
-- [[Concepts/Space/Materials|Materials]]: in plain words
+- [[Schemas/contact|contact]]: in plain words
 <!-- /wiki -->

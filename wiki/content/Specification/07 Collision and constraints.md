@@ -5,13 +5,13 @@ tags: [leaf]
 <!-- wiki -->
 ## Summary
 Where collision is stated, and the boolean rules every robot must keep.
-Plain-words versions: [[Concepts/Space/Collision|Collision]], [[Core/How a schema works|Constraints]].
+Plain-words versions: [[Schemas/collision|collision]], [[Core/How a schema works|Constraints]].
 <!-- /wiki -->
 ## 9. Collision and constraints
 
 ### 9.1 Collision
 <!-- wiki -->
-What this is → [[Concepts/Space/Collision|Collision]]
+What this is → [[Schemas/collision|collision]]
 <!-- /wiki -->
 
 What can touch what is said by the `collision` schema (§21).
@@ -45,5 +45,5 @@ What this is → [[Core/How a schema works|Constraints]]
 
 ## Relates To
 - [[Specification/index|Specification]]: parent
-- [[Concepts/Space/Collision|Collision]] · [[Core/How a schema works|Constraints]]: in plain words
+- [[Schemas/collision|collision]] · [[Core/How a schema works|Constraints]]: in plain words
 <!-- /wiki -->

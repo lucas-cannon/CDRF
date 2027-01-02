@@ -11,7 +11,8 @@ flowchart LR
     X -.->|"no way back"| C
 ```
 
-**Why.** A simulator's file has lost what makes a design a design:
+## Why
+A simulator's file has lost what makes a design a design:
 
 | In the CDRF file | In `arm.xml` |
 |---|---|
@@ -21,7 +22,7 @@ flowchart LR
 
 To read it back, a program would have to guess, and the guesses would look like facts.
 
-**What it costs**
+## What it costs
 - A change made by hand in the simulator's file is lost at the next conversion. Make it in the CDRF file.
 - A robot that exists only as MJCF or URDF has to be written as CDRF by hand, for now.
 

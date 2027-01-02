@@ -62,5 +62,5 @@ In Python, `cdrf.collision_pairs(robot)` gives the pairs, in the order of `nodes
 - [[Specification/index|Specification]]: parent
 - [[Specification/16 Shapes|§19 Shapes]]: the shapes it names
 - [[Specification/21 Contact|§24 Contact]]: what happens where two shapes touch
-- [[Concepts/Space/Collision|Collision]]: in plain words
+- [[Schemas/collision|collision]]: in plain words
 <!-- /wiki -->
