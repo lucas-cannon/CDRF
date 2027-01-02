@@ -7,8 +7,7 @@ order: 4
 
 ```mermaid
 flowchart LR
-    C["<b>arm.cdrf</b><br/>the source:<br/>edit this"] --> X["<b>arm.xml</b><br/>made from it:<br/>never edited"]
-    X -.->|"no way back"| C
+    C["<b>arm.cdrf</b><br/>the source:<br/>edit this"] --> V(["<b>cdrf convert</b><br/>as often as you like"]) --> X["<b>arm.xml</b><br/>made from it:<br/>never edit this"]
 ```
 
 ## Why

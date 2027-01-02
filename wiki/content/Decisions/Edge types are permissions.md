@@ -22,8 +22,8 @@ only if its two ports are of the types that the edge type takes.
 
 ```mermaid
 flowchart LR
-    K["Knee, port <b>out</b>"] -->|"knee_foot: allowed"| F["Foot, port <b>in</b>"]
-    T["Torso, port <b>slot0</b>"] -.->|"no edge type: refused"| F2["Foot, port <b>in</b>"]
+    K["a knee's<br/>port <b>out</b>"] --- A(["<b>knee_foot</b><br/>allowed"]) --- F["a foot's<br/>port <b>in</b>"]
+    T["the torso's<br/>port <b>slot0</b>"] -.- N(["no edge type:<br/>refused"]) -.- F2["a foot's<br/>port <b>in</b>"]
 ```
 
 ## Why

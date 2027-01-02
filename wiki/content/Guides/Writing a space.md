@@ -8,8 +8,7 @@ We build an arm of two parts: a base that stands still, and a link that swings o
 
 ```mermaid
 flowchart LR
-    W["world"] -->|"anchor"| B["<b>base</b><br/>a Base, port <b>top</b>"]
-    B -->|"base_link:<br/>a hinge and a motor"| L["<b>link</b><br/>a Link, port <b>in</b>"]
+    B["<b>base</b>, a Base<br/>held to the world<br/>port <b>top</b>"] --- E(["<b>base_link</b><br/>a hinge<br/>and a motor"]) --- L["<b>link</b>, a Link<br/>0.15 m long<br/>port <b>in</b>"]
 ```
 
 ## 1. Name it, and say which schemas it uses

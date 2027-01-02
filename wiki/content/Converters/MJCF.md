@@ -19,9 +19,7 @@ walker's torso has three joints to the world:
 
 ```mermaid
 flowchart LR
-    W["world"] -->|"slide x"| A["torso.anchor/0.stage<br/>1e-5 kg"]
-    A -->|"slide z"| B["torso.anchor/1.stage<br/>1e-5 kg"]
-    B -->|"turn about y"| T["<b>torso</b><br/>0.113 kg"]
+    A["torso.anchor/0.stage<br/>slides in x<br/>1e-5 kg"] --> B["torso.anchor/1.stage<br/>slides in z<br/>1e-5 kg"] --> T["<b>torso</b><br/>turns about y<br/>0.113 kg"]
 ```
 
 `mjcf.convert(robot, keep_bodies=True)` keeps every part that has a mass, or can collide, as a body of its own,
@@ -70,7 +68,8 @@ The result maps them back. A part merged into another has no body of its own, an
 import cdrf
 from cdrf.convert import mjcf
 
-made = mjcf.convert(cdrf.read("examples/walker.cdrf"))
+file = cdrf.read("examples/walker.cdrf")
+made = mjcf.convert(file.robots["walker"])
 made.joints["e0/0"]   # ("edges", "e0", "hinge")
 made.body_of["l0"]    # "l0"
 mjcf.save(made, "out/walker.xml")
