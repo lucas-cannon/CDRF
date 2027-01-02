@@ -6,7 +6,7 @@ source:
 order: 1
 ---
 The MJCF converter writes a robot as a MuJoCo model. The file holds the robot alone: put it in a scene of your own, with a
-floor, lights and gravity.
+floor and lights.
 
 ```bash
 cdrf convert examples/walker.cdrf --to mjcf -o out/walker.xml
@@ -30,16 +30,16 @@ and adds no stages.
 |---|---|---|
 | [[Schemas/graph\|graph]] | parts and joins as nested `<body>` | hyperedges; a loop is refused |
 | [[Schemas/frames\|frames]] | `pos` and `quat`; a loose root gets a `<freejoint/>` | an anchor on a part that isn't a root is refused |
-| [[Schemas/rigid_body\|rigid_body]], [[Schemas/mass\|mass]], [[Schemas/materials\|materials]] | `<inertial>`, always written out | |
+| [[Schemas/rigid_body\|rigid_body]], [[Schemas/mass\|mass]], [[Schemas/materials\|materials]] | `<inertial>`, always written out | a stated mass on a part without `rigid_body` |
 | [[Schemas/shapes\|shapes]] | the type and size of a `<geom>` | |
 | [[Schemas/visual\|visual]] | geoms that only show, with `rgba` | textures |
 | [[Schemas/collision\|collision]] | geoms that collide, `contype` and `conaffinity`, `<exclude>` | pairs that MuJoCo never collides; a mesh's hull stands in for other `convex` |
-| [[Schemas/contact\|contact]] | `friction`, `condim`, `margin`, and `solref` (emulated) | static friction beside another dynamic one, restitution |
+| [[Schemas/contact\|contact]] | `friction`, `condim`, `margin`, and `solref` (emulated) | static friction beside another dynamic one, restitution, `stiffness` or `damping` without the other |
 | [[Schemas/joints\|joints]] | `<joint>`, `hinge` or `slide` | a start other than 0 |
 | [[Schemas/joint_limits\|joint_limits]] | `range`, `actuatorfrcrange` | velocity limits |
 | [[Schemas/joint_dynamics\|joint_dynamics]] | `damping`, `frictionloss`, `armature` | |
 | [[Schemas/springs\|springs]] | `stiffness`, `springref` | |
-| [[Schemas/drives\|drives]] | `<motor>`, `<position>`, `<velocity>` | `time_constant`, `ki`; for position and velocity also `gear`, and for velocity `kd` |
+| [[Schemas/drives\|drives]] | `<motor>`, `<position>`, `<velocity>` | a drive without `control`, or a position or velocity drive without `kp`; `time_constant`, `ki`; for position and velocity also `gear`, and for velocity `kd` |
 | [[Schemas/sensors\|sensors]] | a `<site>` and its sensor | cameras, rangefinders, noise |
 | [[Schemas/rigid_merging\|rigid_merging]] | which rigid joins keep two bodies | |
 | [[Schemas/solver\|solver]] | `<option>`, and the stages' mass | |

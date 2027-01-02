@@ -10,7 +10,7 @@ A `.cdrf` file is JSON with two halves. The **space** is a catalogue: the kinds 
 
 ```mermaid
 flowchart LR
-    F(["walker.cdrf"]) --> S["<b>space</b><br/>what may be built"]
+    F(["the example file,<br/>walker.cdrf"]) --> S["<b>space</b><br/>what may be built"]
     F --> R["<b>robots</b><br/>what is built"]
     S --> T["<b>types</b><br/>Torso, Knee, Foot/Flat"]
     S --> P["<b>parameters</b><br/>scale, knee_radius"]
@@ -20,7 +20,7 @@ flowchart LR
     R --> H["<b>its space</b><br/>by name and hash"]
 ```
 
-Cut down from the walker, which the [[Complete example]] shows whole:
+The picture and the file below are the example `examples/walker.cdrf`, cut down; the [[Complete example]] shows it whole:
 
 <!-- snippet: examples/walker.cdrf | keep cdrf, schemas, space, robots.walker.space, robots.walker.parameters, robots.walker.nodes.l0, robots.walker.edges.e0 | hide space.parameters, space.material_types, space.node_types.Torso, space.node_types.Knee, space.node_types.Foot/Flat, space.node_types.Foot/Ball, space.edge_types.torso_knee, space.edge_types.knee_knee, space.edge_types.knee_foot, space.constraints, robots.walker.edges.e0 -->
 ```json
@@ -77,6 +77,7 @@ A key that nothing defines is refused, here and everywhere below.
 | Key | Holds |
 |---|---|
 | `name` | a label, without spaces |
+| `description` | what it is, in words |
 | `schemas` | the schemas its data uses |
 | `parameters` | knobs of the whole space: [[Core/Values\|Values]] |
 | `node_types`, `edge_types`, `hyperedge_types` | the kinds of part, of join, and of relation over several: [[Schemas/graph\|graph]] |
@@ -92,6 +93,7 @@ geometry.
 | Key | Holds |
 |---|---|
 | `space` | the `name` and [[Core/Space hash\|hash]] of its space, and a `path` when that is in another file |
+| `description` | what it is, in words |
 | `parameters` | its values for the space's parameters |
 | `nodes`, `edges`, `hyperedges` | its parts, joins and relations, each with the `type` it is one of |
 | a schema's name | what that schema says of the whole robot, such as [[Schemas/components\|components]] |

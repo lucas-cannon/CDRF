@@ -37,12 +37,12 @@ flowchart LR
 The robot, the space, parts, joins and types are all an `Element`, and are asked in the same way.
 
 ## What needs a robot
-A program that builds many robots may want to know first which values are the same in all of them. `needs_robot` names those
-fields that a type alone can't tell, since an expression reads the other end of a join:
+A program that builds many robots may want to know first which fields need a robot. `needs_robot` names them, such as one
+whose expression reads the other end of a join:
 
 ```python
 cdrf.needs_robot(file, ["frames.ends", "frames.ports"])
-# []: in the walker, the types say it all
+# []: in the walker, neither needs one
 
 # the walker, with ${knee.length/10} in an end of knee_foot
 cdrf.needs_robot(file, ["frames.ends", "frames.ports"])

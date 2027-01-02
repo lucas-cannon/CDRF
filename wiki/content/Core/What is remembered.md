@@ -77,14 +77,14 @@ Put a rule on the smallest thing it is about, and ask for the robot only when yo
 | Remembered | Runs in every robot |
 |---|---|
 | a constraint on `Knee` nodes | a constraint on the robot, such as `graph.is_tree()` |
-| `x.element("nodes", id)` | `x.robot().element("nodes", id)` |
+| in a rule on a join, `x.element("nodes", id)` of its own end or member | `x.robot().element("nodes", id)` |
 | a rule on `graph.node_types` | the same rule on `robot`, with a loop over the nodes |
 
 ## Rules
 - No setting changes an answer: the same robots pass, with the same problems in the same order and the same values. The one
   exception, a very long chain of values, is in [[Python API]].
 - A schema's Python must give the same result for the same input. `Diagnostics(verify_remembered=True)` tests that.
-- An open space belongs to one thread. What it remembers goes when it is closed.
+- An open space belongs to one thread. What it remembers goes when it is let go.
 
 **Code:** `src/cdrf/remember.py`
 

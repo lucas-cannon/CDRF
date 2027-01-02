@@ -19,7 +19,8 @@ flowchart LR
 It goes one way. Nothing reads a simulator's file back: change the CDRF file and convert again. [[One-way conversion]] says why.
 
 ## What becomes of each value
-No simulator holds all that CDRF can say. The **sidecar** has an entry for each thing that didn't go across as it is:
+No simulator holds all that CDRF can say. The **sidecar** lists what didn't go across as it is, but not what
+means nothing to a simulator, such as the `end` a drive is mounted in:
 
 | When | The converter | `action` |
 |---|---|---|

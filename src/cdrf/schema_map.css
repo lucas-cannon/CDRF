@@ -39,10 +39,6 @@
 .schema-map.ready .sm-card:not(.on) { display: none; }
 
 /* The single fields of the schema picked: what they point at on the left, what points at them on the right. */
-.schema-map .sm-tick { font-size: 1em; border: none; margin-left: 0.8em; }
-.schema-map .sm-tick::before { content: ""; display: inline-block; box-sizing: border-box; width: 1.1em; height: 1.1em; line-height: 1.1em; text-align: center; vertical-align: -0.15em; margin-right: 0.4em; border: 1px solid var(--darkgray); border-radius: 3px; }
-.schema-map .sm-tick[aria-checked="true"]::before { content: "\2713"; line-height: 1; color: var(--light); background: var(--dark); border-color: var(--dark); }
-.schema-map:not(.one) .sm-tick, .schema-map:not(.fields) .sm-single { display: none; }
 .schema-map .sm-links { display: block; max-width: 100%; height: auto; margin: 0 auto 0.5em; }
 .schema-map .sm-links text { font-size: 13px; fill: var(--dark); }
 .schema-map .sm-links .sm-where { font-size: 10.5px; fill: var(--darkgray); opacity: 0.75; }

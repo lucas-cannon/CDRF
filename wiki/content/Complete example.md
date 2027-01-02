@@ -221,7 +221,7 @@ follow its links; click again or press Esc to close it. The colours show what ea
 | `space.parameters` | Knobs of the whole space. Any expression can read them, and a robot may set them. | [[Core/Values\|Values]] |
 | `space.parameters.scale` | One size knob, from 0.5 to 2. Only the torso's size and slots use it. | [[Core/Values\|Values]] |
 | `space.parameters.knee_radius` | The one radius of all the knees in a robot. | [[Core/Values\|Values]] |
-| `space.material_types` | What parts are made of. Plastic has a density, from which masses are worked out, and a surface with friction and bounce. | [[Schemas/materials\|materials]] |
+| `space.material_types` | What parts are made of. Plastic has a density, from which masses are worked out, and a surface with friction and no bounce. | [[Schemas/materials\|materials]] |
 | `space.node_types` | The kinds of part. The slash in `Foot/Flat` is only part of its name, but lets one pattern match every foot. | [[Schemas/index\|Schemas]] |
 | `space.node_types.Torso` | A ball with two slots for legs. | [[Schemas/index\|Schemas]] |
 | `space.node_types.Torso.graph` | Its two ports, both of type `slot`, so whatever fits one fits the other. | [[Schemas/graph\|graph]] |
@@ -262,7 +262,7 @@ follow its links; click again or press Esc to close it. The colours show what ea
 ## Try it
 
 ```bash
-cdrf check examples/walker.cdrf      # a valid file prints nothing
+cdrf check examples/walker.cdrf      # a valid file prints no problems
 cdrf inspect examples/walker.cdrf    # the space and the robot, summarised
 cdrf convert examples/walker.cdrf --to mjcf -o out/walker.xml
 ```

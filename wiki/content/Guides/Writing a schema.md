@@ -96,7 +96,7 @@ cdrf files examples/wiring/hub.cdrf
 cdrf hash examples/wiring/hub.cdrf
 ```
 
-With only 3 sockets on the hub, `cdrf check` says:
+With only 3 sockets on the hub, and the space's new hash in the robot, `cdrf check` says:
 
 ```text
 /robots/pair/nodes/h: 4 cables, but 3 sockets

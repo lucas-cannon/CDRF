@@ -29,7 +29,7 @@ order: 7
 | Element | What data can be said of: a type, a part, a join, a robot or the space. |
 | End | One of the two sides of a join. Each has a name, and neither is the parent. |
 | [[Core/Expressions\|Expressions]] | An expression is a value written as a formula, `${…}`, that reads features, parameters and other fields. |
-| [[Decisions/Expressions are Starlark, not Python\|Expressions are Starlark, not Python]] | Formulas, rules and functions in a file are Starlark, which reaches nothing outside the file. A file never runs Python. |
+| [[Decisions/Expressions are Starlark, not Python\|Expressions are Starlark, not Python]] | Formulas, rules and functions in a file are Starlark, which reaches nothing outside the file. A file never brings Python. |
 | Feature | A knob on a type, with a range and a default, that each part or join of that type may set, such as a knee's `length`. |
 | Field | One named value that a schema defines, such as `joints.initial`. |
 | Frame | A place and a way to face, in which other places are given: a part's own, a join's, or the world's. |

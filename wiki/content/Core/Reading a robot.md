@@ -7,8 +7,8 @@ source:
   - src/cdrf/settings.py
 order: 5
 ---
-`cdrf.read` checks everything in a file. What it gives holds values only: every default is filled in and every expression
-worked out.
+`cdrf.read` checks everything in a file. What it gives holds values only: every default that applies is filled in and
+every expression worked out.
 
 ```python
 file = cdrf.read("examples/walker.cdrf")
@@ -31,7 +31,7 @@ A step that finds a problem stops those after it. What depends on a robot, such 
 for the last step.
 
 ## Where a value comes from
-1. What the robot sets, else what the type says, else the schema's default: see [[Core/Values|Values]].
+1. What the robot sets, else what the type says, else the schema's default where that schema is used: see [[Core/Values|Values]].
 2. Its [[Core/Expressions|expressions]] are worked out.
 3. Other schemas may change it, as `joints` does to the ends of a join.
 

@@ -86,7 +86,7 @@ them are asked in the same way.
 | `x.type()`, `x.robot()`, `x.space()` | its type, and what it is in |
 | `x.feature("length")`, `x.parameter("scale")` | one value |
 | `x.field("graph.ports")` | a schema's field |
-| `x.elements("edges")`, `x.element("nodes", "l0")` | all of a section, or one of it |
+| `x.elements("edges")`, `x.element("nodes", "l0")` | all of a section (of the robot or space), or one of it |
 
 [[Core/How a schema works|How a schema works]] has an example.
 

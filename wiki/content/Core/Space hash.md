@@ -40,8 +40,8 @@ flowchart LR
 | types, features or parameters in another order | constraints in another order |
 | anything in a robot, or in `meta` | a file the space uses, by its own hash |
 
-The rules of the schemas that come with `cdrf` aren't in it: their name and version stand for them. A schema that the space
-brings is one of its files, so it counts.
+The rules of the schemas that come with `cdrf` aren't in it: their name and major version stand for them. A schema that the
+space brings is one of its files, so it counts.
 
 ## When a schema is missing
 A default can only be left out by a program that knows it. One that lacks an `optional` schema gets a **partial hash** of
